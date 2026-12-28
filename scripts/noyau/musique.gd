@@ -1,9 +1,10 @@
 extends Node
 ## Musique de fond jouée en boucle pendant tout le jeu (autoload « Musique »).
-## Pour changer de morceau : remplacer FICHIER, ou appeler Musique.jouer("res://...").
+## Le morceau : le premier fichier .ogg, .mp3 ou .wav du dossier DOSSIER ; sans fichier, le jeu reste sans musique.
+## Autre morceau en cours de partie : Musique.jouer("res://...").
 ## Volume réglable dans le menu Options (0 à 100 %), enregistré dans user://options.cfg.
 
-const FICHIER := "res://audio/musique/elf_song_tavern.mp3"
+const DOSSIER := "res://audio/musique"
 ## Volume à 100 % (dB) ; le réglage du joueur s'applique par-dessus.
 const VOLUME_DB := -8.0
 const OPTIONS := "user://options.cfg"
@@ -22,7 +23,11 @@ func _ready() -> void:
 	if cfg.load(OPTIONS) == OK:
 		volume = clampf(float(cfg.get_value("audio", "musique", VOLUME_DEFAUT)), 0.0, 1.0)
 	_appliquer()
-	jouer(FICHIER)
+	if DirAccess.dir_exists_absolute(DOSSIER):
+		for nom in ResourceLoader.list_directory(DOSSIER):
+			if nom.get_extension().to_lower() in ["ogg", "mp3", "wav"]:
+				jouer(DOSSIER.path_join(nom))
+				break
 
 
 func _appliquer() -> void:
