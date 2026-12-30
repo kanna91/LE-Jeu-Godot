@@ -1,13 +1,26 @@
 extends Ecran
 ## Fiche de caractéristiques, refaite le 2026-10-29 avec les nouvelles règles (Caracteristiques) : en-tête (PV, mana,
-## régénérations par minute, PA) et trois onglets — « Général » (les six caractéristiques et ce qu'elles donnent :
+## régénérations par minute, PA) et trois onglets — « Général » (les sept caractéristiques et ce qu'elles donnent :
 ## ressources, précision, critiques), « Dégâts » (tous les types : dés, caractéristique, bonus, critique) et
-## « Défense ». Les triangles rouges n'apparaissent que s'il reste des points à répartir : depuis le 2026-10-31,
+## « Défense ». Quand il reste des points à répartir, les pierres brillent et un clic en dépense un (2026-12-30) ; depuis le 2026-10-31,
 ## ils viennent des âmes siphonnées sur les corps des ennemis (3 âmes = 1 point, Personnage.gagner_ames).
 
 ## [touche de Personnage.distribuer_points, clé]
 const CARACTERISTIQUES := [["1", "endurance"], ["2", "force"], ["3", "dextérité"], ["4", "intelligence"],
-	["5", "sagesse"], ["6", Caracteristiques.MANA]]
+	["5", "sagesse"], ["6", Caracteristiques.MANA], ["7", Caracteristiques.DISCRETION]]
+## Pierre de chaque caractéristique et force de sa couleur (demande de l'utilisateur, 2026-12-30 : une couleur par attribut). Le nom est
+## gravé dans une plaque de cette pierre, sertie dans la barre brune qui porte la description.
+## Plaques transparentes, en vraie pierre précieuse : couleur de la lumière qui les traverse.
+const GEMMES := {"intelligence": Color8(196, 96, 255), "force": Color8(255, 186, 50), "dextérité": Color8(50, 240, 140),
+	"sagesse": Color8(48, 150, 150)}
+const PLAQUE := Vector2(122, 25)
+## Lueur des pierres quand il reste un point à dépenser, et durée d'un battement (s).
+const LUEURS := {"endurance": Color8(255, 60, 60), "force": Color8(255, 200, 70), "dextérité": Color8(70, 255, 150), "intelligence": Color8(196, 110, 255),
+	"sagesse": Color8(110, 225, 235), Caracteristiques.MANA: Color8(80, 140, 255), Caracteristiques.DISCRETION: Color8(200, 205, 220)}
+const BATTEMENT := 1.8
+const PIERRES := {"endurance": ["magie_feu", 0.62], "force": ["carac_citrine", 0.85], "dextérité": ["carac_emeraude", 1.0],
+	"intelligence": ["carac_amethyste", 0.95], "sagesse": ["carac_labradorite", 1.0], Caracteristiques.MANA: ["magie_froid", 0.8],
+	Caracteristiques.DISCRETION: ["noir", 1.0]}
 ## Types de dégâts de l'onglet « Dégâts », dans l'ordre : [type, libellé, caractéristique].
 const TYPES := [
 	["tranchant", "Tranchant", "Force"], ["perforant", "Perforant", "Force"], ["contondant", "Contondant", "Force"],
@@ -30,6 +43,9 @@ const ONGLETS := ["Général", "Dégâts", "Défense"]
 const ENTETE := Rect2(20, 14, Ui.LARGEUR - 40, 70)
 const PANNEAU_GAUCHE := Rect2(20, 132, 450, 352)
 const PANNEAU_DROIT := Rect2(490, 132, 450, 352)
+## Onglet « Général » : à gauche, assez large pour que l'effet de chaque caractéristique tienne en entier (2026-12-28).
+const PANNEAU_CARACS := Rect2(20, 132, 500, 352)
+const PANNEAU_EFFETS := Rect2(532, 132, 408, 352)
 const PANNEAU_LARGE := Rect2(20, 132, 920, 352)
 const BOUTON_FERMER := Rect2(Ui.LARGEUR - 140, Ui.HAUTEUR - 46, 120, 34)
 
@@ -108,12 +124,12 @@ static func texte_attaques(j, t: String) -> String:
 		if not bonus.is_empty() and bonus[0] == t:  # dé bonus de l'arme d'un autre type (feu d'une lance...)
 			var des_bonus := [[1, int(bonus[1])]]
 			morceaux.append("%s 1d%d, dé de l'arme (%s)" % [c.nom, int(bonus[1]),
-				U.f(Formules.base_de_bonus(j, t, Formules.moyenne(des_bonus)), 1)])
+				U.f(Formules.base_de_bonus(j, t, Formules.moyenne(des_bonus)) * Formules.part_par_coup(c), 1)])
 			continue
 		for ep in AmeliorationsArmes.types_en_plus(j, c):  # type ajouté par une amélioration de l'arme (2026-11-09)
 			if ep[0] == t:
 				morceaux.append("%s %s, amélioration (%s)" % [c.nom, Formules.texte(ep[1]),
-					U.f(Formules.base_de_bonus(j, t, Formules.moyenne(ep[1])), 1)])
+					U.f(Formules.base_de_bonus(j, t, Formules.moyenne(ep[1])) * Formules.part_par_coup(c), 1)])
 		if not (t in U.ga(c, "type_degats", [])):
 			continue
 		var des := Formules.des_type(j, t, c)
@@ -168,8 +184,8 @@ static func colonne(ci: Control, r: Rect2, lignes: Array) -> void:
 			Ui.texte(ci, l[0], Vector2(r.position.x, y), Ui.OR, 15, true)
 			y += 21
 		else:
-			Ui.texte(ci, l[0], Vector2(r.position.x + 8, y), Ui.DETAIL, 14)
-			Ui.texte(ci, l[1], Vector2(r.end.x, y), Ui.BLANC, 14, true, r.size.x - 200, "topright")
+			var libelle := Ui.texte(ci, l[0], Vector2(r.position.x + 8, y), Ui.DETAIL, 14)
+			Ui.texte(ci, l[1], Vector2(r.end.x, y), Ui.BLANC, 14, true, r.end.x - libelle.end.x - 8, "topright")
 			y += 19
 
 
@@ -194,7 +210,7 @@ func _dessiner(ci: Control) -> void:
 	if onglet == "Général":
 		_dessiner_general(ci, s, points)
 		if points:
-			aide = "Cliquez sur un triangle rouge pour dépenser un point."
+			aide = "Cliquez sur une pierre qui brille pour dépenser un point."
 	elif onglet == "Dégâts":
 		_dessiner_degats(ci)
 		aide = "Moyenne d'un coup : (dés + caractéristique + objets) × pourcentages, avant la défense de la cible."
@@ -215,26 +231,53 @@ func _dessiner(ci: Control) -> void:
 	for f in fleches:
 		z.append([["fleche", f[0]], f[1]])
 	z.append([["fermer"], BOUTON_FERMER])
-	definir_zones(z, z[ONGLETS.size()][0] if not fleches.is_empty() else ["onglet", onglet])
+	definir_zones(z, z[ONGLETS.size()][0] if not fleches.is_empty() and points > 0 else ["onglet", onglet])
+
+
+## Texte coupé en deux lignes au plus, de préférence avant une parenthèse ou après une virgule.
+static func couper(texte: String, largeur: float) -> Array:
+	if Ui.taille_texte(texte, 12, false).x <= largeur:
+		return [texte]
+	for separateur in [" (", ", ", " "]:
+		var coupe := texte.rfind(separateur)
+		while coupe > 0:
+			var fin := coupe + (1 if separateur == ", " else 0)
+			var debut := texte.left(fin)
+			var suite := texte.substr(fin).strip_edges()
+			if Ui.taille_texte(debut, 12, false).x <= largeur and Ui.taille_texte(suite, 12, false).x <= largeur:
+				return [debut, suite]
+			coupe = texte.rfind(separateur, coupe - 1)
+	return [texte]
 
 
 func _dessiner_general(ci: Control, s: Vector2, points: int) -> void:
-	Ui.panneau(ci, PANNEAU_GAUCHE)
-	Ui.panneau(ci, PANNEAU_DROIT)
-	Ui.texte(ci, "Caractéristiques", PANNEAU_GAUCHE.position + Vector2(14, 8), Ui.OR, 17, true)
-	var triangle := Ui.texture("triangle_rouge.png")
+	Ui.panneau(ci, PANNEAU_CARACS)
+	Ui.panneau(ci, PANNEAU_EFFETS)
+	Ui.texte(ci, "Caractéristiques", PANNEAU_CARACS.position + Vector2(14, 8), Ui.OR, 17, true)
+	var t := fmod(Animations.temps(), BATTEMENT) / BATTEMENT
+	var lueur := 0.5 - 0.5 * cos(TAU * t)
 	for i in CARACTERISTIQUES.size():
 		var cle: String = CARACTERISTIQUES[i][1]
-		var l := Rect2(PANNEAU_GAUCHE.position.x + 10, PANNEAU_GAUCHE.position.y + 36 + i * 52, PANNEAU_GAUCHE.size.x - 20, 48)
+		var l := Rect2(PANNEAU_CARACS.position.x + 10, PANNEAU_CARACS.position.y + 34 + i * 45, PANNEAU_CARACS.size.x - 20, 42)
 		Ui.rect(ci, l, Ui.LIGNE_SURVOL if l.has_point(s) else Ui.LIGNE, 0, 5)
-		Ui.texte(ci, Caracteristiques.NOMS[cle], l.position + Vector2(40, 5), Ui.BLANC, 16, true)
-		Ui.texte(ci, U.g(U.ga(joueur, cle, 0)), Vector2(l.end.x - 12, l.position.y + 5), Ui.OR, 18, true, null, "topright")
-		Ui.texte(ci, Caracteristiques.TEXTES[cle], l.position + Vector2(40, 28), Ui.DETAIL, 12, false, l.size.x - 52)
-		if points > 0:
-			var f := Rect2(l.position.x + 10, l.get_center().y - 11, 22, 22)
-			ci.draw_texture_rect(triangle, f, false)
-			fleches.append([CARACTERISTIQUES[i][0], f])
-	colonne(ci, PANNEAU_DROIT.grow_individual(-18, -12, -18, -12), lignes_effets(joueur))
+		var plaque := Rect2(Vector2(l.position.x + 8, l.get_center().y - PLAQUE.y / 2.0), PLAQUE)
+		ci.draw_rect(plaque.grow(1.5), Color(0, 0, 0, 0.55))  # creux où la plaque est sertie
+		var presse := Ui.enfoncee(ci, plaque)  # un vrai bouton, même sans point à dépenser
+		fleches.append([CARACTERISTIQUES[i][0], plaque])
+		var vise := plaque.has_point(s)
+		if points > 0 and not presse:
+			Ui.halo(ci, plaque, LUEURS[cle], 1.0 if vise else 0.35 + 0.45 * lueur)
+		Ui.ligne_pierre(ci, plaque, PIERRES[cle][0], vise and points == 0, PIERRES[cle][1], cle, presse)
+		if cle in GEMMES and not presse:
+			Ui.lumiere_gemme(ci, plaque, GEMMES[cle])
+		if points > 0 and not presse:
+			Ui.eclairer_pierre(ci, plaque, LUEURS[cle], 1.0 if vise else 0.8 * lueur, t * 2.2 - i * 0.05)
+		Ui.texte(ci, Caracteristiques.NOMS[cle], Vector2(plaque.position.x + 10, plaque.get_center().y) + (Vector2(1, 2) if presse else Vector2.ZERO), Ui.BLANC.darkened(0.15) if presse else Ui.BLANC, 15, true, null, "midleft")
+		Ui.texte(ci, U.g(U.ga(joueur, cle, 0)), Vector2(l.end.x - 14, l.get_center().y), Ui.OR, 19, true, null, "midright")
+		var phrases := couper(Caracteristiques.TEXTES[cle], l.end.x - plaque.end.x - 56)
+		for k in phrases.size():
+			Ui.texte(ci, phrases[k], Vector2(plaque.end.x + 12, l.get_center().y + (k - (phrases.size() - 1) / 2.0) * 15), Ui.TEXTE, 12, false, null, "midleft")
+	colonne(ci, PANNEAU_EFFETS.grow_individual(-18, -12, -18, -12), lignes_effets(joueur))
 
 
 func _dessiner_degats(ci: Control) -> void:

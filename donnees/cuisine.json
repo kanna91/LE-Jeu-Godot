@@ -7,8 +7,8 @@
   "mijote": {"nom": "Mijoté / four (cuisine)", "multiplicateur": 1.8}
  },
  "bonus_par_ingredient_au_dela_de_2": 0.1,
- "_aide_cuisson": "Eau : litres consommés hors de la cuisine (eau infinie dans la cuisine). Feu de camp : 3 plats et 10 minutes au plus. Brandon : bois allumé à une torche, à poser en feu de camp avant qu'il s'éteigne (durée choisie par Claude). Bouillon : vient de toute recette bouillie contenant de la viande ; ajouté à un plat (un seul), il donne sa valeur en plus, sans remplacer l'eau.",
- "eau_par_preparation": {"bouilli": 1, "mijote": 2},
+ "_aide_cuisson": "Eau : plus nécessaire depuis le 2026-12-29 (« eau_par_preparation » vide ; pour la remettre : \"bouilli\": 1, \"mijote\": 2, en litres hors de la cuisine). Feu de camp : 3 plats et 10 minutes au plus. Brandon : bois allumé à une torche, à poser en feu de camp avant qu'il s'éteigne (durée choisie par Claude). Bouillon : vient de toute recette bouillie contenant de la viande ; ajouté à un plat (un seul), il donne sa valeur en plus, sans remplacer l'eau.",
+ "eau_par_preparation": {},
  "feu_de_camp": {"plats": 3, "duree": 600},
  "brandon_duree": 180,
  "bouillon": {"pv": 5, "mana": 5},

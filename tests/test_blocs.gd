@@ -117,7 +117,7 @@ func _etage(salles: Dictionary, nom: String, bloc: String) -> bool:
 					"%s : %s fermé au geôlier et au chevalier, ouvert aux autres" % [nom, cle])
 				for p in s.get("presences", []):
 					verifier(not (p.get("genre", "") in Aventure.CHASSEURS), "%s : chasseur dans %s" % [nom, cle])
-	if bloc in ["bibliotheque", "laboratoire"]:
+	if bloc in ["bibliotheque", "laboratoire", "forge"]:
 		for cle in ids:
 			verifier(Zones.refuge(salles[ids[cle]]), "%s : %s est un refuge" % [nom, cle])
 			for p in salles[ids[cle]].get("presences", []):

@@ -49,11 +49,120 @@ const CONTENANTS := {"coffre": "coffres", "fouille": "fouilles"}
 const VERBES := ["fouiller", "ouvrir"]
 ## Sorte de meuble d'un point de fouille (2026-11-11, demande de l'utilisateur ; clé « meuble », « divers » si absente) :
 ## nom dans l'éditeur, nom dans le jeu (« Fouiller la bibliothèque (E) », « Vous fouillez la bibliothèque… »).
-const MEUBLES := ["bibliotheque", "tonneau", "caisse_nourriture", "alchimie", "forge", "debris", "divers"]
-const NOMS_MEUBLES := {"bibliotheque": "Bibliothèque", "tonneau": "Tonneau", "caisse_nourriture": "Caisse de nourriture",
-	"alchimie": "Fournitures d'alchimie", "forge": "Fournitures de forge", "debris": "Débris", "divers": "Divers"}
-const MEUBLES_JEU := {"bibliotheque": "la bibliothèque", "tonneau": "le tonneau", "caisse_nourriture": "la caisse de nourriture",
-	"alchimie": "les fournitures d'alchimie", "forge": "les fournitures de forge", "debris": "les débris", "divers": ""}
+## Potager, verger, végétation et ossements ajoutés le 2026-12-27 avec les lieux à fouiller des salles.
+const MEUBLES := ["bibliotheque", "tapis", "tonneau", "caisse_nourriture", "alchimie", "forge", "debris", "potager", "verger",
+	"vegetation", "ossements", "divers"]
+const NOMS_MEUBLES := {"bibliotheque": "Bibliothèque", "tapis": "Tapis", "tonneau": "Tonneau", "caisse_nourriture": "Caisse de nourriture",
+	"alchimie": "Fournitures d'alchimie", "forge": "Fournitures de forge", "debris": "Débris", "potager": "Potager",
+	"verger": "Verger", "vegetation": "Végétation", "ossements": "Ossements", "divers": "Divers"}
+const MEUBLES_JEU := {"bibliotheque": "la bibliothèque", "tapis": "le tapis", "tonneau": "le tonneau", "caisse_nourriture": "la caisse de nourriture",
+	"alchimie": "les fournitures d'alchimie", "forge": "les fournitures de forge", "debris": "les débris", "potager": "le potager",
+	"verger": "le verger", "vegetation": "la végétation", "ossements": "les ossements", "divers": ""}
+
+## Lieux à fouiller d'une salle (2026-12-27, demande de l'utilisateur) : ce que montre son image (bibliothèque, tonneaux,
+## ossements…), relevé dans ``donnees/lieux_fouille.json``. Réussie, une fouille donne toujours du butin (table du meuble) et
+## vide le lieu ; ratée, elle ne donne rien et le lieu reste à fouiller. Jamais d'échec ni de bruit dans un refuge.
+## Chances en % et bruit fait [min, max] (sur BRUIT_MAX, la barre de bruit de la salle) : valeurs de l'utilisateur (2026-12-28).
+const CHANCES_LIEU := {"reussite": 25, "reussite_bruyante": 40, "echec": 25, "echec_bruyant": 10}
+const BRUIT_LIEU := {"reussite": [10, 20], "reussite_bruyante": [30, 45], "echec": [10, 20], "echec_bruyant": [50, 65]}
+## Nombre de trouvailles différentes d'une fouille réussie : {nombre : chance en %}. 1 ou 2, et 3 dans 5 % des cas : valeurs de
+## l'utilisateur (2026-12-28, « 3 c'est trop ») ; le partage entre 1 et 2 est de Claude.
+const TIRAGES := {1: 50, 2: 45, 3: 5}
+## Ouvrir un coffre réussit toujours, mais grince un peu. Briser les chaînes d'un prisonnier s'entend de loin.
+const BRUIT_COFFRE := 10
+const BRUIT_CHAINES := 60
+## Un combat s'entend aussi : [min, max] (valeurs de l'utilisateur, 2026-12-29).
+const BRUIT_COMBAT := [30, 45]
+## Barre pleine pour la énième fois dans la même salle : le geôlier vient (2 : règle de l'utilisateur, 2026-12-29).
+const ALERTE_GEOLIER := 2
+const BRUIT_MAX := 100
+## Demandes de l'utilisateur (2026-12-30) : après un combat, le bruit ne remplit jamais la barre ; une salle redevient silencieuse
+## BRUIT_OUBLI secondes de jeu hors menus (Marchand.temps) après le dernier bruit, que le héros y soit ou non ;
+## ses barres déjà remplies (« alertes ») sont oubliées aussi : le geôlier ne vient qu'à la deuxième fois suivante.
+const BRUIT_MAX_COMBAT := 99
+const BRUIT_OUBLI := 360.0
+
+
+## Oublie le bruit de ``salle`` s'il est assez ancien.
+static func calmer(salle: Dictionary, joueur) -> void:
+	if int(salle.get("bruit", 0)) <= 0 and int(salle.get("alertes", 0)) <= 0:
+		return
+	if not salle.has("bruit_temps"):  # ancienne partie : le compte commence maintenant
+		salle["bruit_temps"] = Marchand.temps(joueur)
+	elif Marchand.temps(joueur) - float(salle["bruit_temps"]) >= BRUIT_OUBLI:
+		salle["bruit"] = 0
+		salle["alertes"] = 0
+
+
+static var _lieux := {}
+
+
+## Lieux à fouiller de l'image ``image`` : [{meuble, nom, x, y}, ...] (x, y de 0 à 1, sans miroir) ; à défaut, ses recoins.
+static func lieux(image: String) -> Array:
+	if _lieux.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/lieux_fouille.json"))
+		_lieux = d.get("images", {}) if d is Dictionary else {}
+		_lieux["_charge"] = []
+	var liste: Array = _lieux.get(image, [])
+	return liste if not liste.is_empty() else [{"meuble": "debris", "nom": "les recoins", "x": 0.5, "y": 0.8}]
+
+
+## Geste du héros qui fouille le lieu ``l`` (MenuNavigation.lieux_salle) : « accroupi » pour ce qui est par terre, « debout » pour le reste.
+const PAR_TERRE := ["tapis", "debris", "ossements", "potager"]
+const NOMS_PAR_TERRE := ["les livres éparpillés", "les piles de livres", "les parchemins", "les paniers", "les broussailles", "les racines", "les buissons",
+	"les fruits tombés", "l'estrade", "les recoins", "le squelette"]
+
+
+static func geste(l: Dictionary) -> String:
+	return "accroupi" if String(l.get("meuble", "")) in PAR_TERRE or String(l["nom"]) in NOMS_PAR_TERRE else "debout"
+
+
+## Issue d'une fouille (clé de CHANCES_LIEU) ; toujours « reussite » dans un refuge.
+static func tirer_issue(refuge := false) -> String:
+	if refuge:
+		return "reussite"
+	return _tirer_pondere(CHANCES_LIEU.keys().map(func(k): return [k, CHANCES_LIEU[k]]))
+
+
+static func reussie(issue: String) -> bool:
+	return issue.begins_with("reussite")
+
+
+## Bruit d'une fouille, tiré dans la fourchette de son issue.
+static func bruit_lieu(issue: String) -> int:
+	return randi_range(BRUIT_LIEU[issue][0], BRUIT_LIEU[issue][1])
+
+
+## Butin d'une fouille réussie du meuble ``meuble`` : TIRAGES lignes différentes de sa table, sans les lignes vides (ni une
+## recette déjà connue), et ses lignes « chance » (la potion des bibliothèques), tirées à part.
+static func butin_certain(meuble: String, joueur, etage: int) -> String:
+	var table: Array = tables_meubles().get(meuble, tables_meubles().get("divers", []))
+	var restantes := table.filter(func(l): return l.has("categorie") and l.has("poids") and not _epuisee(l, joueur))
+	var nombre: int = _tirer_pondere(TIRAGES.keys().map(func(k): return [k, TIRAGES[k]]))
+	var trouve := []  # ce qui se ramasse
+	var phrases := []  # recettes apprises : une phrase entière chacune
+	while trouve.size() + phrases.size() < nombre and not restantes.is_empty():
+		var ligne: Dictionary = _tirer_pondere(restantes.map(func(l): return [l, l["poids"]]))
+		restantes.erase(ligne)
+		_noter_trouvaille(ramasser(_butin_de(ligne, joueur), joueur, etage), trouve, phrases)
+	for l in table:
+		if l.has("chance") and randf() * 100.0 < float(l["chance"]):
+			_noter_trouvaille(ramasser(_butin_de(l), joueur, etage), trouve, phrases)
+	if trouve.is_empty() and phrases.is_empty():
+		return ramasser({"categorie": "or", "quantite": randi_range(2, 6)}, joueur, etage)
+	if not trouve.is_empty():
+		phrases.push_front("Vous ramassez : %s." % ", ".join(trouve))
+	return " ".join(phrases)
+
+
+## Range le message d'un butin ramassé : dans ``trouve`` (son contenu) ou dans ``phrases`` (une recette) ; rien si le butin est vide.
+static func _noter_trouvaille(message: String, trouve: Array, phrases: Array) -> void:
+	if message == "Il n'y avait rien." or "connaissez déjà" in message:
+		return
+	if message.begins_with("Vous ramassez "):
+		trouve.append(message.trim_prefix("Vous ramassez ").trim_prefix(": ").trim_suffix("."))
+	else:
+		phrases.append(message)
 
 
 ## Butin au hasard selon le meuble (2026-11-11, demande de l'utilisateur : « pas trop généreux ») : un point de fouille
@@ -71,7 +180,7 @@ static func tables_meubles() -> Dictionary:
 
 
 ## Un butin tiré pour le meuble ``meuble`` (définition comme un butin posé ; {} : rien).
-static func tirer_selon_meuble(meuble: String) -> Dictionary:
+static func tirer_selon_meuble(meuble: String, joueur = null) -> Dictionary:
 	var table = tables_meubles().get(meuble, tables_meubles().get("divers", []))
 	if not (table is Array) or table.is_empty():
 		return {}
@@ -79,17 +188,29 @@ static func tirer_selon_meuble(meuble: String) -> Dictionary:
 	for l in table:
 		total += float(l.get("poids", 0))
 	var r := randf() * total
-	var ligne: Dictionary = table[-1]
+	var ligne: Dictionary = table[0]
 	for l in table:
 		r -= float(l.get("poids", 0))
 		if r < 0:
 			ligne = l
 			break
-	if not ligne.has("categorie"):
-		return {}
+	return _butin_de(ligne, joueur) if ligne.has("categorie") and not _epuisee(ligne, joueur) else {}
+
+
+## Objets d'une ligne encore à trouver : sans les livres rares que ``joueur`` a déjà trouvés.
+static func _restants(ligne: Dictionary, joueur) -> Array:
+	return ligne["objets"].filter(func(n): return joueur == null or not ObjetsDivers.est_livre_rare(n) or ObjetsDivers.etat_livre(joueur, n) == "")
+
+
+static func _epuisee(ligne: Dictionary, joueur) -> bool:
+	return ligne.has("objets") and _restants(ligne, joueur).is_empty()
+
+
+## Butin d'une ligne de table (définition comme un butin posé) : objet et nombre tirés.
+static func _butin_de(ligne: Dictionary, joueur = null) -> Dictionary:
 	var b := {"categorie": String(ligne["categorie"]), "objet": String(ligne.get("objet", "")), "quantite": 0}
 	if ligne.has("objets") and not ligne["objets"].is_empty():
-		b["objet"] = String(ligne["objets"].pick_random())
+		b["objet"] = String(_restants(ligne, joueur).pick_random())
 	if ligne.has("min"):
 		b["quantite"] = randi_range(int(ligne["min"]), int(ligne.get("max", ligne["min"])))
 	if ligne.has("artisan"):
@@ -136,7 +257,7 @@ static func _tirer_pondere(table) -> Variant:
 ## membre (« fouille », ou « pacifique_tue » pour un groupe pacifique tué), puis les butins « fouille_par_membre » de
 ## chaque membre (1 viande crue par loup). Renvoie le message.
 static func fouiller_corps(joueur, donjon, pacifique: bool, membres := []) -> String:
-	var etage: int = int(donjon.salle_actuelle[0])
+	var etage := Donjon.niveau_butin(donjon.salle_actuelle[0])
 	Statistiques.noter(joueur, "objets_fouilles")
 	var sorte := DonneesEnnemis.sorte_du_groupe(membres)
 	var trouve := []
@@ -195,7 +316,7 @@ static func butins_par_membre(joueur, etage: int, membres: Array) -> Array:
 	for m in membres:
 		if not (m is Dictionary):
 			continue
-		for b in DonneesEnnemis.butin_du_jeu(String(m.get("sous_classe", "")), "fouille_par_membre"):
+		for b in DonneesEnnemis.butin_du_jeu(DonneesEnnemis.sorte_de(m), "fouille_par_membre"):
 			if b is Dictionary and randf() * 100.0 < float(b.get("chance", 0)):
 				var cle := JSON.stringify(b)
 				if not gagnes.has(cle):
@@ -298,19 +419,25 @@ static func a_afficher(objets: Array, image: String) -> Array:
 	return liste
 
 
-## Fouille un objet : applique le résultat et renvoie le message à afficher.
-static func fouiller(objet: Dictionary, joueur, donjon) -> String:
+## Fouille un objet : applique le résultat et renvoie le message à afficher. ``certain`` : fouille réussie, jamais « rien ».
+static func fouiller(objet: Dictionary, joueur, donjon, certain := false) -> String:
 	if objet.get("fouille", false):
 		return "Vous avez déjà fouillé %s." % NOMS.get(objet["type"], "cet objet")
 	objet["fouille"] = true
-	var etage: int = int(donjon.salle_actuelle[0])
+	var etage := Donjon.niveau_butin(donjon.salle_actuelle[0])
 	if objet.get("type", "") == "butin":
 		return ramasser(objet.get("definition", {}), joueur, etage)
 	if CONTENANTS.has(objet.get("type", "")):
-		return ouvrir(objet["type"], objet.get("definition", {}), joueur, etage)
+		var c: Dictionary = objet.get("definition", {})
+		if not certain or not (bool(c.get("hasard", false)) or c.get("contenu", []).is_empty()):
+			return ouvrir(objet["type"], c, joueur, etage)
+		# Lieu fouillé avec succès : son contenu posé à la main, puis le butin d'un lieu au lieu du seul tirage « au hasard »
+		c = c.duplicate()
+		c["hasard"] = false
+		return ouvrir(objet["type"], c, joueur, etage).replace(" : rien d'intéressant.", ".") + " " + butin_certain(String(c.get("meuble", "divers")), joueur, etage)
 	Statistiques.noter(joueur, "objets_fouilles")
 	var genre: String = objet["type"]
-	var resultat = _tirer_pondere(RESULTATS.get(genre, [["rien", 1]]))
+	var resultat = _tirer_pondere(RESULTATS.get(genre, [["rien", 1]]).filter(func(l): return not certain or l[0] != "rien"))
 	var nom: String = NOMS.get(genre, "l'objet")
 	if resultat == "or":
 		var bornes: Array = OR.get(genre, [10, 30])
@@ -337,7 +464,7 @@ static func ouvrir(type: String, c: Dictionary, joueur, etage: int) -> String:
 		if b is Dictionary:
 			messages.append(ramasser(b, joueur, etage))
 	if type == "fouille" and bool(c.get("hasard", false)):
-		var tire := tirer_selon_meuble(String(c.get("meuble", "divers")))
+		var tire := tirer_selon_meuble(String(c.get("meuble", "divers")), joueur)
 		if not tire.is_empty():
 			messages.append(ramasser(tire, joueur, etage))
 	# Karma positif (KARMA.md, C) : à chaque palier, +10 % de chance d'un objet en plus dans un coffre
@@ -362,12 +489,22 @@ static func ramasser(b: Dictionary, joueur, etage: int) -> String:
 		var gain := Karma.or_gagne(joueur, quantite if quantite > 0 else randi_range(OR["squelette"][0], OR["squelette"][1]))
 		joueur.piece_or += gain
 		return "Vous ramassez %d pièces d'or." % gain
+	if categorie == "cle":  # clé rouillée (sous un tapis), seulement dans donnees/fouilles.json
+		joueur._d["cles"] = int(U.ga(joueur, "cles", 0)) + 1
+		return "Vous ramassez : une clé rouillée (clés : %d)." % joueur.cles
 	if categorie == "recette":
 		return AmeliorationsArmes.apprendre(joueur, nom_objet, String(b.get("artisan", "")))
 	var trouves := []
 	# Karma (KARMA.md) : le nombre d'objets qu'on compte est multiplié (Karma.quantite_butin) ; une arme ou un
 	# équipement garde son nombre, mais son rang peut monter ou descendre (Karma.objet_butin)
-	var unique := categorie in ["arme", "equipement"]
+	var rare := ObjetsDivers.est_livre_rare(nom_objet)
+	if rare and ObjetsDivers.etat_livre(joueur, nom_objet) != "":
+		nom_objet = ""  # posé à la main, mais déjà trouvé : un objet ordinaire à la place
+		rare = false
+	elif rare:
+		ObjetsDivers.noter_livre(joueur, nom_objet, "trouve")
+		quantite = 1
+	var unique := rare or categorie in ["arme", "equipement"]
 	for _i in (maxi(1, quantite) if unique else Karma.quantite_butin(joueur, maxi(1, quantite))):
 		var o = null
 		match categorie:

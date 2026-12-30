@@ -24,7 +24,8 @@ const NOMS_CLES := {"presentation": "Présentation", "explications": "Explicatio
 	"chevalier": "Chevalier de la mort", "conseils": "Conseils", "lore": "Histoires (lore)", "affaires": "Affaires du héros",
 	"etage": "Cet étage", "mensonges": "Mensonges", "sujets": "Sujets (boutons)", "faits": "Faits (vrai / faux)",
 	"vrai": "Vrai", "faux": "Faux", "gardien": "Le boss", "rien": "Rien à dire", "effets_pactes": "Effets des pactes",
-	"objets": "Objets"}
+	"objets": "Objets", "reserve": "À sa réserve ({attente})", "absent": "Absent de sa boutique ({attente})", "part": "Il part",
+	"retour": "Il revient", "arrive": "Il arrive à sa réserve"}
 
 signal ferme
 

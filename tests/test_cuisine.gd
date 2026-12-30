@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_catalogue()
 	_feu_et_eau()
 	_cuisine_et_recettes()
+	_clic_recette()
 	_maux()
 	print("BILAN cuisine : %d échec(s)" % echecs)
 	quit(1 if echecs else 0)
@@ -55,6 +56,36 @@ func _liste_complete() -> void:
 						attendu, l[3 + k * 4], l[4 + k * 4]])
 		lignes += 1
 	verifier(lignes == 14949 and differences == 0, "liste complète : %d mélanges, %d différence(s) entre le jeu et la liste" % [lignes, differences])
+
+
+## Recette connue cliquée (2026-12-28) : faite d'un coup avec les bons ingrédients, sans jamais donner un autre plat.
+func _clic_recette() -> void:
+	var toutes: Array = Cuisine.donnees()["recettes"]
+	for r in toutes:
+		for essai in 5:
+			var j := Personnage.nouveau()
+			j.inventaire.clear()
+			for r2 in [toutes.pick_random(), r, toutes.pick_random()]:
+				for n in Cuisine.achats(r2):
+					j.inventaire.append(ObjetsDivers.depuis_catalogue(n))
+			Cuisine.connues(j)
+			Cuisine.apprendre(j, r["nom"])
+			var ecran = load("res://scripts/ecrans/menu_cuisine.gd").new()
+			ecran.joueur = j
+			ecran.ctx = {"cuisine": true, "salle": {}}
+			ecran._lire_recettes()
+			var avant: int = j.inventaire.size()
+			ecran.cuisiner_recette(r["nom"])
+			var plats: Array = j.inventaire.filter(func(o): return U.ga(o, "sorte", "") == "plat" and o.nom == r["nom"])
+			if plats.size() != 1 or j.inventaire.filter(func(o): return U.ga(o, "sorte", "") != "plat").size() != avant - r["ingredients"].size():
+				verifier(false, "clic sur %s : %s" % [r["nom"], ecran.message])
+			j.inventaire.clear()
+			ecran._lire_recettes()
+			ecran.cuisiner_recette(r["nom"])
+			if not j.inventaire.is_empty() or not "manque" in ecran.message:
+				verifier(false, "sans ingrédients : %s" % ecran.message)
+			ecran.free()
+	verifier(true, "clic sur les %d recettes" % toutes.size())
 
 
 func _catalogue() -> void:
@@ -94,7 +125,7 @@ func _feu_et_eau() -> void:
 	verifier(p["sans_feu"] == "" and p["grille"] != "" and p["bouilli"] != "" and p["mijote"] != "", "sans feu ni torche : seulement « sans feu »")
 	ctx["torche"] = true
 	p = Cuisine.possibilites(joueur, ctx)
-	verifier(p["grille"].contains("allumer du bois") and p["bouilli"] != "", "torche : ni griller ni bouillir (elle allume seulement le bois)")
+	verifier(p["grille"].contains("avec du bois") and p["bouilli"] != "", "torche : ni griller ni bouillir (elle allume seulement le bois)")
 	# Brandon : bois allumé à la torche, s'éteint après 3 minutes
 	_donner(joueur, ["Planche en bois"])
 	var m := Cuisine.allumer_brandon(joueur, ctx)
@@ -113,7 +144,7 @@ func _feu_et_eau() -> void:
 	verifier(r[1] != null and r[1].nom == "Brochette" and int(r[1].pv) == 46 and int(r[1].mana) == 15, "brochette grillée au feu de camp : 46 PV, 15 mana (%s)" % r[0])
 	verifier(not brochette.any(func(o): return o in joueur.inventaire), "ingrédients consommés")
 	_donner(joueur, ["Marmite", "Seau en bois"])
-	verifier(Cuisine.possibilites(joueur, ctx)["bouilli"].contains("eau"), "seau trouvé vide : il faut de l'eau")
+	verifier(Cuisine.possibilites(joueur, ctx)["bouilli"] == "" and Cuisine.eau(joueur) == 0, "bouillir : une marmite suffit, sans eau (2026-12-29)")
 	verifier(Cuisine.remplir_seau(joueur, ctx).contains("pas d'eau") and Cuisine.eau(joueur) == 0, "sans point d'eau : pas de seau rempli")
 	ctx["eau"] = true
 	var m_eau := Cuisine.remplir_seau(joueur, ctx)
@@ -122,22 +153,41 @@ func _feu_et_eau() -> void:
 	var vb := _donner(joueur, ["Viande crue", "Carotte"])
 	r = Cuisine.cuisiner(joueur, ctx, vb, null, "bouilli")
 	verifier(r[1] != null and r[1].nom == "Viande bouillie" and int(r[1].pv) == 45, "viande bouillie (viande + carotte) : 45 PV (%s)" % r[0])
-	verifier(Cuisine.eau(joueur) == 9, "1 litre d'eau consommé")
+	verifier(Cuisine.eau(joueur) == 10, "pas d'eau consommée")
 	var bouillon = Cuisine.objet(joueur, "Bouillon")
 	verifier(bouillon != null, "il reste un bouillon")
 	verifier(int(Cuisine.feu(joueur, salle).get("plats", 0)) == 2, "le feu de camp a servi 2 plats sur 3 (brochette, viande bouillie)")
 	var soupe := _donner(joueur, ["Pomme de terre", "Chou"])
 	r = Cuisine.cuisiner(joueur, ctx, soupe, bouillon, "bouilli")
-	verifier(r[1] != null and r[1].nom == "Soupe de légumes" and int(r[1].pv) == 27 + 5 and int(r[1].mana) == 3 + 5 and Cuisine.eau(joueur) == 8,
-		"le bouillon ajoute sa valeur (+5/+5) sans remplacer l'eau (8 L restants)")
+	verifier(r[1] != null and r[1].nom == "Soupe de légumes" and int(r[1].pv) == 27 + 5 and int(r[1].mana) == 3 + 5 and Cuisine.eau(joueur) == 10,
+		"le bouillon ajoute sa valeur (+5/+5) ")
 	verifier(Cuisine.feu(joueur, salle).is_empty(), "le feu de camp s'éteint après 3 plats")
 	# Feu avec amadou + silex, éteint après 10 minutes
 	_donner(joueur, ["Morceau de bois", "Amadou", "Silex"])
 	m = Cuisine.faire_feu(joueur, ctx)
-	verifier(not Cuisine.feu(joueur, salle).is_empty() and Cuisine.objet(joueur, "Amadou") == null and Cuisine.objet(joueur, "Silex") != null,
-		"feu avec amadou et silex (le silex reste) : " + m)
+	verifier(not Cuisine.feu(joueur, salle).is_empty() and Cuisine._entame(joueur, "Amadou")._d["utilisations"] == 5 and Cuisine._entame(joueur, "Silex")._d["utilisations"] == 9,
+		"feu avec amadou et silex : " + m)
 	Cuisine.avancer(joueur, 601)
 	verifier(Cuisine.feu(joueur, salle).is_empty(), "le feu de camp s'éteint après 10 minutes")
+	# Usure (2026-12-29) : amadou 6 feux, silex 10 ; un héros neuf en a un de chaque ; au feu d'une salle, le bois suffit
+	var neuf := Personnage.nouveau()
+	var compter := func(n: String) -> int: return neuf.inventaire.filter(func(o): return o.nom == n).size()
+	verifier(compter.call("Silex") == 1 and compter.call("Amadou") == 1, "silex et amadou au départ")
+	_donner(neuf, ["Amadou"])
+	for k in 10:
+		verifier(not Cuisine.peut_faire_feu(neuf, {"torche": true, "salle": {}}), "pas de feu sans bois")
+		_donner(neuf, ["Morceau de bois"])
+		var s := {}
+		Cuisine.faire_feu(neuf, {"torche": false, "salle": s})
+		verifier(not s.is_empty() and compter.call("Amadou") == (2 if k < 5 else 1) and compter.call("Silex") == (1 if k < 9 else 0), "feu %d : amadou %d, silex %d" % [k + 1, compter.call("Amadou"), compter.call("Silex")])
+	_donner(neuf, ["Planche en bois"])
+	verifier(not Cuisine.peut_faire_feu(neuf, {"torche": false, "salle": {}}) and Cuisine.peut_faire_feu(neuf, {"torche": true, "salle": {}}), "sans silex : seulement au feu de la salle")
+	var s2 := {}
+	Cuisine.faire_feu(neuf, {"torche": true, "salle": s2})
+	verifier(not s2.is_empty() and Cuisine.utilisations(Cuisine.objet(neuf, "Amadou")) == 2, "au feu de la salle : amadou gardé")
+	var feux: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/feux_salles.json"))
+	for image in SallePeinte.salles_disponibles():
+		verifier((image in feux["avec_feu"]) != (image in feux["sans_feu"]), "feu relevé : " + image)
 
 
 func _cuisine_et_recettes() -> void:

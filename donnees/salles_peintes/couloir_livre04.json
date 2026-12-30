@@ -52,8 +52,8 @@
     380
    ],
    [
-    281,
-    329
+    282,
+    352
    ],
    [
     238,
@@ -153,5 +153,7 @@
  "feux": [],
  "eaux": [],
  "butins": [],
- "ennemis_interdits": []
+ "ennemis_interdits": [],
+ "coffres": [],
+ "fouilles": []
 }

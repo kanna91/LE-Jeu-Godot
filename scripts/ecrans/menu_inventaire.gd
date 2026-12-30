@@ -7,23 +7,22 @@ const ZONE_LISTE := Rect2(20, 102, 430, 376)
 const HAUTEUR_LIGNE := 46
 const PANNEAU_EQUIPEMENT := Rect2(480, 20, 460, 458)
 ## Catégories (« Divers » ajoutée le 2026-10-31 : objets neutres et clés du héros ; « Nourriture » et « Ingrédients »
-## le 2026-11-03), sur deux rangées.
-const BOUTONS_CATEGORIES := {"Armes": Rect2(20, 6, 100, 30), "Armures": Rect2(124, 6, 100, 30),
-	"Bijoux": Rect2(228, 6, 100, 30), "Consommables": Rect2(332, 6, 118, 30),
-	"Nourriture": Rect2(20, 38, 138, 30), "Ingrédients": Rect2(162, 38, 138, 30), "Divers": Rect2(304, 38, 146, 30)}
+## le 2026-11-03), dans un menu déroulant depuis le 2026-12-28. « Tout » (même jour, demande de l'utilisateur) : tout le sac.
+const BOUTONS_CATEGORIES := ["Tout", "Armes", "Armures", "Bijoux", "Consommables", "Nourriture", "Ingrédients", "Outils", "Divers"]
 const BOUTON_QUITTER := Rect2(Ui.LARGEUR - 140, Ui.HAUTEUR - 50, 120, 34)
 const DELAI_DOUBLE_CLIC := 0.4
-const LIGNE := Color8(40, 36, 52)
-const LIGNE_SURVOL := Color8(70, 62, 92)
+const LIGNE := Ui.LIGNE
+const LIGNE_SURVOL := Ui.LIGNE_SURVOL
 const BORDURE := Color8(150, 110, 60)
 const JAUNE := Color8(255, 255, 0)
 
-static var categorie_active := "Armes"
+static var categorie_active := "Tout"
 static var tri_actif := "arrivee"
 
 var joueur
 var emplacements := {}
-var boutons_tri := {}
+var choix_categorie := Deroulant.nouveau("categorie", Rect2(20, 62, 252, 30))
+var choix_tri := Deroulant.nouveau("tri", Rect2(280, 62, 170, 30))
 var objets_visuels := []
 var clics := {}
 var defilement := 0.0
@@ -39,9 +38,8 @@ func preparer(j) -> Ecran:
 	for i in Objets.EMPLACEMENTS_EQUIPEMENT.size():
 		emplacements[Objets.EMPLACEMENTS_EQUIPEMENT[i]] = Rect2(PANNEAU_EQUIPEMENT.position.x + 16 + (i / 5) * 220,
 			PANNEAU_EQUIPEMENT.position.y + 44 + (i % 5) * 52, 208, 46)
-	var modes := DescriptionObjet.MODES_TRI.keys()
-	for i in modes.size():
-		boutons_tri[modes[i]] = Rect2(76 + i * 96, 72, 90, 26)
+	for mode in DescriptionObjet.MODES_TRI:
+		choix_tri.choix.append([mode, DescriptionObjet.MODES_TRI[mode]])
 	couche_decoupee(ZONE_LISTE, _dessiner_liste)
 	return self
 
@@ -68,8 +66,10 @@ static func de_categorie(objets: Array, categorie: String) -> Array:
 				ok = o.est_nourriture()
 			"Ingrédients":
 				ok = o.est_ingredient()
+			"Outils":
+				ok = ObjetsDivers.est_outil(o)
 			"Divers":
-				ok = o.est_divers() and not o.est_nourriture() and not o.est_ingredient()
+				ok = not ObjetsDivers.est_outil(o) and o.est_divers() and not o.est_nourriture() and not o.est_ingredient()
 		if ok:
 			liste.append(o)
 	return liste
@@ -83,6 +83,8 @@ static func resume_objet(objet) -> String:
 		return "%s · %s" % [DescriptionObjet.effet_nourriture(objet), String(U.ga(objet, "description", ""))]
 	if String(objet.nom) == "Seau en bois":
 		return "Eau : %d / 10 litres" % int(U.num(objet, "eau"))
+	if Cuisine.UTILISATIONS.has(String(objet.nom)):
+		return "Reste : %d / %d feux" % [Cuisine.utilisations(objet), Cuisine.UTILISATIONS[String(objet.nom)]]
 	if String(objet.nom) == "Brandon allumé":
 		return "Bois allumé : à poser en feu de camp (touche K) avant qu'il s'éteigne"
 	if objet.est_divers():
@@ -128,6 +130,10 @@ static func utiliser_ou_equiper(j, objet) -> String:
 		return ObjetsDivers.manger(j, objet)
 	if String(U.ga(objet, "sorte", "")) == "page":
 		return Cuisine.lire_page(j, objet)
+	if String(U.ga(objet, "sorte", "")) == "ame":
+		return ObjetsDivers.briser(j, objet)
+	if ObjetsDivers.est_livre_rare(objet.nom):
+		return "La bibliothécaire cherche ce livre."
 	if objet.est_ingredient():
 		return "%s ne se mange pas tel quel (il servira à cuisiner)." % objet.nom
 	if objet.est_divers():
@@ -136,6 +142,35 @@ static func utiliser_ou_equiper(j, objet) -> String:
 		var cle = j.equiper_item(objet)
 		return "%s équipé (%s)." % [objet.nom, DescriptionObjet.NOMS_EMPLACEMENTS.get(cle, "")]
 	return "%s ne peut pas être équipé." % objet.nom
+
+
+## Codex réveillé : le « qui respire » propose les livres à manger, celui de chair montre ses pages.
+func _ouvrir_codex(codex) -> void:
+	if codex.nom == Codex.CHAIR:
+		var pages := Codex.pages(joueur)
+		if pages.is_empty():
+			_dire("Ses pages sont encore vides. Elles attendent une victoire.")
+		else:
+			await Ecrans.choisir_liste(codex.nom, "Paliers : 4, 9, 15 et 22 victoires. Une fois par attaque ou par sort.", pages)
+		return
+	if int(joueur.mana) >= int(joueur.mana_max):
+		_dire("Il n'a pas faim : votre mana est au maximum.")
+		return
+	var livres := Codex.livres_a_manger(joueur)
+	if livres.is_empty():
+		_dire("Il renifle votre sac : aucun livre ordinaire à manger.")
+		return
+	var lignes := livres.map(func(l):
+		var m := Codex.mana_du_livre(int(U.num(l, "valeur")))
+		return {"texte": l.nom, "actif": m > 0, "detail": "%d po → +%d mana" % [int(U.num(l, "valeur")), m] if m > 0 else "%d po : trop mince, aucun mana" % int(U.num(l, "valeur"))})
+	var k: int = await Ecrans.choisir_liste(codex.nom, "Quel livre lui donner ? Mana : %d / %d" % [int(joueur.mana), int(joueur.mana_max)], lignes)
+	if k >= 0:
+		_dire(Codex.manger_livre(joueur, livres[k]))
+
+
+func _dire(texte: String) -> void:
+	message = texte
+	message_fin = Animations.temps() + 2.5
 
 
 func _double_clic(cle) -> bool:
@@ -150,9 +185,9 @@ func _double_clic(cle) -> bool:
 
 func _liste() -> Array:
 	var liste := DescriptionObjet.trier(DescriptionObjet.regrouper(objets_de_categorie(joueur, categorie_active)), tri_actif)
-	if categorie_active == "Divers" and nombre_cles(joueur) > 0:
+	if categorie_active in ["Tout", "Outils"] and nombre_cles(joueur) > 0:
 		liste.push_front([ObjetsDivers.objet_cles(), nombre_cles(joueur), "cles"])  # les clés en tête
-	if categorie_active == "Divers":
+	if categorie_active in ["Tout", "Outils"]:
 		for e in U.ga(joueur, "cles_boss", []):
 			liste.push_front([ObjetsDivers.objet_cle_boss(int(e)), 1, "cle_boss_%d" % int(e)])
 	return liste
@@ -163,9 +198,9 @@ static func nombre_cles(j) -> int:
 	return int(U.ga(j, "cles", 0))
 
 
-## Nombre affiché sur le bouton d'une catégorie (« Divers » compte aussi les clés).
+## Nombre affiché sur le bouton d'une catégorie (« Tout » et « Divers » comptent aussi les clés).
 static func compte_categorie(j, categorie: String) -> int:
-	return objets_de_categorie(j, categorie).size() + ((nombre_cles(j) + U.ga(j, "cles_boss", []).size()) if categorie == "Divers" else 0)
+	return objets_de_categorie(j, categorie).size() + ((nombre_cles(j) + U.ga(j, "cles_boss", []).size()) if categorie in ["Tout", "Outils"] else 0)
 
 
 func _mise_a_jour(_delta: float) -> void:
@@ -206,15 +241,12 @@ func _dessiner_liste(ci: Control) -> void:
 
 func _dessiner(ci: Control) -> void:
 	var s := souris()
-	for nom in BOUTONS_CATEGORIES:
-		var r: Rect2 = BOUTONS_CATEGORIES[nom]
-		var actif: bool = nom == categorie_active
-		Ui.rect(ci, r, BORDURE if actif else LIGNE, 0, 6)
-		Ui.rect(ci, r, BORDURE, 1, 6)
-		Ui.texte(ci, "%s (%d)" % [nom, compte_categorie(joueur, nom)], r.get_center(), Ui.BLANC, 14, actif, null, "center")
-	Ui.texte(ci, "Trier :", Vector2(22, 76), DescriptionObjet.COULEUR_DETAIL, 14, true)
-	for mode in boutons_tri:
-		Ui.onglet(ci, boutons_tri[mode], DescriptionObjet.MODES_TRI[mode], mode == tri_actif, boutons_tri[mode].has_point(s), 14)
+	Ui.texte(ci, "Le sac", Vector2(24, 18), Ui.OR, 26, true)
+	choix_categorie.choix = BOUTONS_CATEGORIES.map(func(nom): return [nom, "%s (%d)" % [nom, compte_categorie(joueur, nom)]])
+	choix_categorie.valeur = categorie_active
+	choix_tri.valeur = tri_actif
+	choix_categorie.dessiner_barre(ci, s)
+	choix_tri.dessiner_barre(ci, s, "Tri : ")
 	Ui.rect(ci, ZONE_LISTE.grow(4), Color8(12, 10, 16, 200), 0, 8)
 	Ui.rect(ci, ZONE_LISTE.grow(4), BORDURE, 1, 8)
 	_survol_objet = null
@@ -264,24 +296,28 @@ func _dessiner(ci: Control) -> void:
 	Ui.texte(ci, "Double-clic (A A) : équiper / utiliser · sur un emplacement : retirer", Vector2(24, Ui.HAUTEUR - 44), DescriptionObjet.COULEUR_DETAIL, 13)
 	if message != "" and Animations.temps() < message_fin:
 		Ui.texte(ci, message, Vector2(24, Ui.HAUTEUR - 26), DescriptionObjet.COULEUR_TITRE, 14, true, Ui.LARGEUR - 200)
-	Ui.rect(ci, BOUTON_QUITTER, Color8(200, 50, 50), 0, 6)
-	Ui.texte(ci, "Quitter", BOUTON_QUITTER.get_center(), Ui.BLANC, 16, true, null, "center")
+	Ui.bouton(ci, BOUTON_QUITTER, "Quitter", Ui.BOUTON_ROUGE, BOUTON_QUITTER.has_point(souris()))
 	var z := []
-	for nom in BOUTONS_CATEGORIES:
-		z.append([["categorie", nom], BOUTONS_CATEGORIES[nom]])
-	for mode in boutons_tri:
-		z.append([["tri", mode], boutons_tri[mode]])
+	for d in [choix_categorie, choix_tri]:
+		if d.ouvert:
+			definir_zones(d.zones(), [d.nom, d.valeur])
+			return
+		z += d.zones()
 	for ov in objets_visuels:
 		z.append([["objet", ov[2]], ov[1]])
 	for nom in emplacements:
 		z.append([["emplacement", nom], emplacements[nom]])
 	z.append([["quitter"], BOUTON_QUITTER])
-	definir_zones(z, ["objet", objets_visuels[0][2]] if not objets_visuels.is_empty() else ["categorie", categorie_active])
+	definir_zones(z, ["objet", objets_visuels[0][2]] if not objets_visuels.is_empty() else ["categorie"])
 
 
 func _dessiner_dessus(ci: Control) -> void:
+	if choix_categorie.ouvert or choix_tri.ouvert:
+		choix_categorie.dessiner_liste(ci, souris())
+		choix_tri.dessiner_liste(ci, souris())
+		return
 	if _survol_objet != null:
-		var aide = "Double-clic : manger" if _survol_objet[0].est_nourriture() else "Double-clic : lire" if String(U.ga(_survol_objet[0], "sorte", "")) == "page" else null if _survol_objet[0].est_divers() else ("Double-clic : utiliser" if _survol_objet[0].est_consommable() else "Double-clic : équiper")
+		var aide = "Double-clic : manger" if _survol_objet[0].est_nourriture() else "Double-clic : lire" if String(U.ga(_survol_objet[0], "sorte", "")) == "page" else "Double-clic : briser" if String(U.ga(_survol_objet[0], "sorte", "")) == "ame" else ("Double-clic : lui donner un livre" if _survol_objet[0].nom == Codex.RESPIRE else "Double-clic : lire") if Codex.est_reveille(_survol_objet[0]) else "Livre rare : la bibliothécaire le cherche" if ObjetsDivers.est_livre_rare(_survol_objet[0].nom) else null if _survol_objet[0].est_divers() else ("Double-clic : utiliser" if _survol_objet[0].est_consommable() else "Double-clic : équiper")
 		DescriptionObjet.dessiner_infobulle(ci, _survol_objet[0], _survol_objet[1], joueur, null, aide)
 	elif _survol_porte != null:
 		DescriptionObjet.dessiner_infobulle(ci, _survol_porte[0], _survol_porte[1], null, null, "Double-clic : retirer")
@@ -294,19 +330,22 @@ func _evenement(ev: Dictionary) -> void:
 		defilement -= ev["sens"] * 30
 	elif ev["type"] == "clic" and ev["bouton"] == 1:
 		var pos: Vector2 = ev["pos"]
-		for nom in BOUTONS_CATEGORIES:
-			if BOUTONS_CATEGORIES[nom].has_point(pos) and nom != categorie_active:
-				categorie_active = nom
+		if choix_categorie.ouvert and choix_categorie.clic(pos) or choix_tri.ouvert and choix_tri.clic(pos) \
+				or choix_categorie.clic(pos) or choix_tri.clic(pos):
+			if choix_categorie.valeur != categorie_active:
+				categorie_active = choix_categorie.valeur
 				defilement = 0
-		for mode in boutons_tri:
-			if boutons_tri[mode].has_point(pos):
-				tri_actif = mode
+			tri_actif = choix_tri.valeur
+			return
 		if BOUTON_QUITTER.has_point(pos):
 			fermer()
 			return
 		if ZONE_LISTE.has_point(pos):
 			for ov in objets_visuels:
 				if ov[1].has_point(pos) and _double_clic(["objet", ov[2]]):
+					if Codex.est_reveille(ov[0]):
+						_ouvrir_codex(ov[0])
+						break
 					message = utiliser_ou_equiper(joueur, ov[0])
 					message_fin = Animations.temps() + 2.5
 					break

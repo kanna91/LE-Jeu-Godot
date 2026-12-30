@@ -13,7 +13,9 @@ const PART_CONTAGION := 0.5
 const BUDGETS := {1: 0.28, 2: 0.30, 3: 0.32, 4: 0.35, 5: 0.70, 6: 0.38, 7: 0.40, 8: 0.42, 9: 0.45, 10: 0.90}
 const BUDGET_VOIE := {"puissance": 1.4, "technique": 1.0, "affliction": 1.0}
 const COMPETENCES_DU_JOUEUR := ["Coup_d_epee", "Frenesie", "Coup_de_marteau", "Fracasser", "Coup_de_poing", "Enchainement",
-	"Coup_de_lance", "Balayage", "Boule_de_feu", "Soin", "Eclair"]
+	"Coup_de_lance", "Balayage", "Boule_de_feu", "Tourment_du_feu", "Brasier", "Fumee", "Etreinte_de_glace", "Brise_glace",
+	"Armure_de_givre", "Orage", "Coup_de_tonnerre", "Surtension", "Rupture_arcanique",
+	"Surcharge", "Marque_arcanique", "Lame_du_chaos", "Dechirure_du_chaos", "Cataclysme", "Soin", "Eclair"]
 
 static var _coefficients = null
 static var _joueur_ref: Reference = null

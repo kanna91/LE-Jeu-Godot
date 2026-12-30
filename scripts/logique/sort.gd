@@ -6,7 +6,7 @@ extends Competence
 
 const BONUS := ["bonus_critique", "bonus_toucher", "bonus_degats_critique", "bonus_execution", "chance_frappe_bonus",
 	"vol_de_vie", "facteurs_types", "alterations_lanceur", "puissance_alterations", "purification",
-	"soin_pourcentage_pv", "multiplicateur_degats"]
+	"soin_pourcentage_pv", "multiplicateur_degats", "vol_de_mana", "contrecoup"]
 
 
 ## Construit le sort d'après sa fiche (sans le préparer : voir Competences.creer).

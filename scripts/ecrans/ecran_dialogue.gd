@@ -8,7 +8,8 @@ var texte := ""
 var choix: Array = []
 var couleur := Ui.OR
 var fond: Texture2D
-var cadre := Rect2(60, Ui.HAUTEUR - 250, Ui.LARGEUR - 120, 236)
+## Entre les boules de vie et de mana, sans les recouvrir (demande de l'utilisateur, 2026-12-28)
+var cadre := Rect2(114, Ui.HAUTEUR - 250, Ui.LARGEUR - 228, 236)
 var boutons: Array = []
 var lignes: Array = []
 
@@ -22,21 +23,30 @@ func preparer(t: String, contenu: String, options: Array, image_fond: Texture2D 
 	particules_fond = false
 	lignes = Ui.decouper(texte, 16, false, cadre.size.x - 40)
 	var hauteur_texte := 46 + lignes.size() * Ui.hauteur_ligne(16)
-	var largeur := minf(260.0, (cadre.size.x - 40 - 12 * (choix.size() - 1)) / choix.size())
-	if choix.size() > 2:
-		largeur = (cadre.size.x - 40 - 12 * (choix.size() - 1)) / choix.size()
-	cadre.size.y = maxf(150.0, hauteur_texte + 70)
+	# Une rangée de boutons, ou des rangées de deux si un libellé n'y tient pas
+	var par_rangee := choix.size()
+	var largeur := (cadre.size.x - 40 - 12 * (par_rangee - 1)) / par_rangee
+	for c in choix:
+		if choix.size() > 2 and Ui.taille_texte("1. " + String(c), 13, true).x > largeur - 10:
+			par_rangee = 2
+	if par_rangee <= 2:
+		largeur = (cadre.size.x - 52) / 2.0 if choix.size() > 2 else minf(260.0, largeur)
+	var rangees := ceili(choix.size() / float(par_rangee))
+	cadre.size.y = maxf(150.0, hauteur_texte + 70 + 42 * (rangees - 1))
 	cadre.position.y = Ui.HAUTEUR - 14 - cadre.size.y
-	var total := largeur * choix.size() + 12 * (choix.size() - 1)
+	var total := largeur * par_rangee + 12 * (par_rangee - 1)
 	for i in choix.size():
-		boutons.append(Rect2(cadre.get_center().x - total / 2 + i * (largeur + 12), cadre.end.y - 50, largeur, 36))
+		@warning_ignore("integer_division")
+		var rangee := i / par_rangee
+		boutons.append(Rect2(cadre.get_center().x - total / 2 + (i % par_rangee) * (largeur + 12),
+			cadre.end.y - 50 - 42 * (rangees - 1 - rangee), largeur, 36))
 	return self
 
 
 func _dessiner(ci: Control) -> void:
 	var s := souris()
 	if fond != null:
-		ci.draw_texture_rect(fond, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond, Ui.plein(ci), false)
 		Ui.voile(ci, 90)
 	Ui.panneau(ci, cadre, 230)
 	Ui.rect(ci, cadre, couleur, 2, 8)

@@ -113,7 +113,7 @@ const IMAGES_SUCCUBE := [preload("res://images/pnj/succube_1.png"), preload("res
 ## image fixe sinon (lancier, défenseur). Quand ils se déplacent : leur marche animée s'ils en ont une
 ## (``marche_gobelin``, 2026-10-28), et ils avancent alors au rythme de cette marche (``vitesse_gobelins``). Chaque gobelin est celui qu'on affrontera (``Aventure.membres``).
 ## Sortes pour le gobelin blessé (pas de combat) : tirée de son id.
-const SORTES_GOBELINS := ["guerrier", "archer", "sorcier", "chaman", "feticheur"]
+const SORTES_GOBELINS := ["archer", "sorcier", "chaman", "feticheur"]  # sans le combattant, retiré le 2026-12-28
 ## Hauteur d'un gobelin dans la salle, en hauteurs du héros (0,55 avant le 2026-10-27, jugé trop petit) ; élite et
 ## porteur × MINI_BOSS.taille (1,35), boss × BOSS.taille (1,7), comme en combat.
 const TAILLE_GOBELIN := 0.8
@@ -821,7 +821,7 @@ func _dessiner(n: Node2D, e: Dictionary) -> void:
 ## ``k`` : rang dans le groupe (décale la respiration). Renvoie la hauteur du haut de la tête au-dessus des pieds.
 func _gobelin(n: Node2D, e: Dictionary, membre: Dictionary, k: int, pieds: Vector2, hauteur: float, teinte: Color,
 		anim := "attente") -> float:
-	hauteur *= DonneesEnnemis.taille_de(str(membre.get("sous_classe", "")))  # taille réglée dans l'éditeur (2026-11-15)
+	hauteur *= DonneesEnnemis.taille_de(DonneesEnnemis.sorte_de(membre))  # taille réglée dans l'éditeur (2026-11-15)
 	var decalage := int(e["p"].get("id", 0)) * 0.37 + k * 0.81
 	var sens := -1.0 if e["regard"].x < -0.2 else 1.0
 	var sorte: String = CombatAnime.TYPES.get(str(membre.get("sous_classe", "")), "")
@@ -1023,7 +1023,7 @@ static func vue_marche(r: Vector2) -> Array:
 	return [vue, r.x < -0.05 and vue in ["profil", "trois_quarts"]]
 
 
-func _marche_animee(n: Node2D, e: Dictionary, hauteur: float, nom: String) -> void:
+func _marche_animee(n: Node2D, e: Dictionary, hauteur: float, nom: String, pieds := Vector2.ZERO, teinte := Color.WHITE) -> void:
 	var v := vue_marche(e["regard"])
 	var images := images_marche(nom, v[0])
 	# Image selon la distance parcourue (une foulée par image) : les pieds suivent le sol
@@ -1032,8 +1032,8 @@ func _marche_animee(n: Node2D, e: Dictionary, hauteur: float, nom: String) -> vo
 	var k := int(float(e.get("parcouru", 0.0)) / foulee + int(e["p"].get("id", 0)) * 7) % images.size() if bouge else 0
 	var tex: Texture2D = images[k]
 	var taille := Vector2(hauteur * tex.get_width() / float(tex.get_height()), hauteur)
-	n.draw_set_transform(Vector2.ZERO, 0, Vector2(-1.0 if v[1] else 1.0, 1))
-	n.draw_texture_rect(tex, Rect2(Vector2(-taille.x / 2.0, -taille.y), taille), false)
+	n.draw_set_transform(pieds, 0, Vector2(-1.0 if v[1] else 1.0, 1))
+	n.draw_texture_rect(tex, Rect2(Vector2(-taille.x / 2.0, -taille.y), taille), false, teinte)
 	n.draw_set_transform(Vector2.ZERO)
 
 

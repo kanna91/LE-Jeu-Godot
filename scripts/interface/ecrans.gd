@@ -45,6 +45,8 @@ static func capture() -> Texture2D:
 	if racine == null or not racine.is_inside_tree():
 		return null
 	var image := racine.get_viewport().get_texture().get_image()
+	if image == null:  # sans affichage
+		return null
 	return ImageTexture.create_from_image(image)
 
 
@@ -83,8 +85,8 @@ static func options(fond: Texture2D = null) -> void:
 	await ouvrir(_ecran("menu_options").preparer(fond))
 
 
-static func journal(joueur) -> void:
-	await ouvrir(_ecran("journal").preparer(joueur, capture()))
+static func journal(joueur, donjon = null) -> void:
+	await ouvrir(_ecran("journal").preparer(joueur, capture(), donjon))
 
 
 static func carte_complete(donjon) -> void:
@@ -128,6 +130,12 @@ static func dialogue(titre: String, texte: String, choix: Array = [], teinte := 
 	return int(resultat) if resultat != null else 0
 
 
+## Scène du héros caché pendant que le geôlier, ou l'ennemi ``ennemi``, passe dans la salle (l'issue ``reussie`` est déjà tirée).
+static func scene_cachette(salle: SallePeinte, reussie: bool, ennemi := {}) -> void:
+	if not auto:
+		await ouvrir(_ecran("scene_cachette").preparer(salle, reussie, ennemi))
+
+
 ## Liste de choix (armurier, alchimiste, enchanteur) : lignes {texte, detail, actif} ; indice choisi, ou -1.
 static func choisir_liste(titre: String, sous_titre: String, lignes: Array, teinte := Ui.OR) -> int:
 	if auto:
@@ -166,7 +174,7 @@ static func menu_soin(_fenetre, personnage, salle) -> void:
 	await ouvrir(_ecran("menu_soin").preparer(personnage, salle))
 
 
-static func menu_marchand(_fenetre, marchand, personnage) -> void:
+static func menu_marchand(_fenetre, marchand, personnage, fond: Texture2D = null) -> void:
 	if auto:
 		return
-	await ouvrir(_ecran("menu_marchand").preparer(marchand, personnage))
+	await ouvrir(_ecran("menu_marchand").preparer(marchand, personnage, fond))

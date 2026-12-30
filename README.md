@@ -25,8 +25,14 @@ désormais la seule version du jeu.
   `Godot_v4.7.2-stable_win64.exe --path . res://tests/essai_grande5.tscn`). Le héros est seul dans la salle, sorties
   murées ; **F1** montre ou cache la maquette (vert = sol, rouge = obstacles, bleu = ce qui passe devant le héros,
   jaune = sorties, cercle blanc = l'emprise des pieds).
+- **Essayer les salles des prisons de la charte d'images (21 salles, 4 prisons) :** double-cliquer `essai_charte.bat`.
+  On commence dans la cellule du réveil de la prison A ; les portes mènent aux salles voisines de la même prison.
+  **F1** maquette (vert = sol, rouge = obstacles, jaune = portes), **F2** variante suivante de l'image (4 par salle),
+  **F3** salle suivante, **F4** prison suivante. Pas d'ennemis. Voir le journal du 2026-12-15.
 - **Définir soi-même les zones d'une salle :** double-cliquer `editeur_zones.bat` (ou `editeur_zones.bat grande5`
   pour ouvrir une salle précise). Voir « Éditeur de zones » ci-dessous.
+- **Retravailler les compétences** (héros, ennemis) **et les altérations** : double-cliquer `editeur_sorts.bat`. Voir le journal du
+  2026-12-28 (suite 16).
 - La fenêtre s'ouvre en 1280×720 et s'adapte (canvas_items, proportions conservées).
 - Sauvegardes : `user://sauvegardes` (sous Windows : `%APPDATA%\Godot\app_userdata\LE Jeu Ultime\sauvegardes`).
 - **Version jouable Windows (.exe) :** double-cliquer `exporter_windows.bat`. Il produit
@@ -37,9 +43,9 @@ désormais la seule version du jeu.
 
 Commandes identiques à la version pygame (souris, clavier, manette : A = clic,
 B = Échap, X = clic droit, Y = I, LB/RB = molette, Back = Tab, Start = C), sauf dans
-l'exploration (salles peintes, voir plus bas) : flèches ou ZQSD (stick gauche ou croix) pour
-marcher, Maj pour passer de la marche à la course, **H** pour le soin hors combat (au lieu de S),
-stick droit pour choisir un bouton de l'interface.
+l'exploration (salles peintes, voir plus bas) : quatre **flèches** toujours à la même place pour changer de salle
+(clic, flèches du clavier, ZQSD ou croix de la manette ; grises : pas de passage) et une **fenêtre d'options** (clic, touches
+**1 à 9**, ou stick gauche puis A) : où fouiller, à qui parler (2026-12-27 : le héros ne marche plus) ; **E** fouille le premier endroit pas encore vidé, **H** : soin hors combat (au lieu de S).
 
 ## Règles du jeu
 
@@ -82,7 +88,7 @@ stick droit pour choisir un bouton de l'interface.
   - **Prix** : or + ingrédients, dans `donnees/ameliorations_armes.json`. **À valider** : or proposé par Claude
     (1d2 = 30, 1d3 = 60, 1d4 = 100, 1d6 = 180, pour les trois) ; ingrédients vides en attendant le choix de
     l'utilisateur.
-  - **Où** : le forgeron devant la forge du laboratoire (`bloc_laboratoire_fourneaux_forge`), avec **son apprenti** ;
+  - **Où** : le forgeron à la forge (`bloc_laboratoire_fourneaux_forge`), avec **son apprenti** ;
     l'alchimiste près des alambics (`bloc_laboratoire_distillation_cornues`), avec **son apprenti** ; l'enchanteresse
     dans la salle de lecture de la bibliothèque (`bloc_bibliotheque_lecture`). La **bibliothécaire et son assistante**
     sont dans le vestibule de la bibliothèque (`bloc_bibliotheque_vestibule`, à droite du grand bureau). Places dans
@@ -875,12 +881,12 @@ stick droit pour choisir un bouton de l'interface.
 
   | Caractéristique | Effet |
   |---|---|
-  | Endurance | **+5 PV max et +2 PV régénérés par minute tous les 2 points** (2026-11-03 ; +10 PV et +2 PV/min par point avant) |
+  | Endurance | **+5 PV max et +5 PV régénérés par minute tous les 2 points** (2026-12-30 ; +2 depuis le 2026-11-03 ; +10 PV et +2 PV/min par point avant) |
   | Force | **+1d2 tous les 2 points** de dégâts physiques (tranchant, perforant, contondant ; 1d2 par point le 2026-11-02 au matin, +2 fixes avant) |
   | Dextérité | par point : +2 % de critique **physique seulement**, +1 % de toucher, +1 % d'esquive |
   | Intelligence | **+1d2 tous les 2 points** de dégâts d'arcane, d'ombre et de chaos ; +1 % de critique magique par point |
   | Sagesse | **+1d2 tous les 2 points** de dégâts de feu, de froid et de foudre ; +1 % de critique élémentaire par point (nouveau) |
-  | Mana (nouvelle, clé `caracteristique_mana`) | **+5 mana max et +2 mana régénérés par minute tous les 2 points** (2026-11-03 ; +5 et +2 par point le 2026-11-02, +10 mana par point avant) |
+  | Mana (nouvelle, clé `caracteristique_mana`) | **+5 mana max et +1 mana régénéré par minute tous les 2 points** (2026-12-30 ; +2 depuis le 2026-11-03 ; +5 et +2 par point le 2026-11-02, +10 mana par point avant) |
 
   Endurance et Mana comptent par tranche de 2 points comme les dés (1 point = rien, 2-3 = une tranche, 4-5 = deux ;
   `Caracteristiques.POINTS_PAR_PALIER`, `PAR_PALIER`, `paliers`) ; une altération qui change l'une d'elles donne
@@ -1059,7 +1065,7 @@ stick droit pour choisir un bouton de l'interface.
 | `scripts/ecrans/menu_options.gd` | Options (volume de la musique), depuis le menu principal et le menu pause (`Ecrans.options`). |
 | `scripts/logique/generation_objets.gd` | `GenerationObjets` : objets à une seule option (caractéristique, défense, dégâts, pénétration), type dans le nom, arme de départ nue, armure anti-boss. |
 | `scripts/logique/degats.gd` | `Degats` : pourcentages (vulnérabilités, résistances en %) puis blocage en points (2 points = 1 dégât, sans cumul défense générale / résistance spécifique). |
-| `audio/musique/` + `scripts/noyau/musique.gd` | Musique de fond : autoload `Musique` (déclaré dans `project.godot`) qui joue `elf_song_tavern.mp3` en boucle pendant tout le jeu, même en pause (volume `VOLUME_DB` = −8 dB à 100 % ; réglage du joueur `Musique.volume`, 0 à 1, menu Options, enregistré dans `user://options.cfg` par `regler_volume` ; `Musique.jouer(chemin)`). |
+| `audio/musique/` + `scripts/noyau/musique.gd` | Musique de fond : autoload `Musique` (déclaré dans `project.godot`) qui joue en boucle le premier morceau de ce dossier (vide depuis le 2026-12-28 : pas de musique) pendant tout le jeu, même en pause (volume `VOLUME_DB` = −8 dB à 100 % ; réglage du joueur `Musique.volume`, 0 à 1, menu Options, enregistré dans `user://options.cfg` par `regler_volume` ; `Musique.jouer(chemin)`). |
 | `scripts/noyau/compte.gd` | `Compte` : ce que le joueur garde d'une partie à l'autre (glossaire des ennemis), `user://compte.json`. |
 | `scripts/logique/blocs_salles.gd` + `outils/importer_blocs.py` | `BlocsSalles` : blocs de salles (plan, liens porte à porte, entrées) ; import de leurs images et de leurs zones. |
 | `scripts/logique/karma.gd` | `Karma` : karma du héros, vitesse des Chevaliers de la mort, effets sur les prix, l'or et les diablotins. |
@@ -1086,6 +1092,8 @@ Les fichiers de `donnees/` (talents, sorts, compétences, améliorations, foyers
 (2026-10-31) : les JSON sont maintenant la source, à modifier directement.
 
 ## Testeur d'étage (durée de l'étage 1)
+
+> Depuis le 2026-12-27 (navigation au menu, ennemis attirés par le bruit), ce testeur qui marche ne mesure plus le vrai jeu.
 
 `testeur_etage.bat [parties] [graine]` (ou `Godot_v4.7.2-stable_win64_console.exe --headless --fixed-fps 60 --path .
 -s tests/testeur_etage.gd -- [parties] [graine] [options]`) : un testeur automatique joue l'étage 1 **dans le vrai
@@ -1221,9 +1229,11 @@ $godot = "C:\jeux\Godot\Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . -s tests/sonde_cachettes.gd             # outil : part du sol caché (ombre, premier plan) de chaque salle (hors écran)
 & $godot --headless --path . -s tests/test_fouille.gd       # fouille : 0 à 2 objets par salle, résultats et leurs effets (milliers de tirages)
 & $godot --headless --path . -s tests/test_emplacements.gd  # emplacements : aucune sortie bloquée, chaque objet accessible (toutes les salles, miroir)
-& $godot --path . -s tests/capture_fouille.gd             # fouille à l'écran : « Fouiller (E) », E, objet assombri ; objets de chaque salle (captures 74-91, hors écran)
+& $godot --path . -s tests/capture_fouille.gd             # fouille à l'écran : squelette fouillé, objet assombri ; objets de chaque salle (captures 74-91, hors écran)
 & $godot --headless --path . -s tests/test_arrivees.gd           # arrivée par l'ouverture qui mène à la salle quittée (porte plutôt que passage, retour par l'ouverture prise)
-& $godot --headless --path . -s tests/test_retour_salle.gd       # retour dans la salle précédente : là où le héros avait franchi la sortie
+& $godot --headless --fixed-fps 60 --path . -s tests/test_options_salle.gd -- 0 24 # fenêtre d'options, part 1 sur 24 : lieux à fouiller, bruit, combats, personnages, sorties
+& $godot --headless --path . -s tests/test_retour_salle.gd       # retour dans la salle précédente : devant la sortie prise
+& $godot --path . -s tests/test_clic_sortie.gd              # changer de salle au clic et au clavier, par le vrai traitement des événements (hors écran)
 & $godot --headless --path . -s tests/test_quetes_prisonniers.gd # les trois quêtes des prisonniers jouées de bout en bout (logique)
 & $godot --headless --path . -s tests/test_cartographie_salles.gd   # directions de chaque salle de la carte ↔ portes de son image ; chaque apparence une seule fois par étage
 & $godot --path . -s tests/voir_directions.gd             # captures 58 par combinaison + passages haut/bas/gauche/droite (hors écran)
@@ -1328,6 +1338,117 @@ Le jeu reste en 2D ; des assets 3D faits dans Blender sont prêts pour plus tard
   la dernière release.
 
 ## Journal des modifications
+
+### 2026-12-28 — Combats en 1 contre 1, élites évitables, fouille toujours payante
+
+Demandes de l'utilisateur. **Ces règles remplacent celles des sections plus haut.**
+
+- **1 contre 1** (« pour le moment ») : `Aventure.MAX_PAR_GROUPE` = 1 et un seul ennemi (groupe ou porteur) par salle. Un loup ou
+  un mage squelette prend la place de l'ennemi qu'il accompagnait ; le mage n'invoque plus (`Combat.INVOCATIONS_MAX` = 0, 2 avant).
+- **Élites** dans des salles optionnelles (`Aventure.salles_optionnelles`) : on peut les éviter toutes à la fois et aller partout
+  ailleurs ; jamais devant un passage de niveau. Celle qui porte la clé du boss aussi. `Aventure.ranger_ennemis` applique ces deux
+  règles à la création, après une quête et à l'ouverture d'une ancienne partie.
+- **Fouille** : toujours du butin. Discret 55 % (bruit +10), échec 35 % (+35), échec critique 10 % (+70) ; jamais d'échec dans un
+  refuge (`Fouille.tirer_issue(refuge)`).
+- **Papier déchiré** (nouvel objet, valeur 1) : plus de la moitié des fouilles de bibliothèque, 1 à 3 à la fois.
+- **`project.godot`** : réglages remis après la création par erreur d'un projet « version livre » dans ce dossier ; le nom est gardé,
+  les sauvegardes restent dans `app_userdata/LE Jeu Ultime` (`custom_user_dir_name`).
+- Test : `tests/test_un_contre_un.gd` (nouveau).
+
+### 2026-12-27 (fin) — Ennemis dans les salles, fuite vers la salle précédente, étage réduit, forge à part
+
+Demandes de l'utilisateur. **Ces chiffres remplacent ceux des sections plus haut** (119 salles, 4 prisons, 5 geôliers,
+bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
+
+- **Ennemis visibles** : les groupes et porteurs du plan se voient dans leur salle (`Aventure.ennemis_visibles`) ; s'ils sont
+  hostiles, ils attaquent dès l'arrivée (`menu_navigation._accueil`). Environ une salle sur cinq ; jamais au départ ni dans un
+  refuge. Geôliers et Chevalier de la mort restent cachés.
+- **Fuite** (`_fuir`, `salle_de_repli`) : retour à la salle précédente (`donjon._d["chemin"]`, sauvegardé), même à travers un
+  passage de niveau ; l'ennemi reste dans la salle fuie, la sortie qui y mène indique « ennemi ! », et il attaque au retour.
+- **Étage** : 47 salles en moyenne (`GenerateurEtage` : `DEMI_COTE` 5, 2 prisons `COINS_PRISONS`), 3 geôliers, jardin de 4 salles.
+  Cryptes inchangées (14 salles), avec 2 entrées.
+- **Bibliothèque (102), laboratoire (103) et forge (104, `NIVEAU_FORGE`, zone « forge »)** : 4 salles chacun, une entrée. Les
+  images retirées restent dans `images/salles_peintes`.
+- Seules les **nouvelles parties** ont le nouvel étage ; les anciennes gardent leur plan, avec les ennemis visibles et la fuite.
+- Tests : `tests/test_ennemis_fuite.gd` (nouveau), `tests/capture_forge.gd` (nouveau).
+
+### 2026-12-27 (suite) — Navigation au menu seul, fouille par lieu et barre de bruit
+
+- **Demande de l'utilisateur** : retirer aussi la marche automatique ; salles sans ennemis au départ ; lire la salle pour
+  dire où chercher (tonneaux, bibliothèques…), avec réussite (butin), échec (rien) et échec critique (beaucoup de bruit) ;
+  chaque fouille fait un peu de bruit, les échecs davantage ; une barre de bruit par salle, pleine = ennemis et combat.
+- **À venir** : les ennemis qui viennent si l'on reste trop longtemps (l'utilisateur décrira la mécanique).
+- Les actions sont immédiates : le héros reste où il est arrivé (recherche de chemin, trajets, course, « Se cacher » et
+  « Repéré ! » retirés de l'exploration). `PresencesSalle` garde le comportement des ennemis, mais l'exploration n'y place plus
+  que les personnages, les choses et le boss (immobile, combattu par son option).
+- **Lieux à fouiller** : `donnees/lieux_fouille.json`, relevés image par image (161 images, 329 lieux : `meuble` = table de
+  butin, `nom` = texte du menu, `x`/`y` = repère au survol). Tables ajoutées à `donnees/fouilles.json` : potager, verger,
+  végétation, ossements. S'y ajoutent squelettes, meubles posés dans l'éditeur et râteliers.
+- **Valeurs choisies par Claude, à ajuster** (`Fouille.CHANCES_LIEU`, `BRUIT_LIEU`, `BRUIT_MAX`) : réussite 55 % (bruit 10),
+  échec 35 % (25), échec critique 10 % (60), barre de 100 ; ouvrir un coffre 10, briser les chaînes d'un prisonnier 60.
+  Une réussite donne toujours du butin et vide le lieu ; après un échec on peut réessayer. La première réussite dévoile
+  aussi la cache secrète de la salle. Pupitre, butin au sol et objets de quête : sans bruit.
+- Bruit et lieux vidés gardés par salle (`bruit`, `lieux_vides`, dans la sauvegarde) ; le bruit ne redescend qu'après le combat.
+- **Qui surgit** (`Aventure.ennemis_du_bruit`) : le boss s'il est là, sinon le groupe ou le porteur que l'étage avait placé
+  dans la salle, sinon un nouveau groupe de la zone. Fuir fait disparaître les ennemis jusqu'à la prochaine barre pleine.
+  La clé du boss passe à la première élite surgie. Chevalier de la mort (sauf quête), geôliers et gobelins pacifiques ne
+  se montrent plus. L'élite d'une quête de prisonnier attaque aussitôt.
+- **Refuges** (`sans_ennemis` de `donnees/zones.json` : cuisine, bibliothèque, laboratoire) : règle gardée, pas de bruit ni
+  d'ennemis. **À confirmer par l'utilisateur.**
+- **Sorties** (demande de l'utilisateur) : nommées Haut, Bas, Gauche, Droite, et cliquables dans l'image (`sorties_cliquables`,
+  `SallePeinte.zone_sortie`) ; encadrées au survol. Une sortie cachée par la fenêtre ou la mini-carte a un petit bouton à côté.
+- **Nom des sorties** : une sortie de côté sur la carte mais peinte au fond de l'image, seule en dehors du bas, s'appelle « Haut »
+  (`_nommer_sortie_du_fond`, limité à `PORTES_AU_FOND` depuis le 2026-12-28) ; la carte garde sa vraie direction.
+- **Recettes d'armes** : le journal (J) a un onglet « Recettes » (artisan, lieu, salle, prix) et le ramassage d'une recette dit où
+  aller. Test au clic : `tests/test_enchantement.gd`.
+- `testeur_etage.gd` mesure un jeu où l'on marche parmi les ennemis ; ses durées ne valent plus.
+- Tests : `test_options_salle.gd` réécrit, `capture_options.gd`, `test_retour_salle.gd` et trois captures adaptés.
+
+### 2026-12-27 — Fenêtre d'options à la place du déplacement manuel
+
+- **Demande de l'utilisateur** : retirer le déplacement manuel dans les salles ; à la place, une fenêtre propose les
+  options : fouiller la salle, aller dans les salles voisines, interagir avec les personnages présents. Première étape.
+- `menu_navigation.options_salle` : Fouiller la salle (tout, d'un objet à l'autre, caches secrètes comprises), Parler à…,
+  Examiner un corps, Affronter / Aborder des ennemis, actions de la salle (coffre, marchand, lit, escaliers), Se cacher,
+  torche et point d'eau si la salle en a, puis une ligne par salle voisine (numéro, visitée ou inconnue). L'option
+  survolée est montrée dans la salle par un cercle doré. Choisir une autre option en route change de but ; la même, arrête.
+- Le héros marche seul (`SallePeinte.chemin_vers`, puis `pilote`) : portes, discrétion et ennemis en temps réel gardés.
+  S'il reste bloqué (zone mal tracée), l'action se fait quand même. **Choix de Claude, à valider.**
+- `SallePeinte.commande_manuelle` : clavier et manette ne font plus marcher que dans les bancs d'essai des salles.
+- Tests : `tests/test_options_salle.gd` (`-- <part> <parts>`, avec `--fixed-fps 60`), `tests/capture_options.gd`.
+
+### 2026-12-15 — Banc d'essai des salles de la charte d'images (prisons v2)
+
+- **Demande de l'utilisateur** : tester dans Godot, avec son personnage, les 21 salles des 4 prisons générées pour la
+  charte d'images (`C:\IA\pont-blender\charte_images`, LoRA + IP-Adapter 0,5, 4 variantes par salle), pour voir comment
+  elles rendent quand on s'y déplace.
+- `outils/importer_charte.py` : chaque image vient d'un plan en volumes connu (`charte_images\fiches\pv*.json`) et
+  d'une caméra connue (plan large / moyen / serré). Tout est calculé sur ce plan, sans détourage : sol praticable
+  (y compris derrière les objets ; trous, murs et emprises des objets retirés), obstacles, masque de premier plan au
+  pixel (chaque objet posé, avec la ligne de son pied ; murs, voûte et encadrements de portes exclus), taille exacte
+  d'un héros de 1,80 m à chaque ligne, portes reliées selon la table `PORTES` (schémas des prisons), départ choisi
+  avec la largeur du héros. Contrôle : `C:\IA\pont-blender\essai_charte_godot\<id>.png` et `planche.png`.
+- Données : `donnees/essai_charte/<id>_v<n>.json` + `index.json` ; images : `images/essai_charte/<id>/` (`.gdignore`).
+  **Hors de `donnees/salles_peintes`** : le jeu ne tire jamais ces salles dans un étage.
+- `SallePeinte.lire_salle` : un identifiant avec « / » est lu dans `donnees/<id>.json` (salles des bancs d'essai).
+- Banc `tests/essai_charte.tscn` (+ `essai_charte.bat`) ; vérification sans fenêtre :
+  `--headless --path . res://tests/essai_charte.tscn -- --verifier` (chaque salle et variante se charge, départ libre,
+  point d'arrivée libre devant chaque porte, porte de retour dans la salle voisine) : 21 salles, 0 erreur.
+- La cage basse (`pv4_6_cage_basse`) est vue de l'intérieur de la cage : le sol visible est dehors, on n'y marche pas
+  (« vue seule » : héros caché, **Entrée** pour sortir vers la passerelle).
+- Limite connue : l'image générée ne suit pas toujours le plan (gouffres rendus comme du sol, objets déplacés) ; le
+  sol praticable suit le plan, pas l'image (F1 le montre).
+
+### 2026-11-18 — Prototype de la version 3D (projet à part)
+
+- **Demande de l'utilisateur** : une version 3D à la première personne, dans Godot, qui garde le jeu 2D tel quel.
+- Projet à part : `..\..\version 3d Godot` (son README décrit tout). Ses dossiers `scripts`, `donnees`, `images`,
+  `audio`, `assets_3d`, `scenes` et `outils` sont des **jonctions vers ce projet-ci** : la 3D utilise le même code et
+  les mêmes données. **Tout changement ici vaut aussi pour la 3D**, ce qui est voulu. Renommer, déplacer ou casser une
+  classe de `scripts/` (Combat, Personnage, Gobelin, Ecrans, écrans menu_combat, menu_sort_depart, ecran_mort...) peut
+  casser la 3D.
+- Rien n'a été modifié dans ce projet pour le prototype (le premier import du projet 3D a seulement réécrit des
+  `.import` à l'identique).
 
 ### 2026-11-15 — Karma : bornes × 0,25 à × 1,75 ; pas d'objet maudit
 
@@ -1472,6 +1593,31 @@ Le jeu reste en 2D ; des assets 3D faits dans Blender sont prêts pour plus tard
   vidéo. Aussi en combat : il dessine maintenant l'image nette des grandes salles (avant, l'image 768 × 512), avec le
   mouvement (matériau de la couche du fond). Les salles sans `fond_hd` gardent la vidéo seule.
 - Capture : `tests/capture_grandes_animees.gd` (76_grandeN_animee, 77_combat_grande9_anime).
+
+### 2026-11-15 — Outil : animer les salles avec Grok Bot
+
+- **Demande de l'utilisateur** : un outil qui regarde toutes les salles non animées, demande à Grok Bot (application
+  de bureau) de les animer une par une (surtout les flammes et les particules), compare chaque résultat aux salles de
+  référence avant de le valider, et lui demande de recommencer sinon.
+- `outils/animer_salles_grok.py` : inventaire (141 salles sans `decor_video` le 2026-11-15, toutes 768 × 512) ; pour
+  chacune, copie de l'image fixe dans `C:\ia image\Salle de donjonnimations_grok\<id>\`, message écrit dans la
+  fenêtre « Grok Bot » (premier plan, clic dans la zone de saisie à `SAISIE_BAS` px du bas, coller, Entrée ; captures
+  avant/après dans `captures\`), attente de `<id>_essaiN.mp4` (relance après 40 min), jugement, planche de contrôle
+  `_controle.png` ; validée : Theora dans `images/salles_peintes/<id>/decor.ogv` + `decor_video` au .json ; refusée :
+  Grok reçoit les raisons et recommence (3 essais, puis « échec »). État : `etat.json`, journal : `journal.txt`.
+  Commandes : `--liste`, `--calibrer`, `--simuler`, `--une ID`, `--filtre`, `--max`, `--evaluer ID`, `--rebrancher`.
+- `outils/qualite_animation.py` : mesures d'une animation contre son image fixe (taille, durée, images/s, caméra fixe,
+  part qui bouge, morceaux en mouvement, scintillement, flammes qui bougent, raccord de la boucle, netteté) ; bornes
+  tirées des 5 grandes salles animées (`references_animation.json`). Vérifié : les 5 références passent ; une vidéo
+  immobile, zoomée, floue, qui clignote ou trop courte est refusée pour la bonne raison. Flammes repérées sur l'image
+  fixe : petites taches claires et orangées à cœur presque blanc (pas les tapis rouges au soleil).
+- Grok Bot doit avoir la conversation « animateur de salle 2d » ouverte : l'outil écrit dans la conversation affichée.
+- **Vidéos en grand** (« que les images soient grandes pour éviter d'avoir à les remodifier par la suite ») : Grok
+  reçoit l'image agrandie par IA en 1536 × 1024 (`TAILLE_DEMANDEE`, Swin2SR comme les `fond_hd`, faite une fois :
+  `<id>_1536x1024.png`) et doit rendre une vidéo de cette taille (refusée sinon) ; l'original reste dans
+  `animations_grok\<id>\`, le jeu reçoit une copie en 1152 × 768 (`TAILLE_JEU`, la taille des images nettes).
+- `--dossier "C:\ia image\Salle de donjon\couloire\couloir livre"` : seulement les salles dont l'image d'origine
+  (champ `source`) vient de ce dossier (ici couloir_livre01 à 37) ; l'utilisateur veut commencer par celles-là.
 
 ### 2026-11-15 — Une compétence est la même pour tout le monde ; repos et salles piège retirés
 
@@ -3745,3 +3891,585 @@ Le jeu reste en 2D ; des assets 3D faits dans Blender sont prêts pour plus tard
 
 ### 2026-10-14 — Portage initial
 - Jeu complet porté de pygame vers Godot 4.7 (GDScript), voir plus haut.
+
+### 2026-12-28 (suite) — Le geôlier dans la navigation au menu
+
+- **Un seul geôlier par étage** (3 avant ; les anciennes parties n'en gardent qu'un). Il va partout sauf dans les refuges, le
+  jardin, les cryptes et la salle du boss.
+- **Ronde** (`Aventure.ronde_geoliers`) : une salle à chaque changement de salle du joueur, une fois sur deux vers lui. Il n'entre
+  jamais de lui-même par la ronde. Signes : « Des clés tintent au loin » (2 ou 3 salles), « des pas ! » sur la porte derrière
+  laquelle il se trouve. Entrer dans sa salle, c'est tomber sur lui.
+- **Minuteur caché** (`menu_navigation`) : pas à 1 min 20, clés à 1 min 45, il entre à 2 min. À zéro à chaque changement de salle ;
+  arrêté dans les refuges, combats, dialogues, menus, et quand la fenêtre du jeu n'est pas au premier plan.
+- **Choix** : fuir (45 % + 3 % par dextérité + 20 %), se cacher (65 %, jusqu'à 25 % avec la barre de bruit pleine ; raté : 25 % des PV
+  max et la moitié de l'or perdus, puis la prison), l'affronter (une seule action, puis la prison ; 80 PV, ses blessures restent ;
+  vaincu : une clé), se rendre (prison, toutes les affaires au coffre).
+- **Sons** provisoires `audio/sons/pas_lourds.wav` et `cles.wav`, fabriqués par `outils/generer_sons_geolier.py` ; les remplacer par
+  d'autres .wav du même nom suffit. Image de combat `images/gobelins/geolier.png` (première image de sa marche).
+- Le Chevalier de la mort n'est pas changé. Test : `tests/test_geolier.gd`.
+
+### 2026-12-28 (suite 2) — Menus fantastiques, flèches, boutiques des apprentis, bibliothèques
+
+- **Style des menus** (demande : moins futuriste) : cuir, pierre taillée, cadres de bronze à coins de rubis, police à empattements
+  (Palatino Linotype). Tout est dans `scripts/interface/ui.gd` (`rect`, `texte`) ; textures `images/interface/*.png` fabriquées par
+  `outils/generer_textures_menus.py`.
+- **Menus déroulants** dans le style de Warcraft II (`scripts/interface/deroulant.gd`) : catégorie et tri du sac et du marchand ; les
+  parties de la fenêtre de la salle se referment d'un clic sur leur titre. Images redessinées : celles de Wargus appartiennent à
+  Blizzard et ce jeu est publié.
+- **Flèches** : une par sortie, dans sa direction **sur la carte** (corrigé dans la journée : une porte peinte sur le côté mais seule
+  dans la salle donnait « Haut »). Exceptions : la porte du fond des archives reste « Haut » ; un passage vers un autre niveau prend
+  la flèche du côté où il est peint, sinon une flèche libre. Les chiffres 1 à 9 ne servent plus qu'aux fouilles et aux personnages.
+- **Boutiques** (`Marchand.boutique`) : apprenti alchimiste (4 potions), apprenti forgeron (2 armes, 2 armures), assistante de
+  l'enchanteresse (2 anneaux, 1 amulette), et chacun une recette de son maître, apprise dès l'achat (valeur : 2 fois le prix de
+  l'amélioration). Ils ne rachètent que leur spécialité. Le stock est gardé dans la sauvegarde et ne se renouvelle pas.
+- **Bibliothèques** : papier déchiré à environ 9 % des trouvailles (58 % avant) ; 10 objets nouveaux (livres, parchemin enluminé,
+  loupe, sceau...).
+- **Constaté, non changé** : les objets des cryptes, de la bibliothèque, du laboratoire et de la forge sortent tous au rang 6
+  (légendaire), car leur numéro de niveau (101 et plus) sert de rang : `clampi(etage, 1, 6)` dans `fouille.gd` et `aventure.gd`.
+- Tests : `tests/test_fleches_boutiques.gd`, captures `tests/capture_style_menus.gd`.
+
+### 2026-12-28 (suite 3) — Images de l'utilisateur pour les menus déroulants, rubis et enluminures
+
+- **Menus déroulants et ascenseurs** : images de l'utilisateur, copiées dans `images/interface/deroulants/rouge` et `bleu`
+  (`Ui.piece`, agrandies sans flou). Couleur choisie dans **Options** (`Ui.couleur_deroulants`, `user://options.cfg`), rouge au départ,
+  le temps de comparer. Sans ces dossiers, le jeu reprend ses propres barres. **Ce sont les images de Warcraft II (Blizzard) : à
+  retirer (ou remplacer) avant de publier le jeu**, l'export prend tout le dossier `images`.
+- **Mini-carte** : un rubis à chaque coin (`Ui.gemme`), de la couleur des menus déroulants.
+  Quatre médaillons N, S, E, O (`Carte.dessiner_mini_carte`). Cadres des deux cartes : voir « suite 5 ».
+- Captures : `tests/capture_style_menus.gd -- bleu` (ou `rouge`).
+
+### 2026-12-28 (suite 4) — Images de l'utilisateur pour les boutons
+
+- **Boutons** (`Ui.bouton`) : `images/interface/boutons/rouge` et `bleu`, même réglage que les menus déroulants (Options, « Couleur des
+  menus et des boutons »). La taille la plus proche est choisie ; image enfoncée pendant le clic, grise si l'action est impossible.
+- **Onglets** (`Ui.onglet`) : en couleur s'il est choisi, pierre noire sinon. **Case à cocher** : filtre « Apprenables » du grimoire.
+  **Boutons ronds** : choix de la couleur dans Options.
+- Mêmes réserves que pour les menus déroulants : **images de Warcraft II, à retirer avant de publier**. Sans elles, les boutons de
+  pierre dessinés reviennent.
+
+### 2026-12-28 (suite 5) — Queue de dragon, sphères de pierre, boutons qui ressortent
+
+- **Cadres des deux cartes** : une queue de dragon en pierre sculptée (fissures, un peu de mousse) s'enroule autour de la barre d'or, à la place des enluminures à fleurs, jugées trop
+  chargées (`images/interface/dragon_carte.png` et `dragon_mini_carte.png`, faites par `outils/generer_queue_dragon.py`).
+- **Gemmes** : la gemme de l'utilisateur (`slider-knob.png`, 17 × 17, rouge ou bleue selon l'interface) en version lisse, calculée depuis
+  ses pixels exacts par `outils/lisser_gemmes.py` (images dans `images/interface/gemmes`), jamais redessinée à l'œil. Anneau d'or quatre
+  fois plus fin que l'original et sans contour noir, à sa demande (`ANNEAU`). Posées aux coins des panneaux (`Ui._cadre`) et des cartes.
+- **Gemmes toujours visibles** : elles passent au-dessus des textes et des barres (`Ecran.couche_gemmes`, `Ui.gemme`). Seules une
+  info-bulle ou une fenêtre ouverte par-dessus les recouvrent (`Ui._poser_gemmes`). La fenêtre de dialogue tient entre les boules de vie et de mana (`ecran_dialogue.gd`).
+- **Vie et mana** : globes de verre remplis de liquide rouge ou bleu, quelle que soit la couleur de l'interface (`Dessins.sphere`, images de
+  `outils/generer_boules.py`) : fenêtre et torches reflétées, lumière concentrée en bas à droite, surface du liquide au niveau de la jauge.
+- **Boutons** : les « Quitter » en pierre noire, « Nouvelle partie » dans la couleur opposée à l'interface (`Ui.bouton`).
+
+### 2026-12-28 (suite 6) — Boutons qui s'enfoncent, gouttes de déplacement, boule des âmes, plus de bandes
+
+- **Boutons** : l'appui enfonce le bouton, l'action part au relâchement (annulée si le pointeur a quitté le bouton). Avant, l'action
+  partait dès l'appui et l'écran changeait avant que l'effet se voie. Au moins 90 ms d'enfoncement, manette comprise
+  (`Ecran._input`, `Ecran.appuis`, `Ui._presse`). Une zone dessinée à la main appelle `Ui.enfoncer`. Test : `test_boutons_enfonces.gd`.
+- **Bandes sur les côtés** : les images de salle (3:2) sont plus étroites que l'écran ; leur bord se prolonge en miroir, lueurs comprises, et (retiré le 2026-12-28, suite 16)
+  se perd dans l'ombre (`SallePeinte._placer_bords`, `marges.gdshader`). Fenêtre d'une autre forme que le jeu (agrandie) : même
+  principe, flou, autour de l'image (`principal.gd`, étirement « expand »).
+- **Flèches de déplacement** : gouttes de rubis ou de saphir selon l'interface, grises sans passage, deux fois plus petites, en bas à droite
+  contre la boule de mana (`FLECHES`, images de `outils/generer_gouttes.py`). « Gauche : ennemi ! » s'écrit au-dessus.
+- **Âmes** : boule violette en haut au milieu (`CENTRE_AMES`), remplie selon les âmes du prochain point de caractéristique.
+- **Bandeau du haut** : trois lignes courtes, de la largeur des panneaux qu'il surmonte (`BANDEAU`) ; « (miroir) » n'y est plus écrit.
+
+### 2026-12-28 (suite 7) — Dégâts d'ombre, pierres polies, gouttes au milieu
+
+- **Dégâts d'ombre** : nouvelle animation de 1,3 s (`scripts/interface/ombre.gdshader`, posée par `EffetsDessin.placer_ombres`, fumée de
+  `images/effets/fumee.png`). Une flaque noire s'ouvre sous la cible, des tentacules de fumée s'enroulent autour d'elle et la serrent
+  (0,46 s), puis tout éclate et s'effiloche. Même effet sur un ennemi et sur le héros. Seul l'affichage change, pas les dégâts.
+- **Boutons, barres, ascenseurs, cases** : pierre polie rouge, bleue, noire ou grise (`Ui.pierre`, images de `outils/generer_pierres.py`),
+  réduite à l'échelle exacte de l'écran et jamais étirée, donc nette. Bords taillés, poli et filet de métal sont dessinés au pixel près.
+  Les images d'origine de l'utilisateur (`images/interface/boutons`, `deroulants`) restent dans le projet, mais ne sont plus affichées.
+- **Gouttes** : plus sombres, en bas au milieu ; les avertissements (« Gauche : ennemi ! ») s'écrivent sur les côtés (`PLACES_ALERTES`).
+- **Boule des âmes** : violet plus foncé (`outils/generer_boules.py`).
+
+### 2026-12-28 (suite 8) — Toutes les animations de dégâts, âmes en améthyste
+
+- **Animations de dégâts** refaites (`scripts/interface/degats/`, un shader par type, règles communes dans `commun.gdshaderinc`). Elles
+  entourent la cible : un plan derrière elle, un plan devant (`EffetsDessin.placer_effets`, table `EFFETS`), et une matière posée sur son
+  corps (`matiere.gdshader`, table `MATIERES`) : il gèle, brûle, noircit, verdit... Le héros a sa propre couche, devant les effets des
+  ennemis. `ombre.gdshader` a rejoint ce dossier.
+- Ombre : tentacules qui tournent autour de la cible. Feu : brasier derrière, flammes basses devant. Froid : couronne de cristaux qui se
+  brise. Foudre : tombe derrière, arcs autour. Arcane : cercle au sol et anneaux de runes. Chaos : déchirure et éclats en orbite. Lumière :
+  rayons, nimbe, sceau. Poison : mare, vapeurs, bulles. Saignement : filets et flaque. Tranchant : la lame fait le tour. Perforant : trait qui
+  traverse. Contondant : sol fendu, ondes, poussière. Coup raté : simple souffle gris.
+- Durées dans `EffetsCombat.DUREES` (0,6 à 1,3 s). Seul l'affichage change, pas les dégâts. `prechauffer` évite une saccade au premier coup.
+- **Boule des âmes** : améthyste sombre, taillée en facettes (`outils/generer_boules.py`).
+
+### 2026-12-28 (suite 9) — Gouttes serties, âmes couleur améthyste
+
+- **Gouttes de déplacement** : pierres taillées dans une monture d'argent et d'or à griffes, moulées à partir des pixels de l'image de
+  l'utilisateur (`outils/sources/fleches_directionnelles.jpg`, `outils/generer_gouttes.py`). Rubis dans l'interface rouge, saphir dans la
+  bleue, gris éteint sans passage.
+- **Boule des âmes** : liquide lisse comme la vie et le mana, couleur améthyste sombre (les facettes de la suite 8 sont retirées).
+
+### 2026-12-28 (suite 10) — Touches de déplacement triangulaires
+
+- Les gouttes de la suite 9 sont remplacées par les triangles sertis de l'utilisateur, non déformés, à la monture affinée d'environ un
+  tiers (`FINESSE` dans `outils/generer_touches.py`, qui remplace `generer_gouttes.py`). Images `gemmes/touche_{rouge,bleu,grise}_*.png`.
+
+### 2026-12-28 (suite 11) — Fiche des caractéristiques : effets en entier
+
+- Onglet « Général » : l'effet de chaque caractéristique commence au bord de sa ligne et n'est plus coupé (panneau de gauche élargi,
+  `PANNEAU_CARACS` / `PANNEAU_EFFETS`). Le triangle rouge se place devant le nom, seulement s'il reste des points.
+
+### 2026-12-28 (suite 12) — Icônes des menus
+
+- Grimoire à ferrures, cristal serti et besace en cuir remplacent les pictogrammes des tuiles Grimoire, Stats et Sac. Dessins originaux
+  inspirés des modèles de l'utilisateur (`outils/generer_icones_menus.py`), pierres et runes aux couleurs de l'interface (rouge ou bleu).
+  Images `gemmes/menu_{magie,caracteristiques,inventaire}_{rouge,bleu}.png` ; les pictogrammes d'`Icones` restent en secours.
+
+### 2026-12-28 (suite 13) — Reprendre, grande carte, croix des cases ; droits avant mise en ligne
+
+- **« Reprendre »** (pause) : couleur opposée à l'interface, comme « Nouvelle partie ».
+- **Grande carte** : mêmes éléments que la mini-carte (`Carte.dessiner_reperes` : N, S, E, O et gemmes aux coins), titre à gauche et
+  salles explorées à droite. La queue de dragon rejoint le médaillon N (`dragon_carte.png` refaite).
+- **Case à cocher** : écrin noir cerclé d'or, croix taillée dans le rubis ou le saphir (`gemmes/croix_*.png`).
+- **À régler avant de mettre le jeu en ligne** : les images de Warcraft II
+  de `images/interface/boutons` et `deroulants`, plus affichées mais exportées avec le jeu ; `gemmes/rouge.png` et `bleu.png`, calculées
+  depuis `slider-knob.png` (même origine), donc aussi l'anneau des boules qui en vient.
+
+### 2026-12-28 (suite 14) — Musique retirée
+
+- `elf_song_tavern.mp3` (Baldur's Gate: Dark Alliance, protégée) est retirée du jeu et des dépôts GitHub, à la demande de l'utilisateur.
+  Pour une nouvelle musique, poser un fichier libre de droits dans `audio/musique/` : `Musique` le joue tout seul.
+- Le morceau reste dans l'historique des dépôts et dans les 48 versions à télécharger (v0.1 à v0.48) tant qu'elles n'ont pas été nettoyées.
+
+### 2026-12-28 (suite 15) — Images inutiles supprimées
+
+- Demande de l'utilisateur. Supprimées : les 106 images de Warcraft II (`images/interface/boutons` et `deroulants` ; originaux dans
+  `C:\ia image`) et 27 anciennes images qu'aucun écran ne chargeait (anciens fonds, flèches, livre, orbe, sac, parchemins, pièges).
+  Leurs entrées dans `foyers.json` sont retirées. Les anciennes images restent dans l'historique git.
+- Encore d'origine Warcraft II et affichées : `gemmes/rouge.png`, `gemmes/bleu.png` et l'anneau d'or de `gemmes/boule_verre.png`.
+- Non affichées mais gardées, en attente de sa décision : 52 salles de blocs hors jeu et 2 salles retirées, `images/essai_charte`,
+  `assets_2d`, `assets_3d`.
+
+### 2026-12-28 (suite 16) — Fouilles, plein écran, cachette, atelier des sorts, captures
+
+- **Camelote** (« Divers ») : tous les marchands l'achètent, apprentis compris. **Inventaire** : catégorie « Tout », ouverte par défaut.
+- **Fouilles d'un lieu** (`Fouille.CHANCES_LIEU`, `BRUIT_LIEU`, valeurs de l'utilisateur) : réussite 35 % (bruit 5 à 20), réussite bruyante
+  35 % (15 à 25), échec 25 % (5 à 20), échec bruyant 5 % (35 à 60). Un échec ne donne rien et le lieu reste à fouiller. Refuge : toujours
+  réussi, sans bruit. Coffres (+10) et chaînes (+60) gardent un bruit fixe.
+- **Images de salle sur tout l'écran** : plus de miroir (`marges.gdshader` supprimé). `outils/agrandir_salles.py` agrandit chaque salle en jeu
+  par IA (Swin2SR, 1920 × 1280, `fond_ecran.webp`, 28 Mo pour 109 salles) ; `SallePeinte.cadrer` remplit la fenêtre sans déformer, en
+  coupant un peu du haut et du bas. Nouvelle salle : relancer l'outil. Une sortie en partie cachée se clique sur ce qui en reste visible.
+- **Pierre au centre des flèches** : rubis si l'interface est bleue, saphir si elle est rouge (`outils/generer_pierre_centrale.py`).
+- **Cachette** (`scene_cachette.gd`) : vu de la cachette, le geôlier entre avec sa lanterne, s'arrête, puis s'éloigne ou charge. Un clic passe.
+- **Atelier des sorts** (`editeur_sorts.bat`, `scripts/outils/editeur_sorts.gd`) : sorts et techniques du héros avec leurs altérations, un clic
+  en retire une ; « Une seule altération par sort », « Aucune altération », annuler, fiche complète. Écrit `competences_editees.json`, comme
+  l'éditeur des ennemis. Une partie déjà commencée reprend ces réglages au chargement (`Sauvegarde._relire_reglages`).
+- **Capture** : toujours un seul coffre, neuf et fermé, avec au moins un objet confisqué (s'il y en a) et l'or ; il remplace l'ancien, ouvert ou
+  non, et reprend ce qui n'y avait pas été récupéré. Pertes (25 %) et porteurs (25 %) inchangés.
+- **Apprentis** dans une autre salle que leur maître : forgeron à la salle des creusets, alchimiste à la distillerie au lustre. L'assistante
+  était déjà à part ; la cuisine ne change pas. Dans une partie en cours, ils déménagent avec leur boutique.
+- Tests : `test_camelote`, `test_capture_coffre`, `test_editeur_sorts`. `test_emplacements` garde ses 180 échecs, identiques avant ces changements.
+
+### 2026-12-28 (suite 17) — Grimoire, loups, se cacher des ennemis, discrétion
+
+- **Icône du grimoire** refaite (`grimoire()` de `outils/generer_icones_menus.py`) : ferrures ajourées à pierres, encadrement perlé, volutes,
+  deux cercles de runes, médaillon et sa pierre taillée, nerfs dorés, fermoir, signet. Rubis ou saphir selon l'interface.
+- **Fouilles** : plus de pourcentage ni d'explication de bruit dans la liste ; il reste le nom de chaque lieu, et « vide ».
+- **Grands espaces** (`zones.json` : `espaces_ouverts`, débuts de noms d'images `grande`, `prison`, `bloc_jardin`) : leurs ennemis suivent la zone
+  `espace_ouvert` (loup 75, gobelin 15, squelette 10). Les élites et porteurs restent des gobelins. Dans une partie en cours, les groupes
+  jamais vus y passent aussi. Ce n'est pas une zone de plus pour les geôliers ni pour le chevalier (`Zones.zone_ennemis`).
+- **Se cacher d'un ennemi** (`_rencontre_ennemis`, `_passer_discretement`) : en entrant dans sa salle, « Combattre » ou « Me cacher »
+  (`Aventure.chance_cachette`, 65 % moins le bruit). Caché : ni fouille, ni coffre, ni cuisine ; on l'affronte ou on sort (sortie au hasard des dés, remplacée le même jour par la traversée : suite 18)
+  (`PASSER_BASE`, 75 %). Repéré en se cachant ou en sortant : combat, et l'ennemi joue en premier (`initiative_ennemis` de `Combat`).
+  Même choix quand le bruit attire un ennemi. Le boss ne se contourne pas.
+- **Discrétion**, septième caractéristique (touche 7 de la fiche ; l'autel peut en donner, aucun objet trouvé n'en porte) : tous les 2 points, −1d2 à chaque bruit et +1d2 points
+  de pourcentage pour se cacher (geôlier compris) et pour passer. Relancé à chaque fois, 95 % au plus.
+- **Atelier des sorts** : la liste montre aussi les compétences des ennemis. Test : `tests/test_discretion.gd`.
+
+### 2026-12-28 (suite 18) — Pierres des flèches, traverser une salle sans être vu (traversée remplacée : suite 38)
+
+- **Flèches de déplacement** (`outils/generer_touches.py`, `tailler`) : monture et contour de l'utilisateur inchangés, intérieur des pierres retaillé
+  (cœur sombre, facettes, reflet blanc le long du côté éclairé, braise à l'opposé), aux teintes de la pierre centrale.
+- **Traversée** (`scripts/interface/traversee.gd`) : une fois caché (65 % moins le bruit, comme avant), la vue de la cachette reste jusqu'à la sortie. Le
+  joueur choisit une sortie (fenêtre, flèche ou clic), puis un itinéraire : « D'abri en abri » ou « Au plus court ». Il avance étape par étape
+  (E, « Avancer », ou clic sur un abri), au moment qu'il choisit ; il peut revenir sur ses pas et changer d'allure (A).
+  - Haltes calculées dans chaque salle : cercle plein = derrière le décor (invisible), cercle vide = dans l'ombre (vu de tout près seulement).
+    Pointillés bleus : à couvert ; orange : à découvert.
+  - L'ennemi fait sa ronde en temps réel, s'arrête et regarde autour de lui. Son champ de vision est montré au sol ; piliers et murs le coupent. Vu
+    trop longtemps (0,1 s de près, 0,8 s au loin), touché, ou barre de bruit pleine : repéré, il joue en premier.
+  - Bruit de chaque étape : 4 à 9 à pas de loup, 16 à 28 vite, selon la distance, moins la discrétion. S'il l'entend, il vient voir (« ? »).
+  - Discrétion : le 1d2 % tous les 2 points sert à se cacher, puis de chance qu'un ennemi qui vient de voir le héros croie à une ombre.
+  - Menus et dialogues mettent la traversée en pause.
+- **Perceptions** (`scripts/logique/perceptions.gd`) : vue (hauteurs de héros), angle, ouïe, vitesse de ronde par sorte. Loup : vue courte, ouïe très
+  fine ; archer : vue longue ; squelettes : presque sourds. Élites : × 1,15 en vue. Vue et ouïe se règlent en % dans l'éditeur (F4, Ennemis).
+- Difficulté mesurée par `tests/test_traversee.gd` dans toutes les salles (hors refuges) : un joueur prudent passe 84 fois sur 100, un joueur
+  pressé qui coupe au plus court 32 fois.
+
+### 2026-12-30 (suite 8) — Sauvegarde sur GitHub
+
+- Projet envoyé sur LE-Jeu-Godot (dépôt public), sans nouvelle version Windows.
+- **Pas envoyées** : `images/interface/gemmes/rouge.png`, `bleu.png` et `boule_verre.png`, tirées de Warcraft II (`.gitignore`). Elles restent sur le PC ; à remplacer.
+  Un `.exe` fait avec `exporter_windows.bat` les contient toujours.
+
+### 2026-12-30 (suite 7) — Fontaines de vie, fouille accroupie, compteur du geôlier
+
+- **Salles de soins** (images de l'utilisateur, « fontaine de vie ») : `fontaine3` seulement
+  (les deux premières images, essayées puis retirées à sa demande), réservée à ces salles (`PlanSalles.PREFIXE_FONTAINE`,
+  `est_soin`) ; une ancienne partie change l'image de sa salle de soins à la prochaine visite de l'étage. Passages du fond, de gauche et de droite en sorties
+  potentielles : la voisine peut être de n'importe quel côté. Le menu « Boire à la source » s'ouvre devant la fontaine de la salle. Lieux à fouiller : le tapis, le
+  lierre, la vasque ; les vasques comptent comme un feu. Pas de vidéo de décor pour l'instant (image fixe). Import : `outils/importer_fontaines.py`, puis
+  `mesurer_perspective.py --appliquer` et `agrandir_salles.py`. Test : `test_fontaines.gd`.
+- **Fontaine bue** (demande de l'utilisateur) : l'eau perd sa magie en 2 s et reste ordinaire, bleu-gris, sans lueur turquoise (`SallePeinte.tarir`, « soin_utilise » de la
+  salle), aussi en combat dans cette salle. Images `fond_ecran_bue.webp` calculées depuis les pixels des originales par `outils/ternir_fontaines.py`. Une vidéo de
+  décor ajoutée plus tard ne sera montrée que tant que la source n'est pas bue.
+- **Fouille accroupie** (images de l'utilisateur, 8 directions de 23) : il descend, fouille par terre, se relève (2,5 s, un clic abrège) ; pour ce qui est au sol
+  (`Fouille.PAR_TERRE`, `NOMS_PAR_TERRE`). L'ordre des images est dans `SallePeinte.SUITE_FOUILLE`.
+- **Compteur du geôlier** : quand une salle redevient silencieuse, ses barres déjà remplies (« alertes ») sont oubliées ; la suivante attire un ennemi, pas le geôlier.
+
+### 2026-12-30 (suite 6) — Bruit des salles, geôlier
+
+- **Bruit** (demandes de l'utilisateur) : une salle redevient silencieuse 6 minutes de jeu hors menus après son dernier bruit, que le héros y soit ou non
+  (`Fouille.calmer`, `BRUIT_OUBLI`, « bruit_temps » de la salle). Après un combat, 99 au plus (`BRUIT_MAX_COMBAT`) : le combat seul n'attire plus personne.
+- **Geôlier** : 380 PV (80 avant), dégâts contondants (Coup de gourdin et Botte secrète, mêmes dés). Les blessures d'une ancienne partie sont gardées. Il ne frappe
+  toujours pas : après l'action du héros, il l'emmène.
+
+### 2026-12-30 (suite 5) — Le héros fouille debout
+
+- Images de l'utilisateur (`C:\ia image\personnage pour donjon\fouille debout`, 8 directions de 12), copiées par `python outils/importer_fouille.py debout` dans
+  `images/salles_peintes/heros/fouille_debout` (contour clair du détourage retiré ; originaux intacts).
+- `SallePeinte.fouiller_a` : le héros apparaît devant le lieu fouillé (`place_devant` : sol libre le plus proche), tourné vers lui, joue le geste (2,4 s, un clic ou une
+  touche abrège), puis reste là. Le butin et le bruit arrivent après. `Fouille.geste` : « debout » (bibliothèques, tables, étagères, tonneaux, lierre, arbres…) ou
+  « accroupi » (tapis, débris, ossements, potager, livres par terre, squelettes…).
+- **Accroupi : en attente des images de l'utilisateur.** Dès qu'elles sont prêtes : `python outils/importer_fouille.py accroupi "<dossier>"`, rien d'autre à changer.
+  D'ici là, ces lieux se fouillent sans geste, comme avant.
+- Corrigé : un clic pendant une animation était ignoré (`Ecran._abreger`) ; la marche furtive ne pouvait donc pas être abrégée. Test : `test_fouille.gd`.
+
+### 2026-12-30 (suite 4) — Endurance et Mana
+
+- Demande de l'utilisateur, par tranche de 2 points : **Endurance** +5 PV régénérés par minute (2 avant), **Mana** +1 mana régénéré par minute (2 avant). Les PV et le
+  mana max ne changent pas (`Caracteristiques.REGEN_PV_PAR_ENDURANCE`, `REGEN_MANA_PAR_POINT`).
+
+### 2026-12-30 (suite 3) — Dépenser un point en cliquant sur la pierre
+
+- Écran des caractéristiques : tant qu'il reste des points, les sept pierres brillent (`Ui.halo`, `Ui.eclairer_pierre`, couleurs `MenuCaracteristique.LUEURS`, rythme
+  `BATTEMENT`) et un clic sur l'une d'elles dépense un point. Les triangles rouges sont retirés. Sans point, elles ne
+  brillent pas et le clic ne change rien. Dans les deux cas, elles s'enfoncent puis remontent comme les autres boutons (`Ui.enfoncee`). Test : `test_boutons_enfonces.gd`.
+
+### 2026-12-30 (suite 2) — Marche furtive dans les passages discrets
+
+- Images de l'utilisateur (`C:\ia image\personnage pour donjon\marche furtive`, 8 directions de 8 images), copiées par `python outils/importer_marche_furtive.py` dans
+  `images/salles_peintes/heros/furtif`. L'outil retire le contour clair du détourage, qui brillait dans le noir ; les originaux ne sont pas touchés.
+- `VueCachette` : le héros caché part en marche furtive. L'image suit le chemin (`FOULEE`) à un pas égal (`ALLURE`), donc sans glisser ni accélérer au loin ; la
+  traversée dure de 3 à 4,6 s selon la distance. Repéré, il se fige en plein pas, puis se redresse face à l'ennemi (image debout assombrie, `DEBOUT_SOMBRE`).
+- Pas encore d'image « surpris » (`GROK_MARCHE_DISCRETE.md`). Test : `test_discretion.gd`.
+
+### 2026-12-30 — Une pierre par caractéristique, magies apprenables en couleur
+
+- **Caractéristiques** (onglet « Général ») : le nom est dans une plaque de pierre colorée, sertie dans la barre brune qui porte la
+  description (sur deux lignes au besoin, `couper`) et la valeur. `MenuCaracteristique.PIERRES` [pierre, force de la couleur] : endurance rouge, force citrine,
+  dextérité émeraude, intelligence améthyste profonde, sagesse labradorite (gris-bleu aux éclats changeants), mana bleue, discrétion noire. Citrine, améthyste et labradorite choisies par
+  l'utilisateur : `python outils/generer_pierres.py caracteristiques`. Citrine, émeraude, améthyste et labradorite sont transparentes : facettes du
+  dessus et du fond (`gemme` du générateur) et lumière au travers (`Ui.lumiere_gemme`, liste `MenuCaracteristique.GEMMES`). Taille des plaques : `MenuCaracteristique.PLAQUE`. Essai écarté : la barre entière en couleur (pas assez sobre).
+- **Magies apprenables** (prérequis remplis) : tout le bloc est rouge ou bleu, la couleur choisie dans les options (`Ui.couleur_deroulants`), au lieu du texte vert. Le rouge
+  y a les traînées exactes du bleu (`pierres/rouge_veine.png`, `python outils/generer_pierres.py brun`) ; les boutons rouges gardent leur jaspe. Les
+  autres restent en brun sombre, avec ce qui manque en rouge ; les magies connues restent brunes.
+- Dessin commun : `Ui.ligne_pierre(ci, r, matiere, survol, force, nom)`.
+
+### 2026-12-29 (suite 44) — Options indisponibles plus sombres
+
+- `Ui.LIGNE_INDISPONIBLE` (pierre) et `Ui.ENCRE_INDISPONIBLE` (texte) : fouilles vides, emplacements de sauvegarde vides, listes de choix, recettes, magies non apprises ou
+  trop chères en combat. Le numéro et le détail (« vide ») s'éteignent avec le nom. Boutons éteints assombris de même (`Ui._fond_bouton`).
+- Article trop cher en boutique : inchangé (seul le prix passe au rouge), on peut toujours le consulter.
+- **Trait de couleur à gauche d'un objet** (inventaire, boutique) : son rang, `DescriptionObjet.RANGS` (gris médiocre, blanc commun, vert précieux, bleu rare, violet
+  unique, orange légendaire). La camelote et la nourriture sont « communes », donc blanches. Question de l'utilisateur ; rien de changé.
+
+### 2026-12-29 (suite 43) — Barres en pierre polie
+
+- Lignes d'objets, choix et fouilles : pierre polie brune, veinée comme celle des boutons (`images/interface/pierres/brun.png`, `python outils/generer_pierres.py brun`), à la teinte
+  des anciennes barres (48, 37, 26 à l'écran, choisie par l'utilisateur), à la place de la pierre brute craquelée (`pierre.png`), floue une fois agrandie. Réglage :
+  `Ui.TEINTE_BARRES` (plus petit = plus sombre). Brillant : `Ui.POLI_BARRES` (1 = celui des boutons), un peu plus doux pour laisser le texte lisible. `pierre.png` ne sert plus que de secours.
+- Essais écartés par l'utilisateur : la pierre grise teintée (d'abord trop claire, puis trop sombre) et une pierre sans aucune veine (trop lisse).
+- La lumière du haut s'éteint avant le milieu de la barre (plus de raccord visible). La force de la couleur est `BRUN` dans `outils/generer_pierres.py` ; relancer ensuite l'import.
+- « Vente en lot » et pierre craquelée : elles étaient déjà là avant le 2026-12-29 (captures du 31 octobre et du 28 décembre) ; elles ne viennent pas du travail
+  sur Chronicon, dont les trois scripts principaux ne font que lire les images du jeu.
+
+### 2026-12-29 (suite 42) — Vente en lot retirée, livres rares rendus d'affilée
+
+- **« Vente en lot »** (panneau à droite de l'onglet « Vendre », par rang d'équipement) retirée de toutes les boutiques, à la demande de l'utilisateur. Le dialogue de
+  l'apprenti ne reste plus visible derrière sa boutique.
+- **Bibliothécaire** : la liste reste ouverte après chaque livre rendu ; « Tout rendre » en tête dès qu'il y en a deux. « Retour », ou le dernier livre rendu, quitte aussi le dialogue.
+- Test : `test_livres_rares.gd`.
+
+### 2026-12-29 (suite 41) — Boutique, deux codex, squelettes de prison
+
+- **Boutique vide ou cassée** (« Vendre » chez l'assistante) : le jeu était ouvert pendant une modification des scripts ; la boutique, lue plus tard, était dans sa nouvelle
+  version et le reste dans l'ancienne. Tous les scripts sont maintenant lus au lancement (`principal.charger_scripts`, environ 1 s). Une modification se voit
+  donc après avoir relancé le jeu.
+- **Codex réveillés** (`scripts/logique/codex.gd`) : la bibliothécaire rend le Codex qui respire et le Codex de chair au lieu de les échanger (« recompense » et
+  « description_reveille » dans `objets_divers.json`). Ils agissent tant qu'ils sont dans le sac ; double-clic pour les ouvrir. Plume, sceau et loupe ne sont pas des livres.
+- **Codex de chair** : par sorte (`sous_classe`, variantes réunies), compte dans `joueur.codex_chair`. Bonus dans `Formules.bonus_codex` ; réduction avant bouclier et
+  armure (`_codex_reste` de `Combat`). L'info-bulle et les dégâts prévus en tiennent compte.
+- **Squelettes simples** : dans la prison seulement (salles et couloirs), et ils n'en sortent pas. Zone « prison » et clé « prisons » de `zones.json` : 50 squelettes,
+  30 loups, 20 gobelins (proposition de Claude). Cryptes : guerriers, mages et élémentalistes. Ailleurs : gobelins et loups. Parties en cours converties au
+  chargement (`Aventure.ranger_squelettes`).
+- Test : `tests/test_codex.gd`.
+
+### 2026-12-29 (suite 40) — Codex, bruit des combats, feu et cuisine, trois diablotins
+
+- **Livres rares** : les 20 s'appellent « Codex… », et eux seuls. Les parties en cours changent de titres au chargement (`ObjetsDivers.ANCIENS_TITRES`).
+- **Diablotins** : 3 par étage (7 avant, décision du 2026-10-27), donc 6 informations au plus sur la carte. Les parties en cours perdent ceux en trop,
+  en comptant ceux qui ont déjà parlé (`Aventure.garder_diablotins`).
+- **Bruit** : un combat fait 30 à 45 de bruit, moins la discrétion (`Fouille.BRUIT_COMBAT`), gagné ou fui. Barre pleine une première fois dans une salle : des
+  ennemis ; à partir de la deuxième : le geôlier (`Fouille.ALERTE_GEOLIER`, « alertes » de la salle). Là où il ne va pas (jardin, cryptes, boss), des ennemis.
+  Son minuteur de 2 minutes ne change pas.
+- **Cuisine** : bouton « Cuisiner au foyer » dans la cuisine (il fallait connaître la touche K). Feu de camp avec du bois seul dans les 149 salles où un feu est peint
+  (`donnees/feux_salles.json`) ; dans les 12 autres, silex (10 feux) et amadou (6 feux), donnés au départ d'une nouvelle partie. Plus besoin d'eau
+  (`eau_par_preparation` vide dans `cuisine.json`).
+- Tests : `test_bruit_feu.gd` (nouveau), `test_cuisine`, `test_livres_rares`, `test_diablotins`, `test_ennemis_fuite`, `test_options_salle`.
+
+### 2026-12-29 (suite 39) — Boutiques, endurance, prisonniers, outils
+
+- **Quitter une boutique** d'apprenti ou de commis ferme aussi le dialogue (`Rencontres.commis`).
+- **Gobelin blessé** : « Le soigner » n'est proposé qu'avec une potion dans le sac, et le bouton la nomme.
+- **Endurance** : +10 PV max tous les 2 points (5 avant). Parties en cours : mises à jour au chargement (`pv_endurance_10`), PV des talents gardés. Les ennemis
+  gardent leurs PV (`Ennemis.ENDURANCE_PAR_POINT_ENNEMI` 4 → 2).
+- **Prisonniers des cellules** : seuls les 3 qui ont une quête restent (`Aventure.retirer_prisonniers_sans_quete`, parties en cours comprises). Les autres sont encore peints
+  dans les images, mais on ne leur parle plus. Le prisonnier **enchaîné** (rencontre : il donne une clé) est gardé. « accueil » et « informations » de
+  `prisonniers.json` ne servent plus.
+- **Catégorie « Outils »** dans le sac et chez les marchands (`ObjetsDivers.est_outil`) : marmite, seau, silex, amadou, bois, brandon, pages et recettes, clés,
+  objets de quête, cristaux d'âme, livres rares.
+- **Animation de fuite** jugée pas terrible par l'utilisateur : une marche discrète est à faire par Grok, demande prête dans `GROK_MARCHE_DISCRETE.md`.
+- Récompenses des livres rares : premières propositions refusées, nouvelles dans `FEUILLE_DE_ROUTE_AVENTURE.md`.
+- Test : `tests/test_outils_dialogues.gd`.
+
+### 2026-12-29 (suite 38) — Fuite animée, livres rares de la bibliothécaire
+
+- **Cachette** : retour à la version sans interface (suite 36), avec une **animation du départ** (`VueCachette.partir`, 3 à 4 s ; un clic la passe). Le héros sort de
+  l'ombre et marche vers la sortie choisie, dans le dos de l'ennemi, qui s'éloigne de l'autre côté. Raté : l'ennemi se retourne à mi-chemin, vient sur lui et frappe, puis le
+  combat commence (il joue en premier). Chances inchangées (`PassageDiscret`). Loup, lancier, défenseur et squelettes n'ont pas de marche animée : ils glissent sans montrer leur dos.
+- **Directions** : la porte des archives de la bibliothèque mène à gauche sur la carte (à droite en miroir), mais sa flèche disait « Haut » (exception `PORTES_AU_FOND`,
+  retirée). Toutes les flèches suivent la carte, sans exception (`test_fleches_boutiques`).
+- **Livres rares** : 20 livres (17 nouveaux, plus le Codex du Premier Mage, l'Évangéliaire et le Grimoire scellé), « rare » dans `donnees/objets_divers.json`. Un seul exemplaire
+  chacun par partie : trouvé, même vendu, un livre ne sort plus (`joueur.livres_rares`). Le geôlier ne les perd jamais. Trouvés dans les bibliothèques (`fouilles.json`,
+  poids 7 et 1) : environ 6 ou 7 par partie en fouillant les 46 bibliothèques (mesuré).
+- **Bibliothécaire** (`Rencontres.bibliothecaire`) : bouton « Livres rares », la liste, un livre donné contre sa « recompense » (réglable par livre dans le catalogue). Pour
+  l'instant, toujours un **cristal d'âme mineure** : double-clic dans le sac, il se brise et donne 1 âme. La suite : `FEUILLE_DE_ROUTE_AVENTURE.md`.
+- Listes des artisans : 6 lignes par page au lieu de 8 (les dernières passaient sous les boutons).
+- Tests : `test_livres_rares.gd` (nouveau).
+
+### 2026-12-29 (suite 37) — Mini-jeu de la cachette remis (retiré : suite 38), diablotins sur la carte, salles en double
+
+- **Cachette** : l'utilisateur préfère le mini-jeu (suite 18, `traversee.gd`), remis tel quel ; il le trouve trop difficile, une mécanique plus facile et plus
+  ludique est à trouver. La suite 36 est revenue en suite 38. Les versions sont dans `../sauvegardes_code` : `cachette_1_traversee`, `cachette_2_des`,
+  `cachette_3_lumieres` (passages éclairés, sans interface).
+- **Un seul diablotin ou succube par salle** (`Aventure.separer_paisibles`, à la création de l'étage et à l'ouverture d'une partie).
+- **Ce que dit un diablotin se marque sur la mini-carte et la carte** (`Rencontres.marques`, `Carte.dessiner_marque`) : geôlier, chevalier, succube, cachette, livres, clé du boss,
+  salle fermée, affaires confisquées. Hors de la mini-carte : l'icône est au bord, du côté où aller. Force et faiblesse du boss : sous le titre de la carte.
+  - Un **mensonge** se marque aussi, dans une salle jamais visitée ; la marque s'efface quand le héros y arrive. Une vraie marque s'efface sur place quand la chose est
+    prise ou partie (geôlier, chevalier : la marque dit où ils étaient). Texte et marque désignent toujours la même salle.
+- **Deux salles identiques à la suite** : `crypte7` est la copie exacte de `crypte2`, et `couloir_prison2` celle de `couloir_prison1` (même fichier importé deux fois).
+  `PlanSalles.DOUBLONS` les retire du tirage ; les cryptes ont une salle par image, soit 13 au lieu de 14. Une partie déjà commencée garde ses cryptes.
+- Test : `tests/test_diablotins.gd` (compare aussi toutes les images des salles).
+
+### 2026-12-29 (suite 36) — Caché : plus d'interface, les passages s'éclairent (remis en suite 38)
+
+- Essai demandé par l'utilisateur. Caché, **toute l'interface disparaît** et aucun dé ni pourcentage ne se voit. Les passages que le héros peut prendre
+  s'éclairent un peu (`VueCachette.passages`, `RAYON`, `ECLAT`), plus fort sous la souris ; une porte verrouillée sans la clé reste noire.
+- Clic sur un passage (ou flèches, ZQSD) : il part ; clic sur l'ennemi : attaque par surprise. Le cœur bat, puis le noir (réussi) ou l'ennemi qui vient (repéré).
+- Le tirage et les chances de la suite 35 ne changent pas, ils ne sont plus montrés.
+- Pour revenir en arrière : `../sauvegardes_code/cachette_1_traversee` (abri en abri, suite 18) et `cachette_2_des` (dés montrés, suite 35).
+
+### 2026-12-29 (suite 35) — Caché : choisir une direction, puis les dés (retiré : suite 37)
+
+- Demande de l'utilisateur : plus de traversée en temps réel (suite 18, `traversee.gd` supprimé). Une fois caché, la **vue occultée** de la scène reste
+  (`scripts/interface/vue_cachette.gd` : salle dans le noir, l'ennemi va et vient). Le joueur choisit une direction (fenêtre, flèche ou clic sur la
+  sortie) ; **deux dés de pourcentage** décident. Réussi : tout devient noir, il change de salle. Raté : l'ennemi vient, combat, il joue en premier.
+- Chance de chaque sortie (`scripts/interface/passage_discret.gd`, constantes en tête du fichier), montrée avant de choisir, détail à l'info-bulle :
+  - départ 85 ; −5 par longueur de héros à découvert (−40 au plus ; ombre, décor et cachettes ne coûtent rien ; le chemin préfère les abris) ;
+  - −10 si le passage frôle l'ennemi ; jusqu'à −20 selon la barre de bruit ;
+  - vue et ouïe de l'ennemi (`Perceptions`) : archer −6, loup −4 (+4 vue, −8 ouïe), squelettes +6 ; réglables dans l'éditeur F4 ;
+  - +1d2 tous les 2 points de discrétion ; entre 10 et 95 %.
+  - **demi-tour** (la salle d'où il vient, `chemin`) : 95, jusqu'à −5 selon le bruit.
+- Se cacher ne vide plus la barre de bruit : elle compte pour partir, et se vide au lancé ou au combat. « Attaquer par surprise » : le héros joue en premier.
+- Une porte verrouillée se vérifie avant de lancer les dés (la clé sert à ce moment).
+- Mesuré dans toutes les salles, silencieux, face à un gobelin combattant (`tests/test_passage_discret.gd`) : de 29 à 85 %, une sortie sur deux à 66 % ou plus.
+- `Perceptions` : angle de vue et vitesse de ronde retirés (ne servaient qu'à la traversée). `SallePeinte.guide` retiré.
+
+### 2026-12-29 (suite 34) — Compétences des ennemis réunies : le tranchant
+
+- Demande de l'utilisateur : trop de noms pour des attaques identiques. On garde **une attaque aux dés les plus faibles**, avec un nom simple, et la **Force** de chaque
+  ennemi fait la différence (+1d2 aux coups physiques tous les 2 points, comme pour le héros).
+- **Coup d'épée** des ennemis (`Coup_d_epee_mineur`, 3d2) remplace Coup d'épée mineur, Épée rouillée, Épée longue rouillée et Lame ébréchée. Force
+  (`DonneesEnnemis.FORCES`, « force » de `donnees/ennemis.json`, réglable dans l'éditeur F4) : squelette invoqué 0, squelette et geôlier 2, guerriers squelettes 6.
+  Dés joués inchangés : 3d2, 4d2, 6d2.
+- **Double coup d'épée** (avant : Taillade furieuse), 2 coups de 3d2 ; la Force est partagée entre les deux coups. Botte secrète passe à 2d2 : 3d2 avec la Force du geôlier.
+- Changent un peu, à cause de la Force : le Double coup d'épée (13,5 au lieu de 12) et le Coup de bouclier du guerrier squelette cuirassé (9 au lieu de 4,5).
+- Les anciens noms des parties enregistrées sont convertis (`Competences.REUNIES`). Reste à faire : perforant, contondant, magie. Tests : `test_squelettes`, `test_degats_editeur`.
+
+### 2026-12-29 (suite 33) — Équilibrage : mesures et propositions, rien de changé dans le jeu
+
+- `EQUILIBRAGE.md` : écarts trop faibles entre coups d'arme, sorts de niveau 1 et de niveau 2 (signalé par l'utilisateur), nouveaux dés et sorts d'ombre
+  proposés, toutes les mesures, et ce qu'il faut pour reprendre.
+- `outils/equilibrage/` : simulateur de combats, dégâts par coup, série de tests. Ils utilisent des sauvegardes à part, jamais les vraies parties.
+
+### 2026-12-29 (suite 32) — Sorts de chaos
+
+- **Souffle du chaos** (niv. 1, 2 mana) : 5d2 chaos + 5d2 feu, vulnérabilité au chaos et au feu 10 %. Les ennemis gardent
+  leur Souffle mineur (il a maintenant sa propre ligne dans `valeurs_competences.json`).
+- **Niveau 2** (4 mana) : Lame du chaos (altération du héros « lame du chaos », 4 tours : chaque attaque physique qui blesse fait 3d4 chaos en plus, 25 % de
+  vulnérabilité au chaos, 25 % d'affaiblissement ; brique `arme_enchantee`), Déchirure (16d2, coûte 8 PV, vulnérabilité au chaos et usure magique 100 %),
+  Cataclysme (1d4 chaos + 1d2 de chacun des 8 autres types sauf la lumière, vulnérabilités magique et élémentaire 100 %).
+- `contrecoup` {chance, pv} d'une compétence : PV perdus par le lanceur, une fois par lancer, jamais mortel (`Combat.lancer`).
+- Le silence bloque aussi les sorts de niveau 2 sans dégâts (`Combat.est_bloquee_par_silence`).
+- Test : `tests/test_chaos.gd`. Le Souffle coûtait d'abord 4 PV une fois sur quatre : retiré à la demande de l'utilisateur.
+
+### 2026-12-29 (suite 31) — Bonus comptés une fois par sort, tous les dégâts en dés, PV et équipement
+
+- **Bonus de dégâts des sorts** (règle de l'utilisateur) : la caractéristique, les dégâts plats de l'équipement et les dés de l'enchanteresse comptent
+  une seule fois par sort. Un sort à plusieurs types (Souffle du chaos, Éruption du chaos) ne donne la caractéristique et les dégâts plats qu'à son
+  premier type (`Formules.part_bonus`) ; Orage en donne un tiers à chacun de ses 3 premiers éclairs et rien aux suivants (`part_par_coup`,
+  `coup_en_cours` posé par `Combat.lancer`). Les pourcentages multiplient tous les dégâts.
+  Même règle pour les attaques de l'arme et celles des ennemis : Frénésie et Enchaînement donnent la moitié des bonus à chaque coup (dé bonus
+  et améliorations de l'arme compris, `Formules.des_ajoutes`), Rafale de lance un tiers. Une frappe en plus donnée par un talent n'a pas de bonus.
+- **Dégâts en dés** : plus de dégâts fixes dans les sorts du joueur. Éclair 4d5 et arc 2d7, Brasier 11d2, Fumée 9d2, Brise-glace +4d2 par cran,
+  Surtension décharge 2d6, Surcharge +2d3 par mana (avant : +30 % du total, bonus compris), Marque arcanique 2d4. La fiche du sort montre ses dés.
+- **PV et équipement** : même règle que le mana, équiper ou retirer un objet ne change que le maximum ; seul ce qui dépasse est retiré (`pv_dus` supprimé).
+- Une partie enregistrée relit ces effets au chargement (`Competence.EFFETS_PROPRES`).
+- Tests : `test_foudre`, `test_froid`, `test_arcane`, `test_sorts_niveau2`.
+
+### 2026-12-29 (suite 30) — Mana et équipement, butin des niveaux à part, sorts de niveau 2 séparés
+
+- **Mana** : équiper ou retirer un objet change le mana maximum, jamais le mana restant, sauf pour le ramener au nouveau maximum
+  (`Personnage._changer_bonus_item`). Jamais négatif ; les coups à 0 mana sont toujours permis ; une ancienne partie est réparée au chargement.
+- **PV** : voir la suite 31.
+- **Butin** : les catacombes comptent comme l'étage 2, la bibliothèque, le laboratoire et la forge comme l'étage 1 (`Donjon.niveau_butin`) ; leur
+  numéro (101 et plus) donnait du légendaire et des potions de niveau 3.
+- **Sorts de niveau 2** : des sorts à part entière, avec leur propre nom, dans « Magies disponibles » (`Sorts.NIVEAU_2`). Il faut au moins 2 dans
+  l'attribut de l'élément (équipement compris), connaître le sort de niveau 1, et 1 point de magie par sort. Tous peuvent être appris. Les
+  livres et les prisonniers n'en donnent pas. L'écran `menu_amelioration` est supprimé.
+- **Corrigé** : une élite redevenue ennemi ordinaire (`Aventure.ranger_ennemis`) pouvait être d'une espèce interdite dans sa salle.
+- Tests : `tests/test_sorts_niveau2.gd` (`grimoire`, `reserves`, `niveaux_butin`).
+
+### 2026-12-29 (suite 29) — Arcane : Trait arcanique et son niveau 2
+
+- **Trait arcanique** : 13 dégâts, 30 % de chance de voler 1 mana (`vol_de_mana`, rendu après le paiement du sort), vulnérabilité à l'arcane 10 %. Les ennemis
+  gardent l'ancien (`Trait_arcanique_mineur`).
+- **Niveau 2** (valeurs de l'utilisateur après essais) : Rupture arcanique (4 mana, 10 dégâts, brûle 6 mana : `brule_mana`, 2 crans d'Usure et d'Usure magique :
+  `crans_alterations`, affaiblissement 50 %), Surcharge (3 mana et jusqu'à 3 de plus, 14 dégâts +30 % par mana : `surcharge`, `Talents.mana_en_plus`), Marque
+  arcanique (4 mana, 10 dégâts ; les 3 prochaines attaques physiques, dans les 6 tours, font +5 d'arcane et brûlent 2 mana : `Alterations.depenser_marque`).
+- Test : `tests/test_arcane.gd`.
+
+### 2026-12-28 (suite 28) — Les ennemis ne font plus perdre de tour
+
+- Demande de l'utilisateur. Retirés des sorts et attaques des ennemis (`donnees/valeurs_competences.json`), leurs autres effets restent : Éclair mineur (paralysie,
+  électrocution), Décharge (électrocution), Givre mineur (lenteur), Envoûtement (sommeil), Coup de bouclier (étourdissement), Trait de l'ombre (terreur), Caresse
+  des ombres (décrépitude). Le Silence reste : il bloque les sorts, pas le tour. Vérifié par `tests/test_foudre.gd`.
+- **Orage** : chaque éclair prend un tiers des bonus de dégâts (caractéristique, équipement, dés d'enchantement) : `coups_en_plus.part_bonus` dans
+  `donnees/competences.json`. À la moitié, il était trop fort avec un équipement de rang 3 (4,8 tours contre les élites, 6 à un tiers).
+
+### 2026-12-28 (suite 27) — Foudre : Éclair et son niveau 2
+
+- **Éclair** : 4 à 20 dégâts (1d17 + 3), 25 % de chance d'un arc (+8, `arc`), vulnérabilité à la foudre 10 %. Plus de paralysie ni d'électrocution ; les ennemis
+  ont leur propre version (`Eclair_mineur`).
+- **Niveau 2** (4 mana) : Orage (3 éclairs de 2d4, chacun 20 % d'en déclencher un autre, 6 au plus : `coups_en_plus`, boucle de `Combat.lancer` ; vulnérabilité 10 % par
+  éclair ; bonus réduits par éclair, voir suite 28), Coup de tonnerre (1d38, vulnérabilité 25 %), Surtension (12, altération « électrisé » 4 tours :
+  40 % de chance d'une décharge de 7 à chaque attaque de celui qui l'a posée, `Alterations.decharge_de`).
+- Réglés pour valoir le feu et le froid (combats simulés : 6,2 à 6,5 tours, 35 à 36 PV perdus). Test : `tests/test_foudre.gd`.
+
+### 2026-12-28 (suite 26) — Froid : Frisson et niveau 2 de Givre
+
+- **Frisson** (demande de l'utilisateur : les tours perdus au hasard étaient trop forts) : crans de froid, −8 % de dégâts infligés par cran, 5 tours. Au 3e, la cible
+  **gèle** (1 action perdue, donc le tour pour presque tous), les crans partent et elle est **endurcie au froid** 3 tours (`Alterations._geler`). Le Gel dure 1 tour au lieu de 2.
+- **Givre** : 1 cran et vulnérabilité au froid 10 % (25 % au premier essai), à la place de la lenteur et de la réduction de dextérité. Les ennemis gardent l'ancien (`Givre_mineur`).
+- **Niveau 2** (4 mana, valeurs de l'utilisateur après essais) : Étreinte de glace (15, 2 crans, vulnérabilité au froid 80 %), Brise-glace (12, +6 par cran consommé :
+  `degats_par_frisson`), Armure de givre (12, 1 cran, absorbe 12 dégâts pendant 3 tours — 8 et 10 au premier essai, combats trop longs ; elle ne renvoie pas de dégâts ; qui frappe le héros prend 1 cran par tour et 25 % de vulnérabilité au froid,
+  même si l'armure est brisée : `Alterations.riposter`).
+- Briques nouvelles : `cran_de_froid`, `insensible_froid`, `riposte_froid`. Test : `tests/test_froid.gd`.
+
+### 2026-12-28 (suite 25) — Stocks des marchands et trajets des apprentis
+
+- **Nouveaux stocks** (demande de l'utilisateur) : tous les marchands changent tout leur stock toutes les heures de jeu, hors menus (`Marchand.PERIODE_STOCK`,
+  `joueur.temps_hors_menus` : exploration et combats). Ce que le héros leur a vendu reste à racheter. Le temps restant est écrit dans la boutique.
+- **Trajets, premier pas** : les 5 dernières minutes (`Marchand.TRAJET`), les quatre apprentis sont à leur réserve (`Marchand.RESERVES`) : cellier gauche,
+  réserve du laboratoire, salle du chaudron, archives. Leur boutique est fermée et ils en reviennent avec le nouveau stock (`Aventure.postes`). Ils passent d'une
+  salle à l'autre sans qu'on les croise en chemin. Textes `reserve`, `absent`, `part`, `retour`, `arrive` de `donnees/dialogues.json`.
+- **Livres très rares** : 180, 300 et 450 pièces (demande : entre 150 et 450). **Lettre d'amour jamais lue** : un peu moins rare.
+- Test : `tests/test_reapprovisionnement.gd`.
+
+### 2026-12-28 (suite 24) — Âmes des élites, points de magie, fouilles et livres
+
+- **Points de magie** (demande de l'utilisateur) : siphonner l'âme d'une élite en donne 1 (`Aventure.cadavre`, `elite` du corps), en plus de ses 3 âmes.
+  Il sert à apprendre un sort (double-clic, grimoire) ou à passer un sort au niveau 2 (`Sorts.ameliorer`, écran `menu_amelioration.gd`).
+- **Élites garanties** : 2 facultatives par étage (`Aventure.ELITES_PAR_ETAGE`, `_garantir_elites`), en plus de celle qui porte la clé du boss, et 1 dans les
+  cryptes ; dans un cul-de-sac (`GenerateurEtage.REPAIRES` passe de 2 à 3 : un repaire de plus par étage). Vaut pour les étages créés après cette date.
+- **Fouilles** : 1 trouvaille (50 %), 2 (45 %) ou 3 (5 %) au lieu de 2 ou 3 (`Fouille.TIRAGES`).
+- **Tapis** : 55 objets de plus, perdus ou cachés là depuis des siècles, de 1 à 60 pièces ; moins de tissu déchiré ; la lettre d'amour jamais lue est presque
+  introuvable (un donjon compte 60 à 70 tapis) ; une clé rouillée, rarement (catégorie `cle` de `donnees/fouilles.json`).
+- **Livres** : 40 titres de plus (`donnees/objets_divers.json`), de 2 à 60 pièces, un seul à la fois ; les plus chers sont les plus rares (`donnees/fouilles.json`).
+
+### 2026-12-28 (suite 23) — Sorts de niveau 2 (feu), grandes vulnérabilités
+
+- **Grandes vulnérabilités** (demande de l'utilisateur) : une pour chacune des 10 vulnérabilités, 4 tours. +40 % pour un élément (petite : 25 %) et la totale
+  (25 %), +30 % pour un groupe (20 %) : `Alterations.GRANDE_VULNERABILITE_*`. Aucun cumul avec la petite du même type : la grande passe devant, la petite est
+  cachée et sans effet (`data["masquee"]`), et reprend si elle dure plus longtemps. Deux types différents (feu et élémentaire) s'ajoutent toujours.
+  Les talents d'une vulnérabilité valent aussi pour la grande.
+- **Boule de Feu niv. 2** (4 mana), un seul choix définitif, le niveau 1 reste : Tourment du feu (4d3 ; brûlure et grande vulnérabilité au feu 100 %),
+  Brasier (10d2 + 2 ; brûlure 40 %, vulnérabilité au feu 25 %), Fumée (8d2 + 1 ; aveugler 80 %, brûlure 40 %, vulnérabilité au feu 25 %).
+- **Obtenu avec 1 point de magie** (suite 24) :
+  `Sorts.AMELIORATIONS`, `peut_ameliorer`, `ameliorer`, et l'écran des trois choix `Ecrans.menu_amelioration(joueur, sort)`.
+- **Ajouter un sort niv. 2** : une entrée dans `competences.json` (`amelioration` : son nom), une dans `valeurs_competences.json` (chances exactes),
+  ses dés dans `Formules.DES_COMPETENCES`, sa classe dans `Sorts.AMELIORATIONS`. Ils sont réglables dans l'atelier des sorts.
+- Écrans : le niveau d'usage d'une compétence s'appelle « Maîtrise », pour ne pas le confondre avec le niveau 2 d'un sort.
+- Test : `tests/test_sorts_niveau2.gd`.
+
+### 2026-12-28 (suite 22) — Durée des altérations
+
+- **Défaut corrigé** : la durée de toutes les altérations baissait au début du tour du porteur, avant son action. Une gêne de 3 tours
+  (aveuglement, silence, affaiblissement, caractéristiques...) ne gênait donc que 2 actions, pour le héros comme pour les ennemis.
+- **Deux moments** (`BriquesAlterations.BRIQUES_FIN_DE_TOUR`, clé `fin_de_tour` calculée d'après les briques, donc aussi pour les altérations créées dans l'éditeur) :
+  - à la **fin** du tour du porteur : ce qui change ses actions (toucher, critiques, caractéristiques, dégâts infligés, soins reçus, vol de vie, silence) ;
+  - au **début** : dégâts, soins et mana de chaque tour, tours et PA perdus, protections, vulnérabilités, compte à rebours (condamnation).
+- Un bonus que le porteur se donne ne compte pas l'action qui le pose (`data["fraiche"]`). `Alterations.fin_de_tour` est appelée par `Combat.tour_ennemis`.
+- **Vulnérabilités**, armure ou résistances brisées, usure, marque (clé `expose`, `BriquesAlterations._expose_seulement`) : posées pendant le tour de l'adversaire,
+  leur premier début de tour ne compte pas ; elles servent donc à autant d'attaques que leur durée (avant : une de moins), sur l'ennemi comme sur le héros.
+  Celles qui ont aussi un effet de chaque tour (électrocution, corruption, gel, pétrification) sont inchangées.
+- Test : `tests/test_durees_alterations.gd` (les 78 altérations, sur un ennemi et sur le héros).
+- **Sorts de niveau 2** : Boule de Feu décidée (`SORTS_NIVEAU_2.md`, section 0), rien dans le jeu.
+
+### 2026-12-28 (suite 21) — Fouilles plus risquées et plus rentables, ancien grimoire
+
+- **Fouilles d'un lieu** (valeurs de l'utilisateur, `Fouille.CHANCES_LIEU`, `BRUIT_LIEU`) : réussite 25 % (bruit 10 à 20), réussite bruyante 40 %
+  (30 à 45), échec 25 % (10 à 20), échec bruyant 10 % (50 à 65). Ratée, la fouille est à recommencer ; toujours réussie et silencieuse dans un refuge.
+- **Butin** : une fouille réussie donne 2 ou 3 trouvailles différentes (`Fouille.TIRAGES`), en plus grand nombre (`donnees/fouilles.json`) : fruits et
+  bois des arbres, livres, tissus et or sous les tapis (nouveau meuble « tapis »). Bibliothèque : 5 % de potion en plus (ligne « chance »).
+- **Endroits** : au moins 3 par image de salle (`donnees/lieux_fouille.json`), relevés en regardant les 138 images qui en avaient 1 ou 2.
+- **Grimoire** : l'ancien est remis à la demande de l'utilisateur (images et `outils/generer_icones_menus.py`).
+- **Sorts** : propositions dans `SORTS_NIVEAU_2.md`, rien dans le jeu.
+
+### 2026-12-28 (suite 20) — Variantes adoucies, commerce de cuisine, élites en cul-de-sac, grimoire, boutons de magie
+
+- **Variantes de guerriers** : écarts légers (demande de l'utilisateur). Chacune joue les coups de l'ennemi de base, avec un seul geste en plus ;
+  plus de Protection. PV : enragé 55-65, équilibré 60-70, cuirassé 65-75 (guerrier squelette 70 / 80 / 90) ; dégâts dans `DEGATS_VARIANTES`. Un
+  cuirassé tient 5 à 16 % de coups de plus que l'ennemi de base (jusqu'à 60 % avant). Mêmes valeurs dans `donnees/ennemis.json`.
+- **Geôlier** : l'échec au hasard de `test_geoliers_secteurs` venait du test (le geôlier était déjà dans la salle du héros) ; le jeu était juste.
+- **Commis de cuisine** : « Acheter ou vendre » (`Marchand.APPRENTIS["cuisine"]`) ; il achète nourriture, ingrédients et camelote.
+  `Marchand.ajouter_cuisine` lui donne, comme au marchand de la carte (aussi ceux des anciennes parties), les ingrédients de 4 plats (2 connus, 2 à
+  découvrir), une marmite, un seau, un silex, de l'amadou et du bois.
+- **Recettes** (écran de cuisine) : un clic sur une recette connue la cuisine avec le sac (`Cuisine.ingredients_pour`), ou dit ce qui manque ;
+  celles qu'on peut faire ici sont en tête. Œufs durs : impossibles avant (œuf + œuf donnait toujours l'omelette), corrigé, liste refaite.
+- **Élites** : seulement dans un cul-de-sac (`Aventure.impasse`). L'étage n'en avait aucun de libre : `GenerateurEtage.REPAIRES` en ajoute 2 (une
+  seule sortie, en bas), et les cryptes en gardent toujours un. Une élite sans cul-de-sac redevient ordinaire ; sur un étage d'une ancienne partie, celle
+  qui porte la clé du boss garde une salle qu'on peut contourner. Le bruit n'attire plus jamais une élite.
+- **Boutons des types de magie** : `Ui.onglet_magie`, une pierre par type (`outils/generer_pierres.py`, `MAGIE`). Tranchant, perforant, contondant :
+  hématite, émeraude, œil-de-tigre en attendant son choix (`PROPOSITIONS`).
+
+### 2026-12-28 (suite 19) — Plus de potions chez les ennemis, variantes de chaque classe
+
+- **Soins** : les ennemis n'ont plus de potion ; seuls les chamans ont Soin mineur et Récupe. Le Trait de l'ombre n'a plus de siphon de vie (il
+  soignait son lanceur) : affaiblissement à la place. Le talent « butin » ne jouait que sur la potion bue par l'ennemi : il est sans effet.
+- **Variantes** (`DonneesEnnemis.VARIANTES`) : trois sortes par classe, tirées à parts égales. « sous_classe » (image, animations, faiblesses,
+  interdictions de salle) ne change pas ; « variante » donne PV, dégâts, compétences, IA et butin (`DonneesEnnemis.sorte_de`). Chacune se règle
+  dans l'éditeur des ennemis, avec un nouveau champ « Dégâts ». Les anciennes parties en reçoivent une à la première lecture.
+  - Lancier, archer, guerrier squelette : équilibré ; enragé (dégâts × 1,25, moins de PV, coups doubles) ; cuirassé (dégâts × 0,75, plus de PV,
+    Protection et Coup de bouclier ou Tir précis). Au moins 50 PV : la règle des 4 coups du héros de départ tient.
+  - Sorcier gobelin et mage squelette : ombre (aveugle, affaiblit), arcanes (brûle le mana, brise les résistances), chaos (dégâts forts, corruption).
+  - Élémentaliste squelette et chaman : feu, foudre, froid.
+  - Féticheur : maudisseur (affaiblit), envoûteur (aveugle, endort, réduit au silence), pestiféré (poison, peste, corruption).
+- **Retirés pour le moment** : gobelins combattant et défenseur (`retires` de `donnees/zones.json` ; en effacer un le remet). L'IA du combattant sert
+  encore au geôlier. Une variante peut être imposée à une zone : `"sorcier_arcane": 1`.
+- 17 compétences en plus (`donnees/competences.json`, `sorts.json`, dés dans `Formules.DES_COMPETENCES`). Test et mesures : `tests/test_variantes.gd`.

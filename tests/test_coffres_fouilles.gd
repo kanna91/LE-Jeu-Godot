@@ -94,7 +94,7 @@ func _hasard_selon_meuble() -> void:
 	var or_avant := int(joueur.piece_or)
 	for k in 30:
 		Fouille.fouiller({"type": "fouille", "fouille": false, "definition": {"meuble": "tonneau", "verbe": "fouiller", "hasard": true, "contenu": []}}, joueur, donjon)
-	verifier(joueur.inventaire.size() - avant <= 30 and int(joueur.piece_or) - or_avant <= 30 * 4, "30 tonneaux : au plus un objet chacun")
+	verifier(joueur.inventaire.size() - avant <= 30 * 4 and int(joueur.piece_or) - or_avant <= 30 * 8, "30 tonneaux : une seule trouvaille chacun")
 	var msg := Fouille.ramasser({"categorie": "recette", "objet": "", "artisan": "enchanteur"}, joueur, 1)
 	var id: String = AmeliorationsArmes.recettes_connues(joueur)[-1]
 	verifier(AmeliorationsArmes.lire_recette(id)[0] == "enchanteur" and msg.contains("L'enchanteresse"), "recette d'enchantement : " + msg)

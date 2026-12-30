@@ -9,7 +9,7 @@ Produit par `outils/cuisine_combinaisons.py` depuis `donnees/cuisine.json`. List
 |---|---|---|---|
 | Sans feu | 55 | 2956 | 11918 |
 | Grillé | 8 | 5685 | 9256 |
-| Bouilli | 54 | 6627 | 8268 |
+| Bouilli | 55 | 6626 | 8268 |
 | Mijoté / four (cuisine) | 33 | 6669 | 8247 |
 
 ## Recettes (toutes les variantes)
@@ -23,6 +23,7 @@ Produit par `outils/cuisine_combinaisons.py` depuis `donnees/cuisine.json`. List
 - **Soupe de légumes** : 27 variante(s), 6 à 27 PV, 3 à 18 mana
 - **Compote** : 20 variante(s), 22 à 45 PV, 0 à 22 mana
 - **Omelette** : 1 variante(s), 34 PV, 0 mana
+- **Œufs durs** : 1 variante(s), 36 PV, 0 mana
 - **Pain** : 1 variante(s), 25 PV, 4 mana
 - **Ragoût** : 1 variante(s), 76 PV, 6 mana
 - **Brochette** : 1 variante(s), 46 PV, 15 mana
@@ -73,7 +74,6 @@ Produit par `outils/cuisine_combinaisons.py` depuis `donnees/cuisine.json`. List
 - Bouilli, mixture — presque : Galette au miel (mijoté / four (cuisine)) : Œuf + Farine + Miel → 13 PV, 3 mana
 - Bouilli, mixture — presque : Gratin (mijoté / four (cuisine)) : Pomme de terre + Œuf + Lait → 15 PV, 1 mana
 - Bouilli, mixture — presque : Légumes mijotés aux herbes (mijoté / four (cuisine)) : Tomate + Oignon + Ail + Herbes → 4 PV, 10 mana
-- Bouilli, mixture — presque : Omelette (grillé) : Œuf + Œuf → 12 PV, 0 mana
 - Bouilli, mixture — presque : Omelette aux champignons (grillé) : Œuf + Œuf + Champignon → 14 PV, 4 mana
 - Bouilli, mixture — presque : Pain (mijoté / four (cuisine)) : Lait + Farine → 7 PV, 1 mana
 - Bouilli, mixture — presque : Pomme de terre grillée (grillé) : Pomme de terre → 5 PV, 0 mana

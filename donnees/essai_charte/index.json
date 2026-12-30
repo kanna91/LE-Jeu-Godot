@@ -1,0 +1,238 @@
+{
+ "prisons": [
+  {
+   "nom": "Prison A — La Geôle des Pénitents",
+   "reveil": "pv1_3_reveil",
+   "salles": [
+    {
+     "id": "pv1_1_nef",
+     "nom": "Nef des pénitents",
+     "variantes": [
+      "pv1_1_nef_v1",
+      "pv1_1_nef_v2",
+      "pv1_1_nef_v3",
+      "pv1_1_nef_v4"
+     ]
+    },
+    {
+     "id": "pv1_2_greffe",
+     "nom": "Greffe des aveux",
+     "variantes": [
+      "pv1_2_greffe_v1",
+      "pv1_2_greffe_v2",
+      "pv1_2_greffe_v3",
+      "pv1_2_greffe_v4"
+     ]
+    },
+    {
+     "id": "pv1_3_reveil",
+     "nom": "Cellule du réveil",
+     "variantes": [
+      "pv1_3_reveil_v1",
+      "pv1_3_reveil_v2",
+      "pv1_3_reveil_v3",
+      "pv1_3_reveil_v4"
+     ]
+    },
+    {
+     "id": "pv1_4_repentis",
+     "nom": "Escalier des repentis",
+     "variantes": [
+      "pv1_4_repentis_v1",
+      "pv1_4_repentis_v2",
+      "pv1_4_repentis_v3",
+      "pv1_4_repentis_v4"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "Prison B — Le Bagne",
+   "reveil": "pv2_4_cachot",
+   "salles": [
+    {
+     "id": "pv2_1_treuil",
+     "nom": "Carreau du treuil",
+     "variantes": [
+      "pv2_1_treuil_v1",
+      "pv2_1_treuil_v2",
+      "pv2_1_treuil_v3",
+      "pv2_1_treuil_v4"
+     ]
+    },
+    {
+     "id": "pv2_2_forge",
+     "nom": "Forge des fers",
+     "variantes": [
+      "pv2_2_forge_v1",
+      "pv2_2_forge_v2",
+      "pv2_2_forge_v3",
+      "pv2_2_forge_v4"
+     ]
+    },
+    {
+     "id": "pv2_3_dortoir",
+     "nom": "Dortoir des forçats",
+     "variantes": [
+      "pv2_3_dortoir_v1",
+      "pv2_3_dortoir_v2",
+      "pv2_3_dortoir_v3",
+      "pv2_3_dortoir_v4"
+     ]
+    },
+    {
+     "id": "pv2_4_cachot",
+     "nom": "Cachot du bagne",
+     "variantes": [
+      "pv2_4_cachot_v1",
+      "pv2_4_cachot_v2",
+      "pv2_4_cachot_v3",
+      "pv2_4_cachot_v4"
+     ]
+    },
+    {
+     "id": "pv2_5_mine",
+     "nom": "Galerie de la mine",
+     "variantes": [
+      "pv2_5_mine_v1",
+      "pv2_5_mine_v2",
+      "pv2_5_mine_v3",
+      "pv2_5_mine_v4"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "Prison C — Les Oubliettes",
+   "reveil": "pv3_3_basse_fosse",
+   "salles": [
+    {
+     "id": "pv3_1_sceaux",
+     "nom": "Salle des Sceaux",
+     "variantes": [
+      "pv3_1_sceaux_v1",
+      "pv3_1_sceaux_v2",
+      "pv3_1_sceaux_v3",
+      "pv3_1_sceaux_v4"
+     ]
+    },
+    {
+     "id": "pv3_2_archives",
+     "nom": "Archives des oubliés",
+     "variantes": [
+      "pv3_2_archives_v1",
+      "pv3_2_archives_v2",
+      "pv3_2_archives_v3",
+      "pv3_2_archives_v4"
+     ]
+    },
+    {
+     "id": "pv3_3_basse_fosse",
+     "nom": "Basse-fosse",
+     "variantes": [
+      "pv3_3_basse_fosse_v1",
+      "pv3_3_basse_fosse_v2",
+      "pv3_3_basse_fosse_v3",
+      "pv3_3_basse_fosse_v4"
+     ]
+    },
+    {
+     "id": "pv3_4_cabinet",
+     "nom": "Cellules du Mage et de Mariane",
+     "variantes": [
+      "pv3_4_cabinet_v1",
+      "pv3_4_cabinet_v2",
+      "pv3_4_cabinet_v3",
+      "pv3_4_cabinet_v4"
+     ]
+    },
+    {
+     "id": "pv3_5_puits",
+     "nom": "Puits des morts",
+     "variantes": [
+      "pv3_5_puits_v1",
+      "pv3_5_puits_v2",
+      "pv3_5_puits_v3",
+      "pv3_5_puits_v4"
+     ]
+    }
+   ]
+  },
+  {
+   "nom": "Prison D — Les Cages",
+   "reveil": "pv4_6_cage_basse",
+   "salles": [
+    {
+     "id": "pv4_1_cages",
+     "nom": "Salle des cages",
+     "variantes": [
+      "pv4_1_cages_v1",
+      "pv4_1_cages_v2",
+      "pv4_1_cages_v3",
+      "pv4_1_cages_v4"
+     ]
+    },
+    {
+     "id": "pv4_2_garde",
+     "nom": "Niches des geôliers",
+     "variantes": [
+      "pv4_2_garde_v1",
+      "pv4_2_garde_v2",
+      "pv4_2_garde_v3",
+      "pv4_2_garde_v4"
+     ]
+    },
+    {
+     "id": "pv4_3_greffe",
+     "nom": "Greffe des cages",
+     "variantes": [
+      "pv4_3_greffe_v1",
+      "pv4_3_greffe_v2",
+      "pv4_3_greffe_v3",
+      "pv4_3_greffe_v4"
+     ]
+    },
+    {
+     "id": "pv4_4_armes",
+     "nom": "Salle d'armes des geôliers",
+     "variantes": [
+      "pv4_4_armes_v1",
+      "pv4_4_armes_v2",
+      "pv4_4_armes_v3",
+      "pv4_4_armes_v4"
+     ]
+    },
+    {
+     "id": "pv4_5_passerelle",
+     "nom": "Passerelle des cages",
+     "variantes": [
+      "pv4_5_passerelle_v1",
+      "pv4_5_passerelle_v2",
+      "pv4_5_passerelle_v3",
+      "pv4_5_passerelle_v4"
+     ]
+    },
+    {
+     "id": "pv4_6_cage_basse",
+     "nom": "La cage basse",
+     "variantes": [
+      "pv4_6_cage_basse_v1",
+      "pv4_6_cage_basse_v2",
+      "pv4_6_cage_basse_v3",
+      "pv4_6_cage_basse_v4"
+     ]
+    },
+    {
+     "id": "pv4_7_pont",
+     "nom": "Pont des cryptes",
+     "variantes": [
+      "pv4_7_pont_v1",
+      "pv4_7_pont_v2",
+      "pv4_7_pont_v3",
+      "pv4_7_pont_v4"
+     ]
+    }
+   ]
+  }
+ ]
+}

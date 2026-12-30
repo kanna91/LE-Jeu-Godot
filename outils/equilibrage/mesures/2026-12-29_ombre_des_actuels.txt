@@ -1,0 +1,24 @@
+--- N rang 0 
+brasier       n=520 vict  98.1% tours 6.29 recus 35.3 gels 0.00 niv2 1.98
+n1_Souffle_du_chaos n=520 vict  99.6% tours 5.78 recus 32.1 gels 0.00 niv2 0.00
+s1_5d2_4d2    n=520 vict  99.0% tours 6.38 recus 36.2 gels 0.00 niv2 0.00
+o1_25_10      n=520 vict  99.0% tours 6.72 recus 36.0 gels 0.00 niv2 0.00
+o_drain_11d2_40 n=520 vict  98.5% tours 6.55 recus 34.4 gels 0.00 niv2 1.98
+o_maud_4d2_2d2_4_100 n=520 vict  98.7% tours 6.55 recus 34.3 gels 0.00 niv2 1.15
+o_sent_6d2_33_3 n=520 vict  98.5% tours 6.10 recus 34.5 gels 0.00 niv2 1.00
+--- E rang 0 
+brasier       n=1040 vict  48.5% tours 9.53 recus 71.5 gels 0.00 niv2 1.98
+n1_Souffle_du_chaos n=1040 vict  52.2% tours 9.64 recus 70.9 gels 0.00 niv2 0.00
+s1_5d2_4d2    n=1040 vict  50.9% tours 9.86 recus 72.7 gels 0.00 niv2 0.00
+o1_25_10      n=1040 vict  51.6% tours 10.48 recus 74.0 gels 0.00 niv2 0.00
+o_drain_11d2_40 n=1040 vict  50.7% tours 10.20 recus 71.6 gels 0.00 niv2 1.99
+o_maud_4d2_2d2_4_100 n=1040 vict  52.2% tours 10.34 recus 71.1 gels 0.00 niv2 1.16
+o_sent_6d2_33_3 n=1040 vict  51.6% tours 10.03 recus 72.1 gels 0.00 niv2 1.00
+--- E rang 3 
+brasier       n=520 vict  94.8% tours 7.14 recus 32.6 gels 0.00 niv2 2.84
+n1_Souffle_du_chaos n=520 vict  97.9% tours 5.74 recus 26.7 gels 0.00 niv2 0.00
+s1_5d2_4d2    n=520 vict  98.8% tours 6.01 recus 28.0 gels 0.00 niv2 0.00
+o1_25_10      n=520 vict  97.9% tours 5.88 recus 24.3 gels 0.00 niv2 0.00
+o_drain_11d2_40 n=520 vict  94.6% tours 7.02 recus 28.3 gels 0.00 niv2 2.86
+o_maud_4d2_2d2_4_100 n=520 vict  96.3% tours 6.47 recus 26.4 gels 0.00 niv2 1.35
+o_sent_6d2_33_3 n=520 vict  98.1% tours 5.53 recus 24.8 gels 0.00 niv2 1.12

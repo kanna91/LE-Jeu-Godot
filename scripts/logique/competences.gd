@@ -15,6 +15,9 @@ static var _ordre_sorts := []
 ## avoir une autre version, c'est une copie (Coup_d_epee_mineur...). Elle reprend les corrections de base et le palier
 ## de l'originale (originale()), mais a ses propres dés. Un sort copié n'entre pas dans le grimoire du héros.
 static var _copies := {}
+## Compétences des ennemis réunies (2026-12-29) : ancien nom de classe -> nouveau, pour les parties et réglages déjà enregistrés.
+const REUNIES := {"Epee_rouillee": "Coup_d_epee_mineur", "Epee_longue_rouillee": "Coup_d_epee_mineur", "Lame_ebrechee": "Coup_d_epee_mineur",
+	"Taillade_furieuse": "Double_coup_d_epee"}
 
 
 static func _charger() -> void:
@@ -59,6 +62,7 @@ static func classes_de_competences() -> Array:
 ## Vrai si la compétence ou le sort existe encore (35 compétences et sorts gardés depuis l'épuration du 2026-11-06).
 static func existe(nom_classe: String) -> bool:
 	_charger()
+	nom_classe = REUNIES.get(nom_classe, nom_classe)
 	return _sorts.has(nom_classe) or _competences.has(nom_classe) or DonneesEnnemis.base_de(nom_classe) != ""
 
 
@@ -72,6 +76,7 @@ static func _valeur(v):
 ## ``sans_editions`` : sans les réglages de l'éditeur des ennemis (pour montrer les valeurs d'origine).
 static func creer(nom_classe: String, sans_editions := false) -> Competence:
 	_charger()
+	nom_classe = REUNIES.get(nom_classe, nom_classe)
 	var demande := nom_classe
 	# Nouvelle compétence de l'éditeur (DonneesEnnemis) : copie d'une compétence existante, puis ses réglages
 	if not _sorts.has(nom_classe) and not _competences.has(nom_classe) and DonneesEnnemis.base_de(nom_classe) != "":

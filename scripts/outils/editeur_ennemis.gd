@@ -53,7 +53,7 @@ var _cache_definitions := {}
 var _refs := []  # héros de départ et gobelin combattant de l'aperçu des dégâts
 # Onglets par ennemi
 var choix_sorte := {}  # onglet → OptionButton
-var sorte_choisie := "combattant"
+var sorte_choisie := "lancier"
 var boite_ennemi: VBoxContainer
 var boite_ia: VBoxContainer
 var boite_butin: VBoxContainer
@@ -78,7 +78,7 @@ func _ready() -> void:
 	var haut := HBoxContainer.new()
 	colonne.add_child(haut)
 	var titre := Label.new()
-	titre.text = "Données des ennemis"
+	titre.text = titre_outil()
 	titre.add_theme_font_size_override("font_size", 17)
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	haut.add_child(titre)
@@ -87,16 +87,25 @@ func _ready() -> void:
 	onglets = TabContainer.new()
 	onglets.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	colonne.add_child(onglets)
-	_onglet_competences()
-	_onglet_alterations()
-	boite_ennemi = _onglet_sorte("Ennemis")
-	boite_ia = _onglet_sorte("IA")
-	boite_butin = _onglet_sorte("Butin")
+	_construire_onglets()
 	onglets.tab_changed.connect(func(_k): _remplir_onglet())
 	etat = Label.new()
 	etat.add_theme_color_override("font_color", Color(0.6, 1, 0.6))
 	colonne.add_child(etat)
 	charger()
+
+
+func titre_outil() -> String:
+	return "Données des ennemis"
+
+
+## Onglets de l'outil (EditeurSorts en a d'autres).
+func _construire_onglets() -> void:
+	_onglet_competences()
+	_onglet_alterations()
+	boite_ennemi = _onglet_sorte("Ennemis")
+	boite_ia = _onglet_sorte("IA")
+	boite_butin = _onglet_sorte("Butin")
 
 
 # ---------------------------------------------------------------------------
@@ -524,9 +533,9 @@ func _ligne_degats(classe: String, origine, t: String, _refs: Array) -> Control:
 	ligne.add_child(n)
 	ligne.add_child(faces)
 	ligne.add_child(_etiquette("+ fixe"))
-	var fixes: Dictionary = Dictionary(valeur_competence(classe, "degats_fixes", {"degats_fixes": {}}))
+	var fixes: Dictionary = Dictionary(valeur_competence(classe, "degats_fixes", {"degats_fixes": U.ga(origine, "degats_fixes", {})}))
 	var regler_fixe := func(v):
-		var d: Dictionary = Dictionary(valeur_competence(classe, "degats_fixes", {"degats_fixes": {}})).duplicate()
+		var d: Dictionary = Dictionary(valeur_competence(classe, "degats_fixes", {"degats_fixes": U.ga(origine, "degats_fixes", {})})).duplicate()
 		if v == 0:
 			d.erase(t)
 		else:
@@ -1176,6 +1185,8 @@ func choisir_sorte(s: String) -> void:
 func _remplir_onglet() -> void:
 	if onglets == null or sortes.is_empty():
 		return
+	if choix_sorte.is_empty():  # atelier des sorts
+		return
 	_maj = true
 	for t in choix_sorte:
 		choix_sorte[t].select(DonneesEnnemis.SORTES.find(sorte_choisie))
@@ -1214,6 +1225,19 @@ func _remplir_ennemi() -> void:
 	champ_taille.tooltip_text = "Multiplie la hauteur de l'ennemi dans les salles (en hauteurs du héros) et son image en combat. Élites et boss gardent leur agrandissement en plus."
 	ht.add_child(champ_taille)
 	boite_ennemi.add_child(ht)
+	# Vue et ouïe (2026-12-28) : pour traverser une salle sans être repéré (Perceptions, PassageDiscret)
+	var hp := HBoxContainer.new()
+	hp.add_child(_etiquette("Perception (héros caché) : vue", COULEUR_TITRE))
+	hp.add_child(_nombre(float(d.get("vue", 1.0)) * 100.0, 20, 300, 5, func(v): regler_perception("vue", v / 100.0), " %"))
+	hp.add_child(_etiquette("ouïe", COULEUR_TITRE))
+	hp.add_child(_nombre(float(d.get("ouie", 1.0)) * 100.0, 20, 300, 5, func(v): regler_perception("ouie", v / 100.0), " %"))
+	boite_ennemi.add_child(hp)
+	var hd := HBoxContainer.new()
+	hd.add_child(_etiquette("Dégâts (100 % = normaux ; toutes ses attaques)", COULEUR_TITRE))
+	hd.add_child(_nombre(float(d.get("degats", 1.0)) * 100.0, 10, 500, 5, regler_degats_sorte, " %"))
+	hd.add_child(_etiquette("Force (+1d2 aux coups physiques tous les 2 points)", COULEUR_TITRE))
+	hd.add_child(_nombre(float(d.get("force", 0)), 0, 40, 2, regler_force_sorte))
+	boite_ennemi.add_child(hd)
 	boite_ennemi.add_child(_etiquette("Compétences qu'il connaît (l'IA ne joue que celles-ci)", COULEUR_TITRE))
 	var liste: Array = d.get("competences", [])
 	for c in liste:
@@ -1250,7 +1274,32 @@ func des_ennemi_texte(classe: String) -> String:
 		var des := Formules.des_type(_references()[1], String(t), comp)
 		if not des.is_empty():
 			parties.append("%s %s" % [" + ".join(des.map(func(d): return "%dd%d" % [int(d[0]), int(d[1])])), t])
+			var n := floori(float(donnees_sorte().get("force", 0)) / Caracteristiques.POINTS_PAR_DE)
+			if n > 0 and String(t) in Formules.TYPES_PHYSIQUES:
+				parties[-1] += " (+ %dd2 de Force)" % n
 	return ("  — " + ", ".join(parties)) if not parties.is_empty() else ""
+
+
+func regler_force_sorte(v: float) -> void:
+	if _maj:
+		return
+	donnees_sorte()["force"] = int(clampf(v, 0, 100))
+	_change("Force de " + DonneesEnnemis.NOMS[sorte_choisie])
+	_remplir_ennemi.call_deferred()
+
+
+func regler_perception(c: String, v: float) -> void:
+	if _maj:
+		return
+	donnees_sorte()[c] = snappedf(clampf(v, 0.2, 3.0), 0.01)
+	_change("Perception de " + DonneesEnnemis.NOMS[sorte_choisie])
+
+
+func regler_degats_sorte(v: float) -> void:
+	if _maj:
+		return
+	donnees_sorte()["degats"] = snappedf(clampf(v / 100.0, 0.1, 5.0), 0.01)
+	_change("Dégâts de " + DonneesEnnemis.NOMS[sorte_choisie])
 
 
 func regler_taille(v: float) -> void:

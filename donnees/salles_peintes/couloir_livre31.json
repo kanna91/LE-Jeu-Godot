@@ -148,24 +148,6 @@
   ],
   [
    [
-    440,
-    282
-   ],
-   [
-    540,
-    282
-   ],
-   [
-    545,
-    302
-   ],
-   [
-    435,
-    302
-   ]
-  ],
-  [
-   [
     0,
     499
    ],
@@ -185,21 +167,17 @@
  ],
  "noms_sorties": [
   "passage de gauche",
-  "passage du fond",
   "retour"
  ],
  "directions_sorties": [
   "gauche",
-  "devant",
   "bas"
  ],
  "types_sorties": [
   "passage",
-  "passage",
   "passage"
  ],
  "sorties_potentielles": [
-  true,
   true,
   false
  ],
@@ -208,11 +186,6 @@
    230,
    392,
    "right"
-  ],
-  "passage du fond": [
-   460,
-   387,
-   "down"
   ]
  },
  "ips": 24,
@@ -238,5 +211,7 @@
  "feux": [],
  "eaux": [],
  "butins": [],
- "ennemis_interdits": []
+ "ennemis_interdits": [],
+ "coffres": [],
+ "fouilles": []
 }

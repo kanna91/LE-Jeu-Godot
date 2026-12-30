@@ -52,6 +52,12 @@ l'utilisera aussi. Réglages par cause :
 
 ## 3. Le feu et l'eau
 
+> **Règles du 2026-12-29 (demandes de l'utilisateur), qui remplacent ce qui suit quand c'est différent :**
+> - **Plus besoin d'eau** pour bouillir, « pour le moment ». La marmite reste nécessaire hors de la cuisine. Le seau ne sert donc à rien en ce moment.
+> - Dans une salle dont l'image montre un feu (149 salles sur 161, `donnees/feux_salles.json`), **du bois suffit** pour faire un feu de camp.
+> - Ailleurs : bois, silex et amadou. **Un silex fait 10 feux, un amadou 6.** Le héros commence avec un de chaque.
+> - « Cuisiner au foyer », « Faire un feu de camp » et « Cuisiner au feu de camp » sont dans la liste « Dans la salle ».
+
 **Où trouver du feu [Décidé] :**
 1. **Torche murale de la salle** : elle sert **seulement à allumer du bois** ; on ne cuit **rien** à même la torche
    (décision de l'utilisateur, 2026-11-03, qui remplace « griller à la torche »). Les torches sont marquées dans

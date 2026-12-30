@@ -42,6 +42,9 @@ static func etats_salles(donjon, etage = null) -> Dictionary:
 	var boss := str(donjon.salle_boss(etage))
 	if salles.has(boss) and not etats.has(boss):
 		etats[boss] = "connue"
+	for q in Rencontres.marques(donjon, int(etage)):  # montrée par un diablotin
+		if salles.has(q[1]) and not etats.has(q[1]):
+			etats[q[1]] = "connue"
 	# Carte de chair (pacte de la succube) : tout l'étage est connu
 	if carte_de_chair(donjon, etage):
 		for ident in salles:
@@ -80,6 +83,72 @@ static func _marques_chair(ci: CanvasItem, salle: Dictionary, r: Rect2) -> void:
 			_:
 				continue
 		x += t * 2.3
+
+
+## Ce que montrent les diablotins : genre → nom dans la légende.
+const MARQUES := {"cachette": "Cachette", "pupitre": "Livres du savoir", "geolier": "Geôlier", "chevalier": "Chevalier", "succube": "Succube",
+	"cle_boss": "Clé du boss", "cle_boss_corps": "Clé du boss", "affaires": "Vos affaires", "porteur": "Vos affaires",
+	"salle_secrete": "Salle secrète", "coffre": "Coffre", "verrou": "Salle fermée"}
+
+
+## Petit dessin d'une marque de diablotin, dans un carré de côté ``t``.
+static func dessiner_marque(ci: CanvasItem, genre: String, c: Vector2, t: float) -> void:
+	var u := t / 10.0
+	var or_clair := Color8(250, 215, 90)
+	var noir := Color8(18, 12, 16)
+	Ui.cercle(ci, c, 6.4 * u, noir)
+	Ui.cercle(ci, c, 6.4 * u, Color8(200, 70, 60), maxf(1.0, u))
+	match genre:
+		"cachette":
+			Ui.polygone(ci, PackedVector2Array([c + Vector2(0, -4) * u, c + Vector2(4, 0) * u, c + Vector2(0, 4) * u, c + Vector2(-4, 0) * u]), or_clair)
+		"pupitre":
+			Ui.polygone(ci, PackedVector2Array([c + Vector2(-4.5, -3) * u, c + Vector2(0, -1.8) * u, c + Vector2(0, 3.4) * u, c + Vector2(-4.5, 2.2) * u]), Color8(238, 226, 196))
+			Ui.polygone(ci, PackedVector2Array([c + Vector2(4.5, -3) * u, c + Vector2(0, -1.8) * u, c + Vector2(0, 3.4) * u, c + Vector2(4.5, 2.2) * u]), Color8(206, 190, 154))
+		"geolier":  # barreaux
+			for x in [-3.0, 0.0, 3.0]:
+				Ui.rect(ci, Rect2(c + Vector2(x - 0.7, -4) * u, Vector2(1.4, 8) * u), Color8(165, 180, 215))
+			Ui.rect(ci, Rect2(c + Vector2(-4.4, -2.2) * u, Vector2(8.8, 1.3) * u), Color8(165, 180, 215))
+		"chevalier":  # épée
+			Ui.rect(ci, Rect2(c + Vector2(-0.9, -5) * u, Vector2(1.8, 7) * u), Color8(235, 235, 245))
+			Ui.rect(ci, Rect2(c + Vector2(-3.2, 1.6) * u, Vector2(6.4, 1.4) * u), Color8(165, 60, 200))
+			Ui.rect(ci, Rect2(c + Vector2(-0.7, 3) * u, Vector2(1.4, 2.2) * u), Color8(165, 60, 200))
+		"succube":  # cœur
+			for x in [-1.8, 1.8]:
+				Ui.cercle(ci, c + Vector2(x, -1.2) * u, 2.2 * u, Color8(235, 70, 130))
+			Ui.polygone(ci, PackedVector2Array([c + Vector2(-3.9, -0.4) * u, c + Vector2(3.9, -0.4) * u, c + Vector2(0, 4.2) * u]), Color8(235, 70, 130))
+		"cle_boss", "cle_boss_corps":
+			Ui.cercle(ci, c + Vector2(-2.2, 0) * u, 2.3 * u, or_clair, maxf(1.0, 1.3 * u))
+			Ui.rect(ci, Rect2(c + Vector2(0, -0.7) * u, Vector2(4.8, 1.4) * u), or_clair)
+			Ui.rect(ci, Rect2(c + Vector2(3.4, 0) * u, Vector2(1.4, 2.6) * u), or_clair)
+		"affaires", "porteur":  # sac
+			Ui.cercle(ci, c + Vector2(0, 1.2) * u, 3.4 * u, Color8(176, 116, 62))
+			Ui.rect(ci, Rect2(c + Vector2(-1.7, -4) * u, Vector2(3.4, 2.4) * u), Color8(176, 116, 62))
+			Ui.rect(ci, Rect2(c + Vector2(-2, -1.9) * u, Vector2(4, 1.1) * u), or_clair)
+		"coffre":
+			Ui.rect(ci, Rect2(c + Vector2(-4, -2.8) * u, Vector2(8, 6) * u), Color8(230, 175, 60))
+			Ui.rect(ci, Rect2(c + Vector2(-4, -0.6) * u, Vector2(8, 1) * u), noir)
+		"verrou":
+			Ui.cercle(ci, c + Vector2(0, -1.4) * u, 2.3 * u, or_clair, maxf(1.0, 1.2 * u))
+			Ui.rect(ci, Rect2(c + Vector2(-3, -1) * u, Vector2(6, 4.8) * u), or_clair)
+		_:
+			Ui.texte(ci, "?", c, Color8(215, 150, 255), maxi(8, int(9 * u)), true, null, "center")
+
+
+## Marques des diablotins, sur le coin des salles ; hors de la zone (mini-carte), au bord, du côté où aller.
+static func _dessiner_marques(ci: CanvasItem, donjon, etage: int, zone: Rect2, ecran: Callable, taille_salle: int) -> void:
+	var salles: Dictionary = donjon.plan_donjon.get(etage, {})
+	var t := maxf(10.0, taille_salle * 0.8)
+	var places := {}
+	for q in Rencontres.marques(donjon, etage):
+		if not salles.has(q[1]):
+			continue
+		var n: int = places.get(q[1], 0)
+		places[q[1]] = n + 1
+		var c: Vector2 = ecran.call(salles[q[1]]["position"])
+		var dedans := zone.grow(-t * 0.6)
+		if zone.has_point(c):
+			c += Vector2(taille_salle * 0.5 - n * t * 0.9, -taille_salle * 0.5)
+		dessiner_marque(ci, q[0], c.clamp(dedans.position, dedans.end), t)
 
 
 ## [pictogramme, utilisé] d'une salle.
@@ -235,6 +304,7 @@ static func dessiner_etage(ci: CanvasItem, donjon, zone: Rect2, pas: float, cent
 		if etat == "actuelle":
 			var g := 2 + int(2 * pulsation)
 			Ui.rect(ci, r.grow(g), Ui.BLANC, 2, maxi(3, taille_salle / 4))
+	_dessiner_marques(ci, donjon, int(etage), zone, ecran, taille_salle)
 
 
 ## Segment [a, b] découpé à un rectangle (vide s'il est dehors) : remplace le découpage de pygame.
@@ -266,14 +336,32 @@ static func dessiner_mini_carte(ci: CanvasItem, donjon, zone: Rect2) -> void:
 	var etage = donjon.salle_actuelle[0]
 	var salles: Dictionary = donjon.plan_donjon.get(etage, {})
 	var position: Vector2i = salles.get(str(donjon.salle_actuelle[1]), {}).get("position", Vector2i(0, 0))
-	var interieur := Rect2(zone.position.x + 4, zone.position.y + 22, zone.size.x - 8, zone.size.y - 40)
+	var interieur := Rect2(zone.position.x + 12, zone.position.y + 30, zone.size.x - 24, zone.size.y - 56)
 	var echelle := zone.size.x / 300.0  # 24 px par case et salles de 16 px pour une carte de 300 px de large
 	dessiner_etage(ci, donjon, interieur, 24 * echelle, Vector2(position), maxi(8, int(16 * echelle)))
 	var titre := Donjon.nom_niveau(etage)
-	Ui.texte(ci, titre.left(1).to_upper() + titre.substr(1), zone.position + Vector2(10, 4), Ui.OR, 14, true)
+	var pris := Ui.texte(ci, titre.left(1).to_upper() + titre.substr(1), zone.position + Vector2(17, 13), Ui.OR, 14 if titre.length() < 20 else 12, true)
 	var explorees := 0
 	for s in salles.values():
 		if s.get("visitee", false):
 			explorees += 1
-	Ui.texte(ci, "%d/%d salles" % [explorees, salles.size()], Vector2(zone.end.x - 10, zone.position.y + 5), Ui.DETAIL, 12, false, null, "topright")
-	Ui.texte(ci, "Clic ou Tab : carte", Vector2(zone.get_center().x, zone.end.y - 9), Ui.DETAIL, 11, false, null, "center")
+	var compte := "%d/%d salles" if pris.end.x < zone.end.x - 78 else "%d/%d"  # titre long : le compte seul
+	Ui.texte(ci, compte % [explorees, salles.size()], Vector2(zone.end.x - 17, zone.position.y + 15), Ui.DETAIL, 12, false, null, "topright")
+	Ui.texte(ci, "Clic ou Tab : carte", Vector2(zone.get_center().x, zone.end.y - 18), Ui.DETAIL, 11, false, null, "center")
+	# Queue de dragon enroulée et points cardinaux, rubis aux coins (demandes de l'utilisateur, 2026-12-28)
+	Ui.image(ci, "interface/dragon_mini_carte.png", zone.grow(10))
+	dessiner_reperes(ci, zone.grow(-1.5), 1.0, 13)
+
+
+## Points cardinaux et gemmes aux coins, communs aux deux cartes. ``barre`` : milieu de la barre d'or du cadre ; ``k`` : taille des
+## médaillons (1 : mini-carte).
+static func dessiner_reperes(ci: CanvasItem, barre: Rect2, k: float, gemme: float) -> void:
+	var c := barre.get_center()
+	for l in [["N", Vector2(c.x, barre.position.y)], ["S", Vector2(c.x, barre.end.y)], ["O", Vector2(barre.position.x, c.y)], ["E", Vector2(barre.end.x, c.y)]]:
+		Ui.cercle(ci, l[1], 9.5 * k, Color8(20, 12, 8))
+		Ui.cercle(ci, l[1], 8.8 * k, Color8(206, 156, 72))
+		Ui.cercle(ci, l[1], 7.4 * k, Color8(30, 18, 12))
+		Ui.texte(ci, l[0], l[1], Ui.OR, roundi(12 * k), true, null, "center")
+	var dedans := barre.grow(-3.5 * k)
+	for coin in [dedans.position, Vector2(dedans.end.x, dedans.position.y), dedans.end, Vector2(dedans.position.x, dedans.end.y)]:
+		Ui.gemme(ci, coin, gemme)

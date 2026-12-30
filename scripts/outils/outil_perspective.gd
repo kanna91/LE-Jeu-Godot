@@ -336,6 +336,7 @@ func _silhouette_heros(ci: Node2D, tex: Texture2D, pieds: Vector2, teinte: Color
 ## Ennemi (son image fixe) aux pieds en ``pieds``, de ``hauteur`` pixels visibles.
 func _silhouette_ennemi(ci: Node2D, sorte: String, pieds: Vector2, hauteur: float) -> void:
 	var nom := ""
+	sorte = DonneesEnnemis.sous_classe_de(sorte)
 	if Creatures.est_creature(sorte):
 		nom = String(Creatures.SORTES[sorte]["image"])
 	else:

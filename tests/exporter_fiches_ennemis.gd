@@ -55,7 +55,7 @@ func _initialize() -> void:
 		"noms_pactes": Aventure.NOMS_PACTES, "etages_succube": Aventure.ETAGES_SUCCUBE,
 		"fuite": [Aventure.FUITE_BASE, Aventure.FUITE_PAR_DEXTERITE, Aventure.FUITE_PAR_ENNEMI, Aventure.FUITE_BORNES],
 		"fuite_boss": Aventure.FUITE_BOSS, "faiblesse_boss": -roundi(Aventure.FAIBLESSE_BOSS * 100), "force_boss": roundi(Aventure.FORCE_BOSS * 100),
-		"chance_soin_ia": Ennemis.CHANCE_SOIN_IA,
+		"chance_soin_ia": 0.0,
 		"marche_geolier": PresencesSalle.vitesse_marche("geolier", {"genre": "geolier"}),
 		"marche_chevalier": PresencesSalle.vitesse_marche("chevalier", {"genre": "imbattable"}), "taille_gobelin": PresencesSalle.TAILLE_GOBELIN}}
 	for cs in SOUS_CLASSES:

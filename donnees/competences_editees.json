@@ -10,7 +10,27 @@
   },
   "Projectile_des_ombres": {
    "type_alteration": {
-    "corruption": 10
+    "corruption": 10.0
+   }
+  },
+  "Tir_precis": {
+   "type_alteration": {
+    "marque": 30
+   }
+  },
+  "Rafale_de_lance": {
+   "type_alteration": {}
+  },
+  "Grand_coup_de_gourdin": {
+   "type_alteration": {
+    "affaiblissement": 10.0,
+    "trauma": 25
+   }
+  },
+  "Murmure_des_ombres": {
+   "type_alteration": {
+    "réduction de force": 45,
+    "affaiblissement": 26
    }
   }
  },

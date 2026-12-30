@@ -29,6 +29,11 @@ const VULNERABILITES_GROUPES := {"physique": ["vulnérabilité physique", "physi
 	"élémentaire": ["vulnérabilité élémentaire", "élémentaires (feu, froid, foudre)", ["feu", "froid", "foudre"]],
 	"magique": ["vulnérabilité magique", "magiques (arcane, chaos, ombre)", ["arcane", "chaos", "ombre"]]}
 const VULNERABILITE_GROUPE := 0.20
+## Grandes vulnérabilités (2026-12-28, demande de l'utilisateur) : « grande » + le nom de la petite. Elles ne s'additionnent pas avec elle
+## et passent devant : tant que la grande est là, la petite est cachée et sans effet (``masquee``) ; elle reprend si elle dure plus longtemps.
+const GRANDE_VULNERABILITE_ELEMENT := 0.40
+const GRANDE_VULNERABILITE_GROUPE := 0.30
+const GRANDE_VULNERABILITE_TOTALE := 0.40
 ## Réductions de caractéristique (2026-11-06, demande de l'utilisateur) : [nom, caractéristiques, part par cumul].
 ## Valeurs gardées par l'utilisateur : -7 % +1 par cumul pour une caractéristique, -5 % pour deux ou trois, -4 % pour
 ## toutes (5 cumuls, 4 tours). Remplacent Sape de force, Engourdissement, Épuisement vital, Torpeur, Trouble de
@@ -75,22 +80,24 @@ const ALIAS := {
 }
 
 const TYPES_ALTERATIONS := {
-	"feu": ["brulure", "vulnérabilité au feu"],
-	"froid": ["gel", "engelure", "vulnérabilité au froid", "lenteur", "réduction de dextérité", "pétrification"],
-	"foudre": ["électrocution", "paralysie", "vulnérabilité à la foudre", "vulnérabilité élémentaire"],
-	"arcane": ["usure magique", "silence", "brûlure de mana", "esprit embrumé", "destruction résistance",
-		"vulnérabilité à l'arcane", "réduction d'intelligence", "réduction de sagesse", "réduction de mana",
+	"feu": ["brulure", "vulnérabilité au feu", "grande vulnérabilité au feu"],
+	"froid": ["frisson", "gel", "armure de givre", "endurci au froid", "engelure", "vulnérabilité au froid", "grande vulnérabilité au froid", "lenteur", "réduction de dextérité", "pétrification"],
+	"foudre": ["électrisé", "électrocution", "paralysie", "vulnérabilité à la foudre", "vulnérabilité élémentaire",
+		"grande vulnérabilité à la foudre", "grande vulnérabilité élémentaire"],
+	"arcane": ["marque arcanique", "usure magique", "silence", "brûlure de mana", "esprit embrumé", "destruction résistance",
+		"vulnérabilité à l'arcane", "grande vulnérabilité à l'arcane", "réduction d'intelligence", "réduction de sagesse", "réduction de mana",
 		"réduction d'intelligence et de sagesse", "réduction d'endurance et de mana", "réduction de sagesse et de mana",
 		"réduction d'intelligence et de mana", "réduction d'intelligence, de sagesse et de mana"],
-	"chaos": ["corruption", "peste", "vulnérabilité totale", "vulnérabilité au chaos", "vulnérabilité magique"],
+	"chaos": ["lame du chaos", "corruption", "peste", "vulnérabilité totale", "vulnérabilité au chaos", "vulnérabilité magique",
+		"grande vulnérabilité totale", "grande vulnérabilité au chaos", "grande vulnérabilité magique"],
 	"ombre": ["terreur", "malédiction", "siphon de vie", "condamnation", "flétrissement", "affaiblissement",
 		"décrépitude", "aveugler", "réduction de force", "réduction d'endurance", "réduction de force et de dextérité",
 		"réduction de dextérité et d'endurance", "réduction de force, de dextérité et d'endurance",
 		"réduction de toutes les caractéristiques", "épuisement",
-		"vulnérabilité à l'ombre"],
+		"vulnérabilité à l'ombre", "grande vulnérabilité à l'ombre"],
 	"poison": ["poison"],
 	"tranchant": ["saignement", "désarmement", "usure"],
-	"perforant": ["destruction armure", "marque", "vulnérabilité physique"],
+	"perforant": ["destruction armure", "marque", "vulnérabilité physique", "grande vulnérabilité physique"],
 	"contondant": ["stun", "trauma", "réduction d'endurance et de force", "sommeil"],
 	"lumière": ["régénération", "bouclier", "résistance magique et élémentaire", "bénédiction", "clarté",
 		"résistance physique", "bonus de parade", "bonus de force",
@@ -339,9 +346,20 @@ static func _actives(combattant) -> Array:
 	for nom in alterations.keys():
 		var data = alterations[nom]
 		var d = defs().get(nom)
-		if d != null and data is Dictionary:
+		if d != null and data is Dictionary and not data.get("masquee", false):
 			liste.append([nom, data, d])
 	return liste
+
+
+## Petite vulnérabilité que la grande ``nom`` remplace (« » si ce n'en est pas une).
+static func petite_de(nom: String) -> String:
+	return nom.trim_prefix("grande ") if nom.begins_with("grande vulnérabilité") else ""
+
+
+## Vrai pour une petite vulnérabilité cachée par la grande : sans effet, et pas montrée.
+static func est_masquee(cible, nom: String) -> bool:
+	var data = cible.alteration.get(nom) if cible.alteration is Dictionary else null
+	return data is Dictionary and data.get("masquee", false)
 
 
 static func attribut_intensite(cle: String) -> String:
@@ -353,7 +371,8 @@ static func intensite_de(lanceur, nature: String, nom = null) -> float:
 	var total := U.num(lanceur, attribut) if lanceur != null else 0.0
 	if nom != null:
 		var cles := []
-		for c in [type_alteration().get(nom), nom]:
+		var petite := petite_de(nom)  # les talents d'une vulnérabilité valent aussi pour la grande
+		for c in [type_alteration().get(nom), nom if petite == "" else petite]:
 			if c and not (c in cles):
 				cles.append(c)
 		for cle in cles:
@@ -377,6 +396,8 @@ static func modificateur_degats(lanceur, cible) -> float:
 	var mult := 1.0
 	for a in _actives(lanceur):
 		mult *= _ajuste(a[2].get("sortant", 1.0), a[1])
+		if a[2].has("sortant_par_cran"):
+			mult *= _ajuste(1.0 + a[2]["sortant_par_cran"] * a[1].get("cumul", 1), a[1])
 	for a in _actives(cible):
 		mult *= _ajuste(a[2].get("entrant", 1.0), a[1])
 	return mult
@@ -407,7 +428,7 @@ static func absorber(cible, degats: float) -> float:
 			degats -= absorbe
 			if absorbe:
 				print("Le bouclier de %s absorbe %s dégâts." % [cible.nom, U.f(absorbe)])
-			if data["reserve"] <= 0:
+			if data["reserve"] <= 0 and not a[2].has("riposte_froid"):  # l'armure de givre brisée mord encore jusqu'à sa fin
 				retirer(cible, nom)
 	return degats
 
@@ -443,7 +464,7 @@ static func apres_coup(lanceur, cible, type_degats: String, pv_perdus, combat, v
 static func appliquer_alterations(cible, type_alteration_nom: String, lanceur, pourcentage_appliquer = 100,
 		puissance = null, duree_bonus = 0) -> bool:
 	var applique := _appliquer_alterations(cible, type_alteration_nom, lanceur, pourcentage_appliquer, puissance, duree_bonus)
-	if applique:
+	if applique and not est_masquee(cible, nom_canonique(type_alteration_nom)):
 		EffetsCombat.signaler_alteration(cible, type_alteration_nom)
 	return applique
 
@@ -465,6 +486,15 @@ static func _appliquer_alterations(cible, type_alteration_nom: String, lanceur, 
 	if resistance and cible != lanceur and not est_bonus(nom) and randf() < resistance:
 		print("%s résiste à %s." % [cible.nom, d["libelle"]])
 		return false
+	var crans := 0
+	if d.has("crans_gel"):
+		if _actives(cible).any(func(a): return a[2].get("insensible_froid", false)):
+			print("%s est endurci au froid." % cible.nom)
+			return false
+		crans = crans_de_froid(cible) + maxi(1, int(puissance) if puissance != null else 1)
+		if crans >= int(d["crans_gel"]):
+			_geler(cible, nom, lanceur)
+			return false  # c'est le gel qui s'annonce
 	var p = d.get("puissance", 0) if puissance == null else puissance
 	var duree = d["duree"] + duree_bonus
 	var intensite := intensite_de(lanceur, d["nature"], nom)
@@ -478,6 +508,25 @@ static func _appliquer_alterations(cible, type_alteration_nom: String, lanceur, 
 		data["puissance"] = max(data.get("puissance", 0), p)
 		data["intensite"] = maxf(data.get("intensite", 1.0), intensite)
 		data["lanceur"] = lanceur
+	if crans > 0:
+		data["cumul"] = crans
+	if d.has("marque_arcanique"):
+		data["cumul"] = d["marque_arcanique"][2]  # attaques qui restent à faire
+	# Posée pendant le tour du porteur (un bonus qu'il se donne) : ce tour-là ne compte pas dans sa durée
+	if d.get("fin_de_tour") and is_same(acteur, cible):
+		data["fraiche"] = true
+	# Vulnérabilité posée pendant le tour de l'adversaire : elle doit servir à autant d'attaques que sa durée
+	if d.get("expose") and acteur != null and not is_same(acteur, cible):
+		data["fraiche"] = true
+	var petite = cible.alteration.get(petite_de(nom))
+	if petite is Dictionary:
+		petite["masquee"] = true
+		_appliquer_modifs(cible, petite, {})
+	if cible.alteration.has("grande " + nom):
+		data["masquee"] = true
+		_appliquer_modifs(cible, data, {})
+		print("%s : la grande vulnérabilité de %s passe devant." % [d["libelle"], cible.nom])
+		return true
 	if d.has("modifs"):
 		_appliquer_modifs(cible, data, {})
 		_appliquer_modifs(cible, data, appeler_modifs(d, cible, data["puissance"], data["cumul"], data["intensite"]))
@@ -494,6 +543,81 @@ static func _appliquer_alterations(cible, type_alteration_nom: String, lanceur, 
 	return true
 
 
+## Crans de Frisson de la cible (0 : aucun).
+static func crans_de_froid(cible) -> int:
+	var alterations = U.ga(cible, "alteration", null)
+	var data = alterations.get("frisson") if alterations is Dictionary else null
+	return int(data.get("cumul", 1)) if data is Dictionary else 0
+
+
+## Dernier cran de Frisson : les crans disparaissent, la cible gèle un tour, puis ne peut plus frissonner pendant 3 tours.
+static func _geler(cible, nom: String, lanceur) -> void:
+	retirer(cible, nom)
+	appliquer_alterations(cible, "gel", lanceur, 100)
+	# Gelée pendant son propre tour (riposte de l'armure de givre) : elle garde aussi 3 tours, pas 4
+	_appliquer_alterations(cible, "endurci au froid", cible, 100, null, -1 if is_same(acteur, cible) else 0)
+
+
+## Armure de givre de ``cible`` : ``attaquant``, qui vient de la frapper, prend 1 cran de Frisson (une fois par tour), et peut-être une
+## vulnérabilité au froid.
+static func riposter(cible, attaquant) -> void:
+	for a in _actives(cible):
+		if not a[2].has("riposte_froid") or not attaquant.est_vivant():
+			continue
+		var vus: Dictionary = a[1].get_or_add("ripostes", {})
+		if vus.get(attaquant.get_instance_id()) == a[1]["duree"]:
+			continue
+		vus[attaquant.get_instance_id()] = a[1]["duree"]
+		appliquer_alterations(attaquant, "frisson", cible, 100)
+		appliquer_alterations(attaquant, "vulnérabilité au froid", cible, a[2]["riposte_froid"] * 100.0)
+
+
+## Décharge [chance, dégâts] que les attaques de ``lanceur`` peuvent envoyer à ``cible`` (Surtension), ou [].
+static func decharge_de(cible, lanceur) -> Array:
+	for a in _actives(cible):
+		if a[2].has("decharge") and is_same(a[1].get("lanceur"), lanceur):
+			return a[2]["decharge"]
+	return []
+
+
+## Arme enchantée de ``porteur`` (Lame du chaos) : [type, dés, % de vulnérabilité à ce type, % d'affaiblissement], ou [].
+static func arme_enchantee_de(porteur) -> Array:
+	for a in _actives(porteur):
+		if a[2].has("arme_enchantee"):
+			return a[2]["arme_enchantee"]
+	return []
+
+
+## Une attaque physique de ``lanceur`` a touché ``cible`` : dépense une attaque de sa marque arcanique et renvoie [dégâts, mana brûlé], ou [].
+static func depenser_marque(cible, lanceur) -> Array:
+	for a in _actives(cible):
+		if a[2].has("marque_arcanique") and is_same(a[1].get("lanceur"), lanceur):
+			a[1]["cumul"] -= 1
+			if a[1]["cumul"] <= 0:
+				retirer(cible, a[0])
+			return a[2]["marque_arcanique"]
+	return []
+
+
+## Texte d'une altération posée par ``comp`` (cartes et info-bulles), crans compris : « Usure : 2 crans ».
+static func texte_sort(comp, nom: String) -> String:
+	var plus = U.ga(comp, "crans_alterations", null)
+	if plus is Dictionary and int(plus.get(nom, 1)) > 1:
+		return "%s : %d crans" % [libelle(nom), int(plus[nom])]
+	var marque = definition(nom_canonique(nom)).get("marque_arcanique")
+	if marque is Array:
+		return "%s : %d attaques" % [libelle(nom), marque[2]]
+	return texte_chance(nom, comp.type_alteration[nom], comp.puissance_alterations.get(nom))
+
+
+## Texte court d'une altération posée par un sort : « Brûlure : 40 % », « Frisson : 2 crans ».
+static func texte_chance(nom: String, chance, puissance = null) -> String:
+	if definition(nom_canonique(nom)).has("crans_gel") and float(chance) >= 100:
+		var n := maxi(1, int(puissance) if puissance != null else 1)
+		return "%s : %d cran%s" % [libelle(nom), n, "s" if n > 1 else ""]
+	return "%s : %s %%" % [libelle(nom), U.g(chance)]
+
+
 ## Retire une altération et annule exactement ses modifications de statistiques.
 static func retirer(cible, type_alteration_nom: String) -> void:
 	var alterations = U.ga(cible, "alteration", null)
@@ -504,6 +628,12 @@ static func retirer(cible, type_alteration_nom: String) -> void:
 	if not (data is Dictionary):
 		return
 	_appliquer_modifs(cible, data, {})
+	var petite = alterations.get(petite_de(type_alteration_nom))
+	if petite is Dictionary and petite.get("masquee", false):  # la petite dure plus longtemps : elle reprend
+		petite.erase("masquee")
+		var dp := definition(petite_de(type_alteration_nom))
+		if dp.has("modifs"):
+			_appliquer_modifs(cible, petite, appeler_modifs(dp, cible, petite["puissance"], petite["cumul"], petite["intensite"]))
 	if definition(type_alteration_nom).get("silence"):
 		var reste_silence := false
 		for n in alterations:
@@ -543,9 +673,35 @@ static func retirer_tout(cible) -> void:
 	cible.alteration = {}
 
 
-## Effets de début de tour des altérations, puis avancée de leur durée.
-## Renvoie true si le porteur perd son tour.
+## Combattant dont c'est le tour (entre mise_a_jour et fin_de_tour).
+static var acteur = null
+
+
+## Fin du tour de ``cible`` : la durée des altérations qui changent ses actions baisse (BriquesAlterations.BRIQUES_FIN_DE_TOUR).
+## Sans effet si ce n'est pas son tour.
+static func fin_de_tour(cible) -> void:
+	if acteur == null or not is_same(acteur, cible):
+		return
+	acteur = null
+	if not U.ha(cible, "alteration") or not U.vrai(cible.alteration):
+		return
+	for nom in cible.alteration.keys():
+		var data = cible.alteration.get(nom)
+		if not (data is Dictionary) or not defs().get(nom, {}).get("fin_de_tour", false):
+			continue
+		if data.get("fraiche", false):
+			data.erase("fraiche")
+			continue
+		data["duree"] -= 1
+		if data["duree"] <= 0:
+			retirer(cible, nom)
+
+
+## Début du tour de ``cible`` : effets de ses altérations, puis avancée de la durée de celles qui ne changent pas ses actions
+## (les autres : fin_de_tour). Renvoie true si le porteur perd son tour.
 static func mise_a_jour(cible, combat) -> bool:
+	fin_de_tour(cible)  # tour précédent resté ouvert
+	acteur = cible
 	if not U.ha(cible, "alteration") or not U.vrai(cible.alteration):
 		return false
 	var passe_son_tour := false
@@ -562,7 +718,10 @@ static func mise_a_jour(cible, combat) -> bool:
 			continue
 		if cible.est_vivant():
 			passe_son_tour = _effet_de_tour(cible, data, d, combat, nom) or passe_son_tour
-		if cible.alteration.has(nom):
+		if d.get("expose") and data.get("fraiche", false):
+			data.erase("fraiche")
+			continue
+		if cible.alteration.has(nom) and not d.get("fin_de_tour", false):
 			data["duree"] -= 1
 			if data["duree"] <= 0:
 				retirer(cible, nom)

@@ -10,11 +10,11 @@ var btn_prendre: Rect2
 var btn_laisser: Rect2
 
 
-func preparer(j, _donjon, s: Dictionary) -> Ecran:
+func preparer(j, donjon, s: Dictionary) -> Ecran:
 	fond_ecran = "salles/image_coffre_plein01.png"
 	joueur = j
 	salle = s
-	contenu = SallesBonus.contenu_coffre(s, j)
+	contenu = SallesBonus.contenu_coffre(s, j, Donjon.niveau_butin(donjon.salle_actuelle[0]) if donjon != null else 1)
 	btn_prendre = Rect2(cadre.get_center().x - 170, cadre.end.y - 52, 160, 38)
 	btn_laisser = Rect2(cadre.get_center().x + 10, cadre.end.y - 52, 160, 38)
 	return self

@@ -12,9 +12,7 @@
  "Eclair": {
   "multiplicateur_degats": 0.48,
   "type_alteration": {
-   "électrocution": 7,
-   "vulnérabilité à la foudre": 10,
-   "paralysie": 5
+   "vulnérabilité à la foudre": 10
   },
   "alterations_lanceur": {},
   "puissance_alterations": {},
@@ -244,8 +242,7 @@
  "Trait_des_Ombres": {
   "multiplicateur_degats": 0.83,
   "type_alteration": {
-   "terreur": 13,
-   "siphon de vie": 17
+   "affaiblissement": 17
   },
   "alterations_lanceur": {},
   "puissance_alterations": {},
@@ -285,7 +282,6 @@
   "type_alteration": {
    "destruction armure": 57,
    "destruction résistance": 57,
-   "décrépitude": 29,
    "esprit embrumé": 29
   },
   "alterations_lanceur": {},
@@ -355,8 +351,8 @@
  "Givre": {
   "multiplicateur_degats": 1.02,
   "type_alteration": {
-   "lenteur": 15,
-   "réduction de dextérité": 20
+   "frisson": 100,
+   "vulnérabilité au froid": 10
   },
   "alterations_lanceur": {},
   "puissance_alterations": {},
@@ -368,8 +364,7 @@
  "Trait_arcanique": {
   "multiplicateur_degats": 1.02,
   "type_alteration": {
-   "usure magique": 15,
-   "réduction d'intelligence": 15
+   "vulnérabilité à l'arcane": 10
   },
   "alterations_lanceur": {},
   "puissance_alterations": {},
@@ -381,8 +376,8 @@
  "Souffle_du_chaos": {
   "multiplicateur_degats": 0.33,
   "type_alteration": {
-   "corruption": 5,
-   "brulure": 3
+   "vulnérabilité au chaos": 10,
+   "vulnérabilité au feu": 10
   },
   "alterations_lanceur": {},
   "puissance_alterations": {},
@@ -403,5 +398,426 @@
   "valeur_avant": 9.37,
   "valeur_cible": 12,
   "valeur_atteinte": 12.0
+ },
+ "Deflagration_arcanique": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "destruction résistance": 30
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 16,
+  "valeur_cible": 16,
+  "valeur_atteinte": 16
+ },
+ "Brulure_de_mana": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "brûlure de mana": 50,
+   "esprit embrumé": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Eruption_du_chaos": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité totale": 30
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 16,
+  "valeur_cible": 16,
+  "valeur_atteinte": 16
+ },
+ "Fletrissure_du_chaos": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "corruption": 30
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Voile_de_tenebres": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "aveugler": 40,
+   "affaiblissement": 30
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Pic_de_glace": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "engelure": 50,
+   "vulnérabilité au froid": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Decharge": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité à la foudre": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Malediction_du_fetiche": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "affaiblissement": 45,
+   "réduction de toutes les caractéristiques": 40
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 15,
+  "valeur_cible": 15,
+  "valeur_atteinte": 15
+ },
+ "Envoutement": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "aveugler": 40
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 16,
+  "valeur_cible": 16,
+  "valeur_atteinte": 16
+ },
+ "Nuee_pestilentielle": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "poison": 45,
+   "peste": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 16,
+  "valeur_cible": 16,
+  "valeur_atteinte": 16
+ },
+ "Poupee_d_epingles": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "trauma": 30
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 10,
+  "valeur_cible": 10,
+  "valeur_atteinte": 10
+ },
+ "Assaut_sauvage": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {},
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 10,
+  "valeur_cible": 10,
+  "valeur_atteinte": 10
+ },
+ "Double_tir": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {},
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 10,
+  "valeur_cible": 10,
+  "valeur_atteinte": 10
+ },
+ "Double_coup_d_epee": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {},
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 10,
+  "valeur_cible": 10,
+  "valeur_atteinte": 10
+ },
+ "Coup_de_bouclier": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "affaiblissement": 20
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 10,
+  "valeur_cible": 10,
+  "valeur_atteinte": 10
+ },
+ "Tourment_du_feu": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "brulure": 100,
+   "grande vulnérabilité au feu": 100
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Brasier": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "brulure": 40,
+   "vulnérabilité au feu": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Fumee": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "aveugler": 80,
+   "brulure": 40,
+   "vulnérabilité au feu": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Givre_mineur": {
+  "multiplicateur_degats": 1.02,
+  "type_alteration": {
+   "réduction de dextérité": 20
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0234,
+  "valeur_avant": 11.74,
+  "valeur_cible": 12,
+  "valeur_atteinte": 11.96
+ },
+ "Etreinte_de_glace": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "frisson": 100,
+   "vulnérabilité au froid": 80
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {
+   "frisson": 2
+  },
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Brise_glace": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {},
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Armure_de_givre": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "frisson": 100
+  },
+  "alterations_lanceur": {
+   "armure de givre": 100
+  },
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Eclair_mineur": {
+  "multiplicateur_degats": 0.48,
+  "type_alteration": {
+   "vulnérabilité à la foudre": 10
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 0.4817,
+  "valeur_avant": 22.49,
+  "valeur_cible": 12,
+  "valeur_atteinte": 11.94
+ },
+ "Orage": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité à la foudre": 10
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Coup_de_tonnerre": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité à la foudre": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Surtension": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "électrisé": 100
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Trait_arcanique_mineur": {
+  "multiplicateur_degats": 1.02,
+  "type_alteration": {
+   "usure magique": 15,
+   "réduction d'intelligence": 15
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0218,
+  "valeur_avant": 11.74,
+  "valeur_cible": 12,
+  "valeur_atteinte": 11.98
+ },
+ "Rupture_arcanique": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "usure": 100,
+   "usure magique": 100,
+   "affaiblissement": 50
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Surcharge": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité à l'arcane": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Marque_arcanique": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "marque arcanique": 100,
+   "vulnérabilité à l'arcane": 25
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Souffle_du_chaos_mineur": {
+  "multiplicateur_degats": 0.33,
+  "type_alteration": {
+   "corruption": 5,
+   "brulure": 3
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 0.334,
+  "valeur_avant": 30.77,
+  "valeur_cible": 12,
+  "valeur_atteinte": 11.84
+ },
+ "Lame_du_chaos": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "lame du chaos": 100
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Dechirure_du_chaos": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité au chaos": 100,
+   "usure magique": 100
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
+ },
+ "Cataclysme": {
+  "multiplicateur_degats": 1.0,
+  "type_alteration": {
+   "vulnérabilité magique": 100,
+   "vulnérabilité élémentaire": 100
+  },
+  "alterations_lanceur": {},
+  "puissance_alterations": {},
+  "facteur": 1.0,
+  "valeur_avant": 14,
+  "valeur_cible": 14,
+  "valeur_atteinte": 14
  }
 }

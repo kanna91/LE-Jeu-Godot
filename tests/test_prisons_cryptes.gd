@@ -3,8 +3,8 @@ extends SceneTree
 ## - un seul étage ; 4 prisons, une près de chaque coin de l'étage, faites de 2 grandes salles de prison puis d'un
 ##   couloir posé au-dessus de la 2e (on y entre par le bas) ; les 8 images « prison » servent une fois chacune, dans
 ##   les grandes salles des prisons seulement, les 4 couloirs une fois chacun ; le cachot est une grande salle de prison ;
-## - aucune image « crypte » sur l'étage ; le niveau des cryptes (Donjon.NIVEAU_CRYPTES) : 14 salles d'un seul
-##   tenant, les 14 images « crypte » une fois chacune, 4 entrées ; chaque couloir mène à une entrée et l'entrée
+## - aucune image « crypte » sur l'étage ; le niveau des cryptes (Donjon.NIVEAU_CRYPTES) : une salle par image, d'un seul
+##   tenant, les images « crypte » (sans PlanSalles.DOUBLONS) une fois chacune, 4 entrées ; chaque couloir mène à une entrée et l'entrée
 ##   ramène au couloir (passages réciproques, sortie « passage » de l'image valide) ; seulement des squelettes,
 ##   une seule élite (le féticheur), ni boss ni cachot ;
 ## - sorties potentielles : une seule des sorties potentielles d'un côté est ouverte s'il y a une salle de ce côté,
@@ -84,9 +84,9 @@ func _etage(donjon, k: int) -> void:
 				prisons[int(s["prison"])] = {}
 			prisons[int(s["prison"])][s["prison_salle"]] = id
 	var ecarts := []
-	verifier(prisons.size() == 4, "%d : 4 prisons (%d)" % [k, prisons.size()])
-	verifier(images_prison.size() == 8, "%d : les 8 grandes salles de prison (%d)" % [k, images_prison.size()])
-	verifier(couloirs.size() == 4, "%d : les 4 couloirs (%d)" % [k, couloirs.size()])
+	verifier(prisons.size() == 2, "%d : 2 prisons (%d)" % [k, prisons.size()])
+	verifier(images_prison.size() == 4, "%d : 4 grandes salles de prison (%d)" % [k, images_prison.size()])
+	verifier(couloirs.size() == 2, "%d : 2 couloirs (%d)" % [k, couloirs.size()])
 	for p in prisons:
 		var a: Dictionary = salles[prisons[p]["grande_a"]]
 		var b: Dictionary = salles[prisons[p]["grande_b"]]
@@ -113,7 +113,7 @@ func _cryptes(donjon, k: int) -> int:
 	var n := Donjon.NIVEAU_CRYPTES
 	verifier(donjon.plan_donjon.has(n), "%d : niveau des cryptes" % k)
 	var salles: Dictionary = donjon.plan_donjon.get(n, {})
-	verifier(salles.size() == 14, "%d : 14 salles de crypte (%d)" % [k, salles.size()])
+	verifier(salles.size() == PlanSalles.images_cryptes().size() and salles.size() == 13, "%d : 13 salles de crypte (%d)" % [k, salles.size()])
 	verifier(Aventure.distances(salles).size() == salles.size(), "%d : cryptes d'un seul tenant" % k)
 	var vues := {}
 	var entrees := 0
@@ -145,8 +145,8 @@ func _cryptes(donjon, k: int) -> int:
 			if passage >= 0:
 				var d: Array = lien["direction"]
 				verifier(PlanSalles.directions_carte(info)[passage] == Vector2i(int(d[0]), int(d[1])), "%d : passage du bon côté" % k)
-	verifier(vues.size() == 14, "%d : les 14 images de crypte (%d)" % [k, vues.size()])
-	verifier(entrees == 4, "%d : 4 entrées (%d)" % [k, entrees])
+	verifier(vues.size() == 13, "%d : les 13 images de crypte (%d)" % [k, vues.size()])
+	verifier(entrees == 2, "%d : 2 entrées (%d)" % [k, entrees])
 	verifier(elites == 1, "%d : une seule élite dans les cryptes (%d)" % [k, elites])
 	return sans_porte
 

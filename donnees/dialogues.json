@@ -12,14 +12,19 @@
   "explications": [
    "« Ici, c'est la cuisine. Pas un gobelin, pas un garde n'ose y mettre les pieds : vous êtes en sécurité. »",
    "« Pour cuisiner, appuyez sur K. Mettez un à quatre ingrédients dans la marmite, puis choisissez la préparation : sans feu, grillé, bouilli, ou mijoté au four. »",
-   "« Mijoter et cuire au four, ça ne se fait qu'ici, au foyer. Et ici, l'eau ne manque jamais. »",
+   "« Mijoter et cuire au four, ça ne se fait qu'ici, au foyer. »",
    "« Dehors, pour griller ou faire bouillir, il vous faut un feu de camp : du bois allumé à une torche, ou de l'amadou et un silex. Un feu de camp tient trois plats, ou dix minutes. »",
-   "« Pour faire bouillir loin d'ici, il faut une marmite et de l'eau. Un seau en bois se remplit ici, ou à un point d'eau. Chaque plat bouilli en prend un litre. »",
+   "« Pour faire bouillir loin d'ici, il faut une marmite. »",
    "« Une bonne recette vaut bien plus que ses ingrédients. Un mélange au hasard donne une mixture… ou pire, un plat immonde. »",
    "« Vous connaissez déjà la viande grillée, la brochette, la viande bouillie et la compote. Les autres recettes, il faut les trouver en essayant, ou sur des pages de livre de cuisine. »",
    "« Et gardez le bouillon ! Une recette bouillie avec de la viande en laisse un : il se boit, ou s'ajoute à un autre plat. »",
    "« Surtout, ne mangez jamais la viande crue. Une fois sur quatre, c'est l'intoxication. »"
   ],
+  "reserve": "Le commis de cuisine remplit un sac de légumes, un oignon entre les dents. « Je refais mes provisions ! Repassez à la cuisine dans {attente}, tout sera frais. »",
+  "absent": "Le commis de cuisine est au cellier, pour ses provisions. Retour dans {attente}.",
+  "part": "Le commis de cuisine part au cellier refaire ses provisions.",
+  "retour": "Le commis de cuisine revient, les bras chargés.",
+  "arrive": "Le commis de cuisine entre, un sac vide sur l'épaule.",
   "fin": "Le commis retourne à ses fourneaux."
  },
  "commis_cellier": {
@@ -162,7 +167,6 @@
   "_nom": "Gobelin blessé",
   "presentation": "Un gobelin gît contre le mur, une plaie ouverte au flanc. Il lève une main tremblante : « Pitié... pas moi... »",
   "soigne": "Le gobelin se relève, incrédule. Avant de filer, il vous glisse {cadeau}.",
-  "sans_potion": "Vous n'avez rien pour le soigner. Il vous regarde partir.",
   "epargne": "« Merci... » souffle-t-il. « {rumeur} »",
   "acheve": "Vous l'achevez."
  },
@@ -194,7 +198,7 @@
   "plusieurs": "Les {nombre} gobelins lèvent les mains, terrorisés. « Pas de combat ! Pas de combat ! »"
  },
  "armurier": {
-  "_nom": "Forgeron (améliorations d'armes, à la forge du laboratoire ; ex-armurier)",
+  "_nom": "Forgeron (améliorations d'armes, à la forge ; ex-armurier)",
   "nom": "Forgeron",
   "presentation": "Un forgeron barbu, le tablier de cuir couvert de brûlures, martèle une lame près de la forge. « Une arme à renforcer ? Montrez-la-moi. »",
   "explications": [
@@ -236,27 +240,37 @@
   "fin": "L'enchanteresse se replonge dans son grimoire."
  },
  "commis_apprenti_forgeron": {
-  "_nom": "Apprenti forgeron (à la forge du laboratoire)",
+  "_nom": "Apprenti forgeron (salle des creusets, à côté de la forge)",
   "nom": "Apprenti forgeron",
-  "presentation": "Un jeune apprenti, un marteau à la main, essuie la suie de son front. « Le maître est occupé. Mais je peux vous renseigner, si vous voulez. »",
+  "presentation": "Un jeune apprenti, un marteau à la main, essuie la suie de son front. « Le maître est occupé. Moi, j'ai quelques pièces à vendre, si le cœur vous en dit. »",
   "boutons": ["Parler", "Partir"],
   "explications": [
    "« Le maître rend les armes plus lourdes : un marteau cogne plus fort, une lance perce mieux, une épée tranche plus net. »",
    "« Il ne forge rien sans recette de forge. On en trouve dans le donjon, paraît-il. Moi, je n'ai pas le droit de sortir. »",
    "« Un jour, c'est moi qui tiendrai cette forge. En attendant, je tire le soufflet. »"
   ],
+  "reserve": "L'apprenti forgeron trie des lingots encore tièdes. « Je choisis mon métal pour les prochaines pièces. Retrouvez-moi aux creusets dans {attente}. »",
+  "absent": "L'apprenti forgeron est à la salle du chaudron, pour son métal. Retour dans {attente}.",
+  "part": "L'apprenti forgeron part chercher du métal à la salle du chaudron.",
+  "retour": "L'apprenti forgeron revient avec des pièces neuves.",
+  "arrive": "L'apprenti forgeron entre et fouille les réserves de métal.",
   "fin": "L'apprenti retourne au soufflet."
  },
  "commis_apprenti_alchimiste": {
-  "_nom": "Apprentie ou apprenti alchimiste (salle des cornues)",
+  "_nom": "Apprentie ou apprenti alchimiste (distillerie au lustre)",
   "nom": "Apprenti alchimiste",
-  "presentation": "Un apprenti broie quelque chose de vert dans un mortier. L'odeur vous pique les yeux. « Ne touchez à rien. Surtout pas aux fioles rouges. »",
+  "presentation": "Un apprenti broie quelque chose de vert dans un mortier. L'odeur vous pique les yeux. « Ne touchez à rien. Sauf si vous payez : là, les fioles sont à vous. »",
   "boutons": ["Parler", "Partir"],
   "explications": [
    "« Mon maître enduit les lames : poison, feu, froid, foudre… Ça ne sert qu'aux coups portés avec l'arme. »",
    "« Il lui faut une recette d'alchimie pour chaque mélange. Sans recette, il ne fait rien, même pour de l'or. »",
    "« Moi, je broie. Toute la journée, je broie. »"
   ],
+  "reserve": "L'apprenti alchimiste compte des fioles sur ses doigts, et recommence. « Ne me parlez pas, je perds le compte ! Je serai de retour sous le lustre dans {attente}. »",
+  "absent": "L'apprenti alchimiste est à la réserve, pour ses fioles. Retour dans {attente}.",
+  "part": "L'apprenti alchimiste part à la réserve remplir ses fioles.",
+  "retour": "L'apprenti alchimiste revient dans un tintement de fioles pleines.",
+  "arrive": "L'apprenti alchimiste entre, un panier de fioles vides au bras.",
   "fin": "L'apprenti reprend son pilon."
  },
  "commis_bibliothecaire": {
@@ -269,18 +283,29 @@
    "« L'enchanteresse travaille dans la salle de lecture. Si vous trouvez une recette d'enchantement, c'est elle qu'il faut voir. »",
    "« Et ne courez pas dans les allées. Les livres n'aiment pas ça. »"
   ],
+  "demande": "Une bibliothécaire en robe claire referme lentement un gros livre. « Chut. Il manque des livres rares à mes rayons : {total} en tout, un seul exemplaire de chacun. Rapportez-les-moi, et je vous donnerai ce qui dort dans ma réserve. Rendus : {rendus}. »",
+  "en_a": "La bibliothécaire lève les yeux vers votre sac, et sa voix tremble un peu. « Vous en avez un. Je le sens d'ici. »",
+  "merci": "Elle serre « {livre} » contre elle, puis ouvre un tiroir. « Une promesse est une promesse. » Vous recevez : {cadeau}.",
+  "merci_tout": "Elle prend les livres un par un et les serre contre elle, puis ouvre un tiroir. « Une promesse est une promesse. » Vous recevez : {cadeau}.",
+  "reveil": "Elle ouvre « {livre} », lui murmure un mot que vous n'entendez pas, puis le referme et vous le tend. « Celui-là ne dort plus. Il n'a rien à faire sur une étagère. Gardez-le. » Ouvrez-le depuis votre sac.",
+  "fini": "La bibliothécaire caresse le dernier rayon, enfin complet. « {rendus} sur {total}. Je n'y croyais plus. »",
   "fin": "La bibliothécaire rouvre son livre sans un mot de plus."
  },
  "commis_assistante": {
-  "_nom": "Assistante de la bibliothécaire (vestibule de la bibliothèque)",
-  "nom": "Assistante",
-  "presentation": "Une jeune assistante, une pile de livres sous le bras et une lanterne à la main, vous adresse un petit sourire. « Vous êtes perdu ? Tout le monde se perd, ici. »",
+  "_nom": "Assistante de l'enchanteresse (vestibule de la bibliothèque ; assistante de la bibliothécaire avant le 2026-12-28)",
+  "nom": "Assistante de l'enchanteresse",
+  "presentation": "Une jeune assistante, une lanterne à la main, ouvre un écrin doublé de velours. « Ma maîtresse enchante les armes. Moi, je vends ses bijoux… quand elle a fini de les essayer. »",
   "boutons": ["Parler", "Partir"],
   "explications": [
-   "« Je range les livres que les gens oublient. Il y en a partout : sur les tables, dans les escaliers, sous les tapis… »",
-   "« La bibliothécaire est sévère, mais elle connaît chaque livre par cœur. »",
+   "« L'enchanteresse travaille dans la salle de lecture. Apportez-lui une arme et une recette d'enchantement, elle fera le reste. »",
+   "« J'ai deux anneaux, une amulette et une recette recopiée de ma main. Je rachète aussi les bijoux dont vous ne voulez plus. »",
    "« Gardez votre lanterne allumée. Certaines salles sont très sombres. »"
   ],
-  "fin": "L'assistante repart ranger ses livres."
+  "reserve": "L'assistante ouvre des écrins oubliés entre deux piles de livres. « Ma maîtresse range ses bijoux aux archives. Ne me demandez pas pourquoi. Je serai au vestibule dans {attente}. »",
+  "absent": "L'assistante est aux archives, pour ses bijoux. Retour dans {attente}.",
+  "part": "L'assistante prend sa lanterne et part aux archives.",
+  "retour": "L'assistante revient, un écrin sous le bras.",
+  "arrive": "L'assistante entre, sa lanterne levée vers les rayonnages.",
+  "fin": "L'assistante referme son écrin."
  }
 }

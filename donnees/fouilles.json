@@ -1,67 +1,131 @@
 {
  "_aide": [
-  "Butin au hasard des points de fouille, selon la sorte de meuble (2026-11-11). Valeurs proposées par Claude, volontairement peu généreuses : à ajuster.",
-  "Chaque fouille tire UNE ligne de la table de son meuble, selon les « poids » (sur 100 ici : un poids de 60 = 60 % de chances). Une ligne sans « categorie » = rien.",
+  "Butin des fouilles, selon la sorte de meuble (2026-11-11 ; plus généreux le 2026-12-28, demande de l'utilisateur : « plus risqué mais aussi plus rentable »). Poids et nombres proposés par Claude : à ajuster.",
+  "Livres de la bibliothèque : 44 titres rangés par prix (2 à 9, 10 à 18, 20 à 38, et 180 à 450 pour les trois très rares), les chers plus rares (2026-12-28).",
+  "Lieu d'une salle (donnees/lieux_fouille.json) : une fouille réussie tire 1 ou 2 lignes différentes, 3 une fois sur vingt, jamais la ligne vide (Fouille.TIRAGES). Point de fouille « au hasard » de l'éditeur : UNE ligne, selon les « poids » ; une ligne sans « categorie » = rien.",
+  "Tapis : objets perdus ou cachés, rangés par prix (1 à 5, 6 à 18, 20 à 38, 45 et plus), les chers plus rares ; un donjon compte 60 à 70 tapis, donc un objet qui doit rester unique (la lettre d'amour) a un poids minuscule (2026-12-28).",
+  "Livres rares (2026-12-29, « rare » dans objets_divers.json) : un seul exemplaire chacun ; un livre déjà trouvé ne sort plus, et une ligne dont tous les livres sont trouvés n'est plus tirée.",
+  "cle : une clé rouillée, qui ouvre une porte verrouillée.",
+  "chance (au lieu de poids) : en plus du reste, tirée à part à chaque fouille réussie d'un lieu, en % (potion de la bibliothèque : 5 %, valeur de l'utilisateur).",
   "categorie : or, potion, arme, equipement, divers, nourriture, ingredient, recette (comme le butin de l'éditeur). objet : nom du catalogue (objets_divers.json) ; objets : une liste, un nom tiré au hasard ; sans objet : au hasard dans la catégorie.",
   "min / max : nombre (ou pièces d'or) tiré entre les deux. recette : « artisan » = armurier (forgeron), alchimiste ou enchanteur ; une recette que le héros ne connaît pas encore."
  ],
  "meubles": {
   "bibliotheque": [
-   {"poids": 64},
-   {"poids": 14, "categorie": "or", "min": 2, "max": 6},
-   {"poids": 12, "categorie": "divers", "objets": ["Page de livre de cuisine", "Tissu déchiré"]},
-   {"poids": 6, "categorie": "divers", "objets": ["Chandelier en cuivre", "Gobelet en fer"]},
-   {"poids": 3, "categorie": "recette", "artisan": "enchanteur"},
-   {"poids": 1, "categorie": "recette", "artisan": "alchimiste"}
+   {"poids": 106},
+   {"poids": 3, "categorie": "divers", "objet": "Papier déchiré", "min": 1, "max": 2},
+   {"poids": 16, "categorie": "divers", "objets": ["Almanach des lunes", "Cahier d'écolier", "Recettes de soupe à l'eau", "Manuel du parfait balayeur", "Catéchisme écorné", "Proverbes gobelins", "Fables du vieux puits", "Horaires des marées", "Chansons de marche des gobelins", "Journal d'un geôlier", "Guide des champignons comestibles", "Poèmes d'un troubadour enroué", "Traité de l'élevage des poules", "L'Art de négocier avec un troll", "Mémoires d'un cuisinier de siège", "Contes pour enfants pas sages", "Petit lexique gobelin", "Livre de contes", "Recueil de chansons à boire"]},
+   {"poids": 12, "categorie": "divers", "objets": ["Registre des prisonniers", "Atlas des royaumes oubliés", "Bestiaire des profondeurs", "Lettres d'une reine à son bouffon", "L'Homme qui parlait aux loups", "Précis de serrurerie", "Chroniques de la Grande Famine", "Géométrie des voûtes", "Les Sept Sièges de Valmor", "Traité des poisons lents", "Herbier des marais noirs", "Manuel d'escrime de maître Orlan", "Traité d'anatomie gobeline", "Herbier séché"]},
+   {"poids": 5, "categorie": "divers", "objets": ["Confessions d'un nécromancien", "Histoire secrète des cryptes", "Cartes du ciel d'Ysoria", "Le Songe du dragon de cendre", "Généalogie des rois sans tête", "Traité d'alchimie incomplète", "Psautier aux lettres d'argent", "Le Livre des noms perdus"]},
+   {"poids": 7, "categorie": "divers", "objets": ["Codex de l'homme sans ombre", "Codex des âmes captives", "Codex des noyés", "Codex des chants interdits", "Codex de chair", "Codex du bourreau", "Codex de la langue des morts", "Codex de l'architecte", "Codex des mensonges", "Codex du roi fou", "Codex qui respire", "Codex de la lune noire", "Codex du premier geôlier", "Codex des cent serrures", "Codex du démon", "Codex de la dernière bougie", "Codex des fleurs carnivores"]},
+   {"poids": 1, "categorie": "divers", "objets": ["Codex du Premier Mage", "Codex serti de grenats", "Codex scellé à la cire noire"]},
+   {"poids": 8, "categorie": "divers", "objets": ["Plume et encrier", "Sceau de cire", "Lettre jamais envoyée"]},
+   {"poids": 6, "categorie": "divers", "objets": ["Parchemin enluminé", "Loupe de lecture", "Marque-page en argent"]},
+   {"poids": 10, "categorie": "or", "min": 4, "max": 12},
+   {"poids": 6, "categorie": "divers", "objet": "Page de livre de cuisine"},
+   {"poids": 4, "categorie": "divers", "objets": ["Chandelier en cuivre", "Gobelet en fer"]},
+   {"poids": 2, "categorie": "recette", "artisan": "enchanteur"},
+   {"poids": 1, "categorie": "recette", "artisan": "alchimiste"},
+   {"chance": 5, "categorie": "potion"}
+  ],
+  "tapis": [
+   {"poids": 1660},
+   {"poids": 140, "categorie": "divers", "objet": "Tissu déchiré", "min": 1, "max": 2},
+   {"poids": 250, "categorie": "or", "min": 5, "max": 15},
+   {"poids": 400, "categorie": "divers", "objets": ["Bouton de cuivre", "Dé pipé", "Osselets", "Peigne en os", "Épingle à cheveux", "Carte à jouer tachée", "Clou forgé", "Bille d'argile", "Perle de bois", "Dé à coudre", "Aiguille en os", "Lacet de cuir", "Jeton de taverne", "Éclat de miroir", "Souris momifiée", "Scarabée desséché", "Mue de serpent", "Grelot muet", "Pion en bois", "Bobine de fil", "Cuillère en étain", "Griffe cassée", "Fer de flèche", "Semelle usée"]},
+   {"poids": 200, "categorie": "divers", "objets": ["Médaillon terni", "Boucle de ceinture en argent", "Pièce ancienne", "Broche en étain", "Sifflet en os", "Pièce d'échecs en ivoire", "Poupée de chiffon", "Sceau brisé", "Talisman contre les rats", "Bourse moisie", "Pendentif fendu", "Ruban de soie", "Fibule en bronze", "Chapelet en os", "Miroir de poche terni", "Reconnaissance de dette", "Couteau de poche rouillé"]},
+   {"poids": 55, "categorie": "divers", "objets": ["Boucle d'oreille orpheline", "Bague gravée", "Frange de tapis en fil d'or", "Dé en ivoire", "Chaînette en argent", "Cuillère en argent", "Broche à l'émail bleu", "Camée ébréché", "Médaille d'un ordre oublié", "Perle noire"]},
+   {"poids": 7, "categorie": "divers", "objets": ["Pièce d'or d'un roi oublié", "Fibule en or", "Bague au sceau royal"]},
+   {"poids": 30, "categorie": "divers", "objet": "Papier déchiré", "min": 1, "max": 2},
+   {"poids": 40, "categorie": "divers", "objets": ["Gobelet en fer", "Gobelet en bois", "Couteau émoussé"]},
+   {"poids": 20, "categorie": "divers", "objet": "Dent en or"},
+   {"poids": 30, "categorie": "divers", "objet": "Page de livre de cuisine"},
+   {"poids": 10, "categorie": "divers", "objet": "Petit grenat"},
+   {"poids": 6, "categorie": "cle"},
+   {"poids": 7, "categorie": "divers", "objet": "Lettre d'amour jamais lue"}
   ],
   "tonneau": [
-   {"poids": 55},
-   {"poids": 20, "categorie": "ingredient", "objets": ["Pomme de terre", "Navet", "Carotte", "Oignon", "Chou", "Farine"]},
-   {"poids": 9, "categorie": "nourriture", "objets": ["Pomme", "Poire", "Prune", "Grappe de raisin"]},
-   {"poids": 5, "categorie": "nourriture", "objet": "Viande séchée"},
-   {"poids": 7, "categorie": "divers", "objets": ["Planche en bois", "Morceau de bois"]},
-   {"poids": 4, "categorie": "or", "min": 1, "max": 4}
+   {"poids": 92},
+   {"poids": 25, "categorie": "ingredient", "objets": ["Pomme de terre", "Navet", "Carotte", "Oignon", "Chou", "Farine"], "min": 2, "max": 4},
+   {"poids": 14, "categorie": "nourriture", "objets": ["Pomme", "Poire", "Prune", "Grappe de raisin"], "min": 2, "max": 3},
+   {"poids": 8, "categorie": "nourriture", "objet": "Viande séchée", "min": 1, "max": 2},
+   {"poids": 8, "categorie": "divers", "objets": ["Planche en bois", "Morceau de bois"], "min": 1, "max": 2},
+   {"poids": 6, "categorie": "or", "min": 3, "max": 8}
   ],
   "caisse_nourriture": [
-   {"poids": 45},
-   {"poids": 28, "categorie": "ingredient", "objets": ["Pomme de terre", "Navet", "Carotte", "Oignon", "Chou", "Poireau", "Ail", "Œuf", "Farine", "Herbes"]},
-   {"poids": 15, "categorie": "nourriture", "objets": ["Pomme", "Orange", "Poire", "Citron", "Prune"]},
-   {"poids": 5, "categorie": "nourriture", "objet": "Viande séchée"},
-   {"poids": 4, "categorie": "ingredient", "objet": "Miel"},
+   {"poids": 124},
+   {"poids": 30, "categorie": "ingredient", "objets": ["Pomme de terre", "Navet", "Carotte", "Oignon", "Chou", "Poireau"], "min": 2, "max": 4},
+   {"poids": 20, "categorie": "ingredient", "objets": ["Ail", "Œuf", "Farine", "Herbes", "Lait"], "min": 1, "max": 3},
+   {"poids": 16, "categorie": "nourriture", "objets": ["Pomme", "Orange", "Poire", "Citron", "Prune"], "min": 2, "max": 3},
+   {"poids": 8, "categorie": "nourriture", "objet": "Viande séchée", "min": 1, "max": 2},
+   {"poids": 6, "categorie": "ingredient", "objet": "Miel"},
    {"poids": 3, "categorie": "ingredient", "objet": "Viande périmée"}
   ],
   "alchimie": [
-   {"poids": 58},
-   {"poids": 13, "categorie": "ingredient", "objets": ["Herbes", "Champignon", "Ail"]},
-   {"poids": 12, "categorie": "divers", "objets": ["Gobelet en terre cuite", "Gobelet en fer", "Tissu déchiré"]},
-   {"poids": 8, "categorie": "potion"},
-   {"poids": 5, "categorie": "or", "min": 2, "max": 5},
-   {"poids": 4, "categorie": "recette", "artisan": "alchimiste"}
+   {"poids": 82},
+   {"poids": 22, "categorie": "ingredient", "objets": ["Herbes", "Champignon", "Ail"], "min": 1, "max": 3},
+   {"poids": 16, "categorie": "divers", "objets": ["Gobelet en terre cuite", "Gobelet en fer", "Tissu déchiré"], "min": 1, "max": 2},
+   {"poids": 4, "categorie": "potion"},
+   {"poids": 10, "categorie": "or", "min": 4, "max": 12},
+   {"poids": 3, "categorie": "recette", "artisan": "alchimiste"}
   ],
   "forge": [
-   {"poids": 55},
-   {"poids": 16, "categorie": "divers", "objet": "Morceau de métal rouillé"},
-   {"poids": 10, "categorie": "divers", "objet": "Morceau de métal tordu"},
-   {"poids": 8, "categorie": "divers", "objets": ["Silex", "Amadou"]},
-   {"poids": 7, "categorie": "or", "min": 2, "max": 6},
-   {"poids": 4, "categorie": "recette", "artisan": "armurier"}
+   {"poids": 104},
+   {"poids": 20, "categorie": "divers", "objet": "Morceau de métal rouillé", "min": 2, "max": 3},
+   {"poids": 14, "categorie": "divers", "objet": "Morceau de métal tordu", "min": 1, "max": 2},
+   {"poids": 12, "categorie": "divers", "objets": ["Silex", "Amadou"], "min": 1, "max": 3},
+   {"poids": 8, "categorie": "divers", "objet": "Morceau de bois", "min": 1, "max": 3},
+   {"poids": 12, "categorie": "or", "min": 4, "max": 12},
+   {"poids": 3, "categorie": "recette", "artisan": "armurier"}
   ],
   "debris": [
-   {"poids": 66},
-   {"poids": 10, "categorie": "divers", "objet": "Morceau de bois"},
-   {"poids": 8, "categorie": "divers", "objet": "Tissu déchiré"},
-   {"poids": 7, "categorie": "divers", "objets": ["Morceau de métal rouillé", "Morceau de métal tordu"]},
-   {"poids": 7, "categorie": "or", "min": 1, "max": 5},
-   {"poids": 2, "categorie": "divers", "objet": "Dent en or"}
+   {"poids": 116},
+   {"poids": 20, "categorie": "divers", "objet": "Morceau de bois", "min": 2, "max": 4},
+   {"poids": 10, "categorie": "divers", "objet": "Planche en bois", "min": 1, "max": 2},
+   {"poids": 10, "categorie": "divers", "objet": "Tissu déchiré", "min": 1, "max": 3},
+   {"poids": 15, "categorie": "divers", "objets": ["Morceau de métal rouillé", "Morceau de métal tordu"], "min": 1, "max": 3},
+   {"poids": 14, "categorie": "or", "min": 3, "max": 10},
+   {"poids": 5, "categorie": "divers", "objets": ["Silex", "Amadou"], "min": 1, "max": 2},
+   {"poids": 3, "categorie": "divers", "objet": "Dent en or"}
   ],
   "divers": [
-   {"poids": 60},
-   {"poids": 14, "categorie": "or", "min": 2, "max": 8},
-   {"poids": 10, "categorie": "divers", "objets": ["Gobelet en fer", "Gobelet en bois", "Assiette en terre cuite", "Couteau émoussé", "Silex"]},
-   {"poids": 8, "categorie": "ingredient"},
-   {"poids": 4, "categorie": "potion"},
-   {"poids": 3, "categorie": "divers", "objets": ["Chandelier en cuivre", "Dent en or"]},
-   {"poids": 1, "categorie": "divers", "objet": "Petit grenat"}
+   {"poids": 78},
+   {"poids": 20, "categorie": "or", "min": 5, "max": 15},
+   {"poids": 12, "categorie": "divers", "objets": ["Gobelet en fer", "Gobelet en bois", "Assiette en terre cuite", "Couteau émoussé", "Silex"], "min": 1, "max": 2},
+   {"poids": 10, "categorie": "ingredient", "min": 1, "max": 2},
+   {"poids": 2, "categorie": "potion"},
+   {"poids": 6, "categorie": "divers", "objets": ["Chandelier en cuivre", "Dent en or"]},
+   {"poids": 2, "categorie": "divers", "objet": "Petit grenat"}
+  ],
+  "potager": [
+   {"poids": 130},
+   {"poids": 42, "categorie": "ingredient", "objets": ["Pomme de terre", "Navet", "Carotte", "Oignon"], "min": 2, "max": 4},
+   {"poids": 30, "categorie": "ingredient", "objets": ["Chou", "Poireau", "Ail"], "min": 1, "max": 3},
+   {"poids": 15, "categorie": "ingredient", "objet": "Herbes", "min": 1, "max": 2}
+  ],
+  "verger": [
+   {"poids": 156},
+   {"poids": 46, "categorie": "nourriture", "objets": ["Orange", "Pomme"], "min": 3, "max": 5},
+   {"poids": 32, "categorie": "nourriture", "objets": ["Poire", "Prune"], "min": 2, "max": 4},
+   {"poids": 22, "categorie": "divers", "objet": "Morceau de bois", "min": 2, "max": 3},
+   {"poids": 4, "categorie": "ingredient", "objet": "Miel"}
+  ],
+  "vegetation": [
+   {"poids": 132},
+   {"poids": 26, "categorie": "ingredient", "objet": "Herbes", "min": 1, "max": 3},
+   {"poids": 18, "categorie": "ingredient", "objet": "Champignon", "min": 1, "max": 3},
+   {"poids": 20, "categorie": "divers", "objet": "Morceau de bois", "min": 1, "max": 3},
+   {"poids": 10, "categorie": "or", "min": 2, "max": 8},
+   {"poids": 8, "categorie": "divers", "objet": "Tissu déchiré", "min": 1, "max": 2},
+   {"poids": 6, "categorie": "nourriture", "objets": ["Prune", "Grappe de raisin"], "min": 1, "max": 2}
+  ],
+  "ossements": [
+   {"poids": 98},
+   {"poids": 30, "categorie": "or", "min": 5, "max": 15},
+   {"poids": 20, "categorie": "divers", "objets": ["Tissu déchiré", "Morceau de métal rouillé"], "min": 1, "max": 3},
+   {"poids": 8, "categorie": "divers", "objet": "Dent en or"},
+   {"poids": 4, "categorie": "equipement"},
+   {"poids": 3, "categorie": "divers", "objet": "Petit grenat"}
   ]
  }
 }

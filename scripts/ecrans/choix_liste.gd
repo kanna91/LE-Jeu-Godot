@@ -3,7 +3,7 @@ extends Ecran
 ## Chaque ligne : {texte, detail, actif} ; une ligne inactive est grisée (son détail dit pourquoi) et ne se choisit
 ## pas. Résultat : l'indice de la ligne choisie, ou -1 (Retour, Échap). Par pages de PAR_PAGE lignes.
 
-const PAR_PAGE := 8
+const PAR_PAGE := 6
 
 var titre := ""
 var sous_titre := ""
@@ -41,7 +41,7 @@ func _rect_ligne(k: int) -> Rect2:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond != null:
-		ci.draw_texture_rect(fond, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond, Ui.plein(ci), false)
 
 
 func _dessiner(ci: Control) -> void:
@@ -57,8 +57,8 @@ func _dessiner(ci: Control) -> void:
 		var l: Dictionary = lignes[k]
 		var r := _rect_ligne(k - debut)
 		var actif := bool(l.get("actif", true))
-		Ui.rect(ci, r, Ui.LIGNE_SURVOL if (actif and r.has_point(s)) else Ui.LIGNE, 0, 6)
-		Ui.texte(ci, String(l.get("texte", "")), r.position + Vector2(12, 3), Ui.BLANC if actif else Ui.GRISE, 16, actif,
+		Ui.rect(ci, r, Ui.LIGNE_SURVOL if (actif and r.has_point(s)) else (Ui.LIGNE if actif else Ui.LIGNE_INDISPONIBLE), 0, 6)
+		Ui.texte(ci, String(l.get("texte", "")), r.position + Vector2(12, 3), Ui.BLANC if actif else Ui.ENCRE_INDISPONIBLE, 16, actif,
 			r.size.x - 24)
 		Ui.texte(ci, String(l.get("detail", "")), r.position + Vector2(12, 22), Ui.OR if actif else Ui.ROUGE.darkened(0.15), 13,
 			false, r.size.x - 24)

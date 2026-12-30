@@ -22,7 +22,7 @@ func preparer(j, d, capture: Texture2D) -> Ecran:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond_capture != null:
-		ci.draw_texture_rect(fond_capture, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond_capture, Ui.plein(ci), false)
 
 
 func _dessiner(ci: Control) -> void:
@@ -53,7 +53,7 @@ func _evenement(ev: Dictionary) -> void:
 	if choix == "Reprendre":
 		fermer("reprendre")
 	elif choix == "Journal":
-		await Ecrans.journal(joueur)
+		await Ecrans.journal(joueur, donjon)
 	elif choix == "Sauvegarder":
 		var nom = await Ecrans.choisir_emplacement("sauvegarder", fond_capture)
 		if nom != null:

@@ -56,10 +56,12 @@ const PENALITE_GRANDE_HORS_CARREFOUR := 40
 ## (Aventure.preparer_etage). Avant (2026-10-30) : un « quartier des prisons » loin du boss.
 const PREFIXE_PRISON := "prison"
 const PREFIXE_COULOIR_PRISON := "couloir_prison"
-## Cryptes (2026-11-03) : toutes les images « crypte » forment le **niveau des cryptes**, un monde à part de 14 salles
+## Cryptes (2026-11-03) : toutes les images « crypte » forment le **niveau des cryptes**, un monde à part, une salle par image
 ## (Donjon.NIVEAU_CRYPTES, clé « crypte » de ses salles), et ne servent plus sur l'étage (avant : un quartier des
 ## cryptes dans chaque étage, 2026-11-02). Les ennemis y suivent la zone « crypte » de donnees/zones.json (Zones).
 const PREFIXE_CRYPTE := "crypte"
+## Salles de soins (2026-12-30, images de l'utilisateur) : toujours une « fontaine de vie » (outils/importer_fontaines.py), qui ne sert que là.
+const PREFIXE_FONTAINE := "fontaine"
 ## Passage vers un autre niveau (clé « passage_niveau » d'une salle : {niveau, salle, direction}) : pendant
 ## l'habillage, il compte comme une salle voisine dans sa direction, pour qu'une sortie de l'image y mène ; cette sortie
 ## est ensuite notée « passage » dans « salle_peinte » (son entrée dans « sorties » reste null).
@@ -69,6 +71,10 @@ const FACE := Vector2i(0, 1)
 ## Noms des directions de la carte (catalogue, tests).
 const NOMS_DIRECTIONS := {Vector2i(0, 1): "haut", Vector2i(0, -1): "bas", Vector2i(-1, 0): "gauche",
 	Vector2i(1, 0): "droite"}
+
+## Images qui sont la copie exacte d'une autre, importée sous un second nom (vu par l'utilisateur, 2026-12-29 : deux salles identiques
+## l'une après l'autre). Elles ne servent plus ; à retirer d'ici quand l'image du dossier est remplacée. test_prisons_cryptes vérifie la liste.
+const DOUBLONS := {"crypte7": "crypte2", "couloir_prison2": "couloir_prison1"}
 
 static var _images := {}
 
@@ -120,7 +126,8 @@ static func attribuer(donjon, etage: int) -> void:
 		# Gardée si elle est à jour et que l'image a toujours le même nombre de sorties (l'éditeur de zones peut en
 		# ajouter ou en retirer depuis le 2026-11-01)
 		if int(info.get("v", 0)) == VERSION and images().has(String(info.get("image", ""))) \
-				and info.get("sorties", []).size() == images()[String(info["image"])].size():
+				and info.get("sorties", []).size() == images()[String(info["image"])].size() \
+				and est_soin(salles[id]) == est_fontaine(String(info["image"])):
 			prises["%s|%s" % [info["image"], bool(info.get("miroir", false))]] = true
 			continue
 		a_faire.append(String(id))
@@ -239,8 +246,11 @@ static func groupes_reserves(salles: Dictionary) -> Array:
 	var grandes := {}
 	var couloirs := {}
 	var cryptes := {}
+	var soins := {}
 	for id in salles:
 		var s: Dictionary = salles[id]
+		if est_soin(s):
+			soins[String(id)] = true
 		var role := String(s.get("prison_salle", ""))
 		if role in ["grande_a", "grande_b"]:
 			grandes[String(id)] = true
@@ -249,18 +259,26 @@ static func groupes_reserves(salles: Dictionary) -> Array:
 		elif s.get("crypte", false):
 			cryptes[String(id)] = true
 	return [[grandes, _images_prefixe(PREFIXE_PRISON)], [couloirs, _images_prefixe(PREFIXE_COULOIR_PRISON)],
-		[cryptes, images_cryptes()]]
+		[cryptes, images_cryptes()], [soins, _images_prefixe(PREFIXE_FONTAINE)]]
+
+
+static func est_soin(salle: Dictionary) -> bool:
+	return salle.get("effet_bonus") == "soin"
+
+
+static func est_fontaine(image: String) -> bool:
+	return image.begins_with(PREFIXE_FONTAINE)
 
 
 static func _images_prefixe(prefixe: String) -> Array:
-	var liste := images().keys().filter(func(i): return String(i).begins_with(prefixe) and not BlocsSalles.image_de_bloc(String(i)))
+	var liste := images().keys().filter(func(i): return String(i).begins_with(prefixe) and not DOUBLONS.has(String(i)) and not BlocsSalles.image_de_bloc(String(i)))
 	liste.sort()
 	return liste
 
 
 ## Vrai si l'image ne sert que dans des salles réservées (blocs, prisons, couloirs des prisons, cryptes).
 static func reservee(image: String) -> bool:
-	return BlocsSalles.image_de_bloc(image) or est_crypte(image) or est_prison(image) or est_couloir_prison(image)
+	return BlocsSalles.image_de_bloc(image) or est_crypte(image) or est_prison(image) or est_couloir_prison(image) or est_fontaine(image)
 
 
 ## Images ``colonnes`` pour les salles ``ids`` de ``a_faire`` : chaque image une seule fois (miroir ou non, le
@@ -293,9 +311,14 @@ static func _attribuer_groupe(salles: Dictionary, etage: int, a_faire: Array, id
 	var total := 0
 	for k in lignes.size():
 		var info: Dictionary = infos[k][choix[k]]
+		total -= int(couts[k][choix[k]])
+		if prises.has("%s|%s" % [info["image"], info["miroir"]]):  # image qui ressert : en miroir, si ses portes conviennent
+			var inverse := _evaluer(salles, lignes[k], etage, info["image"], not info["miroir"])
+			if inverse[0] > -float(couts[k][choix[k]]) - PENALITE_SANS_PORTE / 2.0:
+				total += int(inverse[0]) + int(couts[k][choix[k]])
+				info = inverse[1]
 		salles[lignes[k]]["salle_peinte"] = info
 		prises["%s|%s" % [info["image"], info["miroir"]]] = true
-		total -= int(couts[k][choix[k]])
 	return [a_faire.filter(func(id): return not ids.has(id)), total]
 
 
@@ -369,7 +392,7 @@ static func _position(salle: Dictionary) -> Vector2i:
 
 ## Images « crypte » utilisables (hors blocs), triées.
 static func images_cryptes() -> Array:
-	var liste := images().keys().filter(func(i): return est_crypte(String(i)) and not BlocsSalles.image_de_bloc(String(i)))
+	var liste := images().keys().filter(func(i): return est_crypte(String(i)) and not DOUBLONS.has(String(i)) and not BlocsSalles.image_de_bloc(String(i)))
 	liste.sort()
 	return liste
 

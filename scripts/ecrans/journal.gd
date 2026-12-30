@@ -1,15 +1,17 @@
 extends Ecran
-## Journal du joueur (donjon d'aventure), deux onglets :
+## Journal du joueur (donjon d'aventure), trois onglets :
 ## - « Journal » : ce que les diablotins lui ont appris dans cette partie, classé par sujet, le plus récent en haut de
 ##   chaque sujet (``Rencontres.noter_journal``) ;
+## - « Recettes » (2026-12-27) : les recettes d'amélioration d'arme connues, l'artisan qui s'en sert, où il est, son prix ;
 ## - « Glossaire » : les informations générales sur les ennemis, apprises au fil des parties et gardées par le compte
 ##   même après une mort (``Compte.glossaire``, demande de l'utilisateur, 2026-10-31), dans l'ordre où elles ont été
 ##   apprises.
 ## Touche J (exploration) ou menu Pause. Onglets : clic, ← →, G. Molette, flèches : défiler ; Échap, J ou « Fermer ».
 
-const ONGLETS := ["Journal", "Glossaire"]
+const ONGLETS := ["Journal", "Recettes", "Glossaire"]
 
 var joueur
+var donjon
 var fond_capture: Texture2D
 var cadre := Rect2(70, 50, Ui.LARGEUR - 140, Ui.HAUTEUR - 110)
 var bouton := Rect2(Ui.LARGEUR - 200, Ui.HAUTEUR - 52, 130, 36)
@@ -21,8 +23,9 @@ var onglet := "Journal"
 var onglet_rects := {}
 
 
-func preparer(j, capture: Texture2D) -> Ecran:
+func preparer(j, capture: Texture2D, d = null) -> Ecran:
 	joueur = j
+	donjon = d
 	fond_capture = capture
 	particules_fond = false
 	for i in ONGLETS.size():
@@ -37,8 +40,51 @@ func _remplir() -> void:
 	defilement = 0
 	if onglet == "Glossaire":
 		_remplir_glossaire()
+	elif onglet == "Recettes":
+		_remplir_recettes()
 	else:
 		_remplir_journal()
+
+
+func _remplir_recettes() -> void:
+	var largeur := cadre.size.x - 50
+	for pnj in AmeliorationsArmes.PNJ:
+		var recettes := Rencontres.recettes_artisan(joueur, pnj)
+		if recettes.is_empty():
+			continue
+		lignes.append([Dialogues.texte(pnj + "/nom"), Ui.OR, 18, true])
+		var ou := "Parlez-lui %s, avec une arme et de l'or." % AmeliorationsArmes.LIEUX_PNJ[pnj]
+		ou += _chemin_artisan(pnj)
+		if pnj == "enchanteur":
+			ou += " Ses dés s'ajoutent aux sorts offensifs, jamais aux coups d'arme."
+		for morceau in Ui.decouper(ou, 15, false, largeur):
+			lignes.append([morceau, Ui.DETAIL, 15, false])
+		for r in recettes:
+			lignes.append(["• %s — %s" % [AmeliorationsArmes.nom_recette(r[0]), Rencontres.prix_texte(pnj, r[2])], Ui.TEXTE, 15, false])
+		lignes.append(["", Ui.TEXTE, 8, false])
+	if lignes.is_empty():
+		lignes.append(["Aucune recette pour l'instant. Fouillez les salles pour en trouver.", Ui.DETAIL, 15, false])
+
+
+## « Il est salle 6 ; on y entre par la salle 86. » : numéro de sa salle et des passages déjà visités vers son niveau.
+func _chemin_artisan(pnj: String) -> String:
+	if donjon == null:
+		return ""
+	for etage in donjon.plan_donjon:
+		for id in donjon.plan_donjon[etage]:
+			if not donjon.plan_donjon[etage][id].get("presences", []).any(func(p): return p.get("role", "") == pnj):
+				continue
+			var entrees := []
+			for e in donjon.plan_donjon:
+				for s in donjon.plan_donjon[e]:
+					var salle: Dictionary = donjon.plan_donjon[e][s]
+					if e != etage and salle.get("visitee", false) and int(salle.get("passage_niveau", {}).get("niveau", -1)) == int(etage):
+						entrees.append(str(s))
+			var texte := " C'est la salle %s de ce lieu" % id
+			if entrees.is_empty():
+				return texte + ", dont vous n'avez pas encore trouvé l'entrée."
+			return texte + " ; on y entre par %s de l'étage." % ("la salle " + entrees[0] if entrees.size() == 1 else "les salles " + " ou ".join(entrees))
+	return ""
 
 
 func _remplir_glossaire() -> void:
@@ -87,7 +133,7 @@ func _changer_onglet(nom: String) -> void:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond_capture != null:
-		ci.draw_texture_rect(fond_capture, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond_capture, Ui.plein(ci), false)
 
 
 func _dessiner(ci: Control) -> void:
@@ -127,8 +173,11 @@ func _evenement(ev: Dictionary) -> void:
 			_defiler(1)
 		elif ev["touche"] in [KEY_UP, KEY_Z, KEY_W]:
 			_defiler(-1)
-		elif ev["touche"] in [KEY_LEFT, KEY_RIGHT, KEY_G, KEY_Q, KEY_D]:
-			_changer_onglet("Glossaire" if onglet == "Journal" else "Journal")
+		elif ev["touche"] in [KEY_LEFT, KEY_RIGHT, KEY_Q, KEY_D]:
+			var pas := -1 if ev["touche"] in [KEY_LEFT, KEY_Q] else 1
+			_changer_onglet(ONGLETS[posmod(ONGLETS.find(onglet) + pas, ONGLETS.size())])
+		elif ev["touche"] == KEY_G:
+			_changer_onglet("Journal" if onglet == "Glossaire" else "Glossaire")
 	elif ev["type"] == "molette":
 		_defiler(-3 if int(ev["sens"]) > 0 else 3)
 	elif ev["type"] == "clic" and ev["bouton"] == 1:

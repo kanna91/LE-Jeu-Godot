@@ -67,5 +67,5 @@ static func creer_potion(type_potion: String, niveau: int, pour_ennemi := false)
 
 ## Niveau des potions trouvées à un étage : 1 (étages 1 à 3), 2 (4 à 6), 3 ensuite.
 static func niveau_potion_etage(etage = null) -> int:
-	var e: int = Objet.compteur_etage_objet if etage == null else int(etage)
+	var e: int = Objet.compteur_etage_objet if etage == null else Donjon.niveau_butin(etage)
 	return maxi(1, mini(3, (e + 2) / 3))

@@ -7,8 +7,8 @@ extends RefCounted
 ## chaman gobelin (jamais seul) ; squelette **résiste au perforant (20 %)**, **faible au contondant (40 %)**, frappe
 ## **1d10 tranchant**, avec d'autres squelettes, morts-vivants, animaux ou féticheurs, et peut être seul ; tous deux
 ## dès le premier étage. Leurs dés sont ceux de leur attaque dans l'éditeur des ennemis (2026-11-15 ; avant : dés fixes
-## ``des_fixes`` ici, que l'éditeur ne voyait pas) : Morsure 4d2 perforant, Épée rouillée 4d2, Épée longue rouillée 6d2,
-## Lame ébréchée 3d2 tranchant, Coup de bâton 2d2 contondant (Formules.DES_COMPETENCES, réglables dans l'éditeur).
+## ``des_fixes`` ici, que l'éditeur ne voyait pas) : Morsure 4d2 perforant, Coup d'épée 3d2 tranchant
+## (le même pour tous les squelettes : leur Force, DonneesEnnemis.FORCES, fait la différence), Coup de bâton 2d2 contondant (Formules.DES_COMPETENCES, réglables dans l'éditeur).
 ## **Proposé par Claude, validé par l'utilisateur le 2026-10-27** : caractéristiques, dé du loup (1d8), fréquences des rencontres
 ## (zone « defaut » de donnees/zones.json depuis le 2026-11-02 : Zones), vitesse des squelettes.
 ##
@@ -62,19 +62,22 @@ static func est_creature(sous_classe) -> bool:
 
 ## Membre de groupe (Aventure.membres) pour la sorte ``sorte``.
 static func membre(sorte: String) -> Dictionary:
-	return {"classe": "creature", "sous_classe": sorte, "image": SORTES[sorte]["image"]}
+	return {"classe": "creature", "sous_classe": sorte, "image": SORTES[sorte]["image"], "variante": DonneesEnnemis.variante_au_hasard(sorte)}
 
 
-## Un loup ou un squelette prêt à combattre.
-static func creer(donjon, sorte: String) -> Gobelin:
+## Un loup ou un squelette prêt à combattre (``variante`` : DonneesEnnemis.VARIANTES, la première par défaut).
+static func creer(donjon, sorte: String, variante := "") -> Gobelin:
+	if variante == "":
+		variante = DonneesEnnemis.cle(sorte)
 	var r: Dictionary = SORTES[sorte]
 	var e := Gobelin.nouveau(donjon)
-	e._d["nom"] = String(r["nom"])
+	e._d["nom"] = String(DonneesEnnemis.NOMS.get(variante, r["nom"]))
 	e._d["classe"] = "creature"
 	e._d["sous_classe"] = sorte
+	e._d["variante"] = variante
 	e._d["type_ennemi"] = r["type_ennemi"]
 	for c in ["endurance", "force", "dextérité", "intelligence", "sagesse"]:
-		var b: Array = r[c] if c != "endurance" else Gobelin.bornes_endurance(sorte)  # PV de l'éditeur (2026-11-04)
+		var b: Array = r[c] if c != "endurance" else Gobelin.bornes_endurance(variante)  # PV de l'éditeur (2026-11-04)
 		var points := randi_range(b[0], b[1])
 		if c == "endurance":
 			points *= Ennemis.ENDURANCE_PAR_POINT_ENNEMI  # « 1 point = 10 PV » (2026-11-03)
@@ -83,14 +86,15 @@ static func creer(donjon, sorte: String) -> Gobelin:
 	e.points_de_vie = e.points_de_vie_max
 	e.mana = e.mana_max
 	# Compétences données dans l'éditeur des ennemis, dégâts compris (2026-11-15 : plus de dés fixes ; l'attaque de
-	# chaque créature est sa propre compétence : Morsure, Epee_rouillee, Epee_longue_rouillee, Lame_ebrechee,
+	# chaque créature est sa propre compétence : Morsure, Coup_d_epee_mineur,
 	# Coup_de_baton pour les mages)
 	e._d["competences"] = []
-	for nom in DonneesEnnemis.competences_de(sorte):
+	for nom in DonneesEnnemis.competences_de(variante):
 		var c := Competences.creer(String(nom))
 		if c != null:
 			e._d["competences"].append(c)
 	Degats.ajouter_pourcentages(e, r["vulnerabilites"], r["resistances_pct"])
+	DonneesEnnemis.appliquer_degats(e, variante)
 	e._d["image"] = r["image"]
 	e._d["sans_animation"] = true
 	return e

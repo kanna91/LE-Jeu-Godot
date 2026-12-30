@@ -290,14 +290,29 @@ static func cout_ressource(lanceur, competence) -> int:
 
 
 static func libelle_cout(lanceur, competence) -> String:
+	if max_surcharge(competence) > 0 and not paie_en_pv(lanceur):
+		return "%d à %d mana" % [cout_ressource(lanceur, competence), cout_ressource(lanceur, competence) + max_surcharge(competence)]
 	return "%d %s" % [cout_ressource(lanceur, competence), "PV" if paie_en_pv(lanceur) else "mana"]
+
+
+## Surcharge : mana que le sort peut dépenser en plus de son coût.
+static func max_surcharge(competence) -> int:
+	var surcharge = U.ga(competence, "surcharge", null)
+	return int(surcharge["max"]) if surcharge is Dictionary else 0
+
+
+## Mana que ce lancer de Surcharge dépensera en plus (tout ce qui reste, jusqu'au maximum).
+static func mana_en_plus(lanceur, competence) -> int:
+	if max_surcharge(competence) <= 0 or paie_en_pv(lanceur):
+		return 0
+	return clampi(int(lanceur.mana) - cout_ressource(lanceur, competence), 0, max_surcharge(competence))
 
 
 static func peut_payer(lanceur, competence) -> bool:
 	var c := cout_ressource(lanceur, competence)
 	if paie_en_pv(lanceur):
 		return c == 0 or lanceur.points_de_vie > c
-	return lanceur.mana >= c
+	return c <= 0 or lanceur.mana >= c
 
 
 ## Fait payer une compétence ; renvoie true si le lancer a été gratuit.

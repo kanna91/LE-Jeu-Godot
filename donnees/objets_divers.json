@@ -184,6 +184,918 @@
    "description": "Un lambeau de tissu sale."
   },
   {
+   "nom": "Papier déchiré",
+   "categorie": "divers",
+   "sorte": "casse",
+   "valeur": 1,
+   "description": "Un morceau de page arrachée à un vieux livre."
+  },
+  {
+   "nom": "Livre de contes",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 6,
+   "description": "Des histoires de chevaliers. Quelqu'un a corrigé toutes les fins heureuses."
+  },
+  {
+   "nom": "Traité d'anatomie gobeline",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 14,
+   "description": "Des planches précises, annotées dans la marge : « viser plus bas »."
+  },
+  {
+   "nom": "Herbier séché",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 10,
+   "description": "Des plantes aplaties entre les pages. Certaines n'existent plus."
+  },
+  {
+   "nom": "Recueil de chansons à boire",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 8,
+   "description": "La reliure sent encore la bière."
+  },
+  {
+   "nom": "Almanach des lunes",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 2,
+   "description": "Il annonce une éclipse pour hier."
+  },
+  {
+   "nom": "Cahier d'écolier",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 2,
+   "description": "Des lignes de punition : « Je ne nourrirai pas le squelette. »"
+  },
+  {
+   "nom": "Recettes de soupe à l'eau",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 3,
+   "description": "Quarante pages, une seule recette."
+  },
+  {
+   "nom": "Manuel du parfait balayeur",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 3,
+   "description": "Le chapitre sur les cendres a été balayé."
+  },
+  {
+   "nom": "Catéchisme écorné",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 3,
+   "description": "Quelqu'un a souligné tous les péchés, avec enthousiasme."
+  },
+  {
+   "nom": "Proverbes gobelins",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 4,
+   "description": "« Qui dort dîne, qui mord mange. »"
+  },
+  {
+   "nom": "Fables du vieux puits",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 4,
+   "description": "La morale est toujours la même : ne pas se pencher."
+  },
+  {
+   "nom": "Horaires des marées",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 4,
+   "description": "Le donjon est à trois semaines de la mer."
+  },
+  {
+   "nom": "Chansons de marche des gobelins",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 5,
+   "description": "Trois notes, beaucoup de jurons."
+  },
+  {
+   "nom": "Journal d'un geôlier",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 5,
+   "description": "« Rien à signaler. » Sur deux cents pages."
+  },
+  {
+   "nom": "Guide des champignons comestibles",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 5,
+   "description": "La dernière page est écrite d'une main tremblante."
+  },
+  {
+   "nom": "Poèmes d'un troubadour enroué",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 6,
+   "description": "Il rime « amour » avec « tambour » onze fois."
+  },
+  {
+   "nom": "Traité de l'élevage des poules",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 6,
+   "description": "Des plumes servent de marque-pages."
+  },
+  {
+   "nom": "L'Art de négocier avec un troll",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 7,
+   "description": "Le tome 2 n'est jamais paru."
+  },
+  {
+   "nom": "Mémoires d'un cuisinier de siège",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 8,
+   "description": "Le rat y est préparé de douze façons."
+  },
+  {
+   "nom": "Contes pour enfants pas sages",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 8,
+   "description": "Aucun enfant n'en ressort entier."
+  },
+  {
+   "nom": "Petit lexique gobelin",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 9,
+   "description": "Dix mots pour dire « à moi », aucun pour « merci »."
+  },
+  {
+   "nom": "Registre des prisonniers",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 10,
+   "description": "Beaucoup d'entrées. Aucune sortie."
+  },
+  {
+   "nom": "Atlas des royaumes oubliés",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 11,
+   "description": "Des frontières que plus personne ne défend."
+  },
+  {
+   "nom": "Bestiaire des profondeurs",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 12,
+   "description": "Les dessins ont été faits de très loin."
+  },
+  {
+   "nom": "Lettres d'une reine à son bouffon",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 12,
+   "description": "C'est le bouffon qui a le dernier mot."
+  },
+  {
+   "nom": "L'Homme qui parlait aux loups",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 13,
+   "description": "Un roman. La fin est prévisible."
+  },
+  {
+   "nom": "Précis de serrurerie",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 14,
+   "description": "Le livre lui-même est fermé par un cadenas, déjà forcé."
+  },
+  {
+   "nom": "Chroniques de la Grande Famine",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 14,
+   "description": "Les coins des pages ont été grignotés."
+  },
+  {
+   "nom": "Géométrie des voûtes",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 15,
+   "description": "Des plans du donjon, sans les pièges."
+  },
+  {
+   "nom": "Les Sept Sièges de Valmor",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 16,
+   "description": "L'auteur a perdu les sept."
+  },
+  {
+   "nom": "Traité des poisons lents",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 17,
+   "description": "L'ouvrage sent l'amande amère."
+  },
+  {
+   "nom": "Herbier des marais noirs",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 18,
+   "description": "Une fleur séchée bouge encore un peu."
+  },
+  {
+   "nom": "Manuel d'escrime de maître Orlan",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 18,
+   "description": "Chaque botte porte le nom d'un élève mort."
+  },
+  {
+   "nom": "Confessions d'un nécromancien",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 22,
+   "description": "Il regrette surtout les odeurs."
+  },
+  {
+   "nom": "Histoire secrète des cryptes",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 24,
+   "description": "Des noms ont été grattés à la lame."
+  },
+  {
+   "nom": "Cartes du ciel d'Ysoria",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 25,
+   "description": "Une étoile a été ajoutée à l'encre rouge."
+  },
+  {
+   "nom": "Le Songe du dragon de cendre",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 26,
+   "description": "Le papier reste tiède."
+  },
+  {
+   "nom": "Généalogie des rois sans tête",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 28,
+   "description": "Un arbre très élagué."
+  },
+  {
+   "nom": "Traité d'alchimie incomplète",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 30,
+   "description": "Il manque la dernière étape. Le mur du laboratoire aussi."
+  },
+  {
+   "nom": "Psautier aux lettres d'argent",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 34,
+   "description": "Les prières brillent dans le noir."
+  },
+  {
+   "nom": "Le Livre des noms perdus",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 38,
+   "description": "Le vôtre y figure, d'une écriture ancienne."
+  },
+  {
+   "nom": "Codex de l'homme sans ombre",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 70,
+   "description": "Il l'a perdue au jeu, page douze.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des âmes captives",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 90,
+   "description": "La couverture est froide, même près du feu.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des noyés",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 60,
+   "description": "Les pages sont sèches, mais l'encre coule.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des chants interdits",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 65,
+   "description": "Chaque portée se termine par une larme séchée.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex de chair",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 75,
+   "description": "Relié dans une peau que personne n'a su nommer.",
+   "rare": true,
+   "recompense": "Codex de chair",
+   "description_reveille": "Ses pages vides se remplissent de ce que vous tuez. À 4, 9, 15 et 22 victoires contre une même sorte d'ennemi : +1d2 dégâts contre elle, −1 dégât reçu d'elle."
+  },
+  {
+   "nom": "Codex du bourreau",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 60,
+   "description": "Un livre de prières. Les noms des condamnés tiennent lieu de saints.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex de la langue des morts",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 80,
+   "description": "On y conjugue tout au passé.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex de l'architecte",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 85,
+   "description": "Le dernier plan montre la pièce où vous le lisez.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des mensonges",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 70,
+   "description": "Une phrase sur deux est fausse. Celle-ci aussi.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex du roi fou",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 60,
+   "description": "Il lègue son royaume à son cheval, et son cheval à la mer.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex qui respire",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 90,
+   "description": "Il se soulève doucement quand on le pose.",
+   "rare": true,
+   "recompense": "Codex qui respire",
+   "description_reveille": "Il a faim. Il mange les livres ordinaires du sac et rend 1 mana tous les 10 po de leur prix (tous les 20 po au-delà de 100)."
+  },
+  {
+   "nom": "Codex de la lune noire",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 80,
+   "description": "Il ne se lit que les nuits sans lune.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex du premier geôlier",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 65,
+   "description": "« Le nouveau détenu dit qu'il était là avant les murs. »",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des cent serrures",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 75,
+   "description": "Quatre-vingt-dix-neuf sont décrites. La centième ferme le livre.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex du démon",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 85,
+   "description": "Il répond poliment, et toujours à l'heure.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex de la dernière bougie",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 60,
+   "description": "Il manque la fin : quelqu'un l'a brûlée pour y voir clair.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex des fleurs carnivores",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 70,
+   "description": "Tenir fermé. Nourrir une fois par mois.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Cristal d'âme mineure",
+   "categorie": "divers",
+   "sorte": "ame",
+   "valeur": 15,
+   "hors_butin": true,
+   "ames": 1,
+   "description": "Une lueur violette cogne doucement contre le verre."
+  },
+  {
+   "nom": "Codex du Premier Mage",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 450,
+   "description": "Les pages se tournent seules quand on ne regarde pas.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex serti de grenats",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 180,
+   "description": "Trois pierres sur sept ont survécu aux voleurs.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Codex scellé à la cire noire",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 300,
+   "description": "Aucun sort dedans, mais les collectionneurs se l'arrachent.",
+   "rare": true,
+   "recompense": "Cristal d'âme mineure"
+  },
+  {
+   "nom": "Bouton de cuivre",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 2,
+   "description": "Il a perdu sa chemise il y a deux cents ans."
+  },
+  {
+   "nom": "Dé pipé",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 4,
+   "description": "Il tombe toujours sur six. Son ancien propriétaire aussi est tombé."
+  },
+  {
+   "nom": "Osselets",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "Un jeu d'adresse. Mieux vaut ne pas demander d'où viennent les os."
+  },
+  {
+   "nom": "Peigne en os",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "Trois dents manquent. Au peigne aussi."
+  },
+  {
+   "nom": "Épingle à cheveux",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 5,
+   "description": "Tordue : elle a dû servir sur une serrure."
+  },
+  {
+   "nom": "Carte à jouer tachée",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 4,
+   "description": "Un as. On l'avait glissé là pour une bonne raison."
+  },
+  {
+   "nom": "Clou forgé",
+   "categorie": "divers",
+   "sorte": "materiau",
+   "valeur": 1,
+   "description": "Il dépassait. C'est le pied qui l'a trouvé."
+  },
+  {
+   "nom": "Bille d'argile",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 2,
+   "description": "Un enfant a joué ici. Difficile à croire."
+  },
+  {
+   "nom": "Perle de bois",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 2,
+   "description": "La dernière d'un collier."
+  },
+  {
+   "nom": "Dé à coudre",
+   "categorie": "divers",
+   "sorte": "outil",
+   "valeur": 3,
+   "description": "Cabossé d'avoir trop poussé l'aiguille."
+  },
+  {
+   "nom": "Aiguille en os",
+   "categorie": "divers",
+   "sorte": "outil",
+   "valeur": 2,
+   "description": "Encore pointue."
+  },
+  {
+   "nom": "Lacet de cuir",
+   "categorie": "divers",
+   "sorte": "materiau",
+   "valeur": 2,
+   "description": "Raide comme un bâton."
+  },
+  {
+   "nom": "Jeton de taverne",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "Bon pour une chope. La taverne n'existe plus."
+  },
+  {
+   "nom": "Éclat de miroir",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 2,
+   "description": "Votre reflet paraît plus vieux que vous."
+  },
+  {
+   "nom": "Souris momifiée",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 1,
+   "description": "Parfaitement plate."
+  },
+  {
+   "nom": "Scarabée desséché",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 2,
+   "description": "Ses ailes brillent encore un peu."
+  },
+  {
+   "nom": "Mue de serpent",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 4,
+   "description": "Longue de deux pas. Le serpent, lui, est parti."
+  },
+  {
+   "nom": "Grelot muet",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "La bille est coincée par la rouille."
+  },
+  {
+   "nom": "Pion en bois",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "Il attend toujours son tour."
+  },
+  {
+   "nom": "Bobine de fil",
+   "categorie": "divers",
+   "sorte": "materiau",
+   "valeur": 3,
+   "description": "Le fil casse dès qu'on tire dessus."
+  },
+  {
+   "nom": "Cuillère en étain",
+   "categorie": "divers",
+   "sorte": "vaisselle",
+   "valeur": 4,
+   "description": "Mordue par quelqu'un de très affamé."
+  },
+  {
+   "nom": "Griffe cassée",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 3,
+   "description": "Quelque chose l'a laissée dans la trame du tapis."
+  },
+  {
+   "nom": "Fer de flèche",
+   "categorie": "divers",
+   "sorte": "materiau",
+   "valeur": 3,
+   "description": "Tombé là pendant une bataille oubliée."
+  },
+  {
+   "nom": "Semelle usée",
+   "categorie": "divers",
+   "sorte": "casse",
+   "valeur": 1,
+   "description": "Le reste du soldat a continué sans elle."
+  },
+  {
+   "nom": "Médaillon terni",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 12,
+   "description": "Le portrait à l'intérieur s'est effacé."
+  },
+  {
+   "nom": "Boucle de ceinture en argent",
+   "categorie": "divers",
+   "sorte": "argenterie",
+   "valeur": 14,
+   "description": "Le cuir a pourri, pas l'argent."
+  },
+  {
+   "nom": "Pièce ancienne",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 18,
+   "description": "Le roi gravé dessus n'est dans aucun livre."
+  },
+  {
+   "nom": "Broche en étain",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 8,
+   "description": "Une feuille de chêne, un peu écrasée."
+  },
+  {
+   "nom": "Sifflet en os",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 7,
+   "description": "On n'entend rien, mais les chiens hurlent."
+  },
+  {
+   "nom": "Pièce d'échecs en ivoire",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 14,
+   "description": "Un fou. Il devait s'ennuyer."
+  },
+  {
+   "nom": "Poupée de chiffon",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 6,
+   "description": "Elle a gardé ses deux yeux. Ils vous suivent."
+  },
+  {
+   "nom": "Sceau brisé",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 9,
+   "description": "Les armoiries d'une maison éteinte."
+  },
+  {
+   "nom": "Talisman contre les rats",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 8,
+   "description": "Il a été rongé."
+  },
+  {
+   "nom": "Bourse moisie",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 7,
+   "description": "Vide, mais les cordons sont en soie."
+  },
+  {
+   "nom": "Pendentif fendu",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 10,
+   "description": "L'autre moitié est quelque part, au cou de quelqu'un."
+  },
+  {
+   "nom": "Ruban de soie",
+   "categorie": "divers",
+   "sorte": "materiau",
+   "valeur": 9,
+   "description": "Encore rouge du côté qui n'a pas vu la lumière."
+  },
+  {
+   "nom": "Fibule en bronze",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 16,
+   "description": "Elle fermait une cape de garde."
+  },
+  {
+   "nom": "Chapelet en os",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 11,
+   "description": "Usé par des milliers de prières. Sans résultat connu."
+  },
+  {
+   "nom": "Miroir de poche terni",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 15,
+   "description": "Caché là pour ne plus s'y voir."
+  },
+  {
+   "nom": "Reconnaissance de dette",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 6,
+   "description": "Le débiteur et le créancier sont morts tous les deux."
+  },
+  {
+   "nom": "Couteau de poche rouillé",
+   "categorie": "divers",
+   "sorte": "outil",
+   "valeur": 7,
+   "description": "La lame ne s'ouvre plus qu'à moitié."
+  },
+  {
+   "nom": "Boucle d'oreille orpheline",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 25,
+   "description": "Sa jumelle a peut-être été enterrée avec sa propriétaire."
+  },
+  {
+   "nom": "Bague gravée",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 35,
+   "description": "« À toi, pour toujours. » Toujours est passé."
+  },
+  {
+   "nom": "Frange de tapis en fil d'or",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 30,
+   "description": "Le reste du tapis valait donc une fortune."
+  },
+  {
+   "nom": "Dé en ivoire",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 22,
+   "description": "Honnête, celui-là."
+  },
+  {
+   "nom": "Chaînette en argent",
+   "categorie": "divers",
+   "sorte": "argenterie",
+   "valeur": 24,
+   "description": "Le fermoir a cédé un soir de fête."
+  },
+  {
+   "nom": "Cuillère en argent",
+   "categorie": "divers",
+   "sorte": "argenterie",
+   "valeur": 20,
+   "description": "Volée à table, cachée, puis oubliée."
+  },
+  {
+   "nom": "Broche à l'émail bleu",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 28,
+   "description": "Un oiseau dont l'espèce a disparu."
+  },
+  {
+   "nom": "Camée ébréché",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 32,
+   "description": "Le profil d'une dame au nez cassé."
+  },
+  {
+   "nom": "Médaille d'un ordre oublié",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 30,
+   "description": "« Pour bravoure ». Au dos, un nom rayé."
+  },
+  {
+   "nom": "Perle noire",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 38,
+   "description": "Elle a roulé là et personne n'a osé le dire."
+  },
+  {
+   "nom": "Pièce d'or d'un roi oublié",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 45,
+   "description": "Plus lourde que l'or d'aujourd'hui."
+  },
+  {
+   "nom": "Fibule en or",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 55,
+   "description": "Un travail que plus aucun orfèvre ne sait faire."
+  },
+  {
+   "nom": "Bague au sceau royal",
+   "categorie": "divers",
+   "sorte": "tresor",
+   "valeur": 60,
+   "description": "De quoi signer des ordres pour un royaume disparu."
+  },
+  {
+   "nom": "Lettre d'amour jamais lue",
+   "categorie": "divers",
+   "sorte": "objet",
+   "valeur": 6,
+   "description": "Le cachet est intact. On l'a glissée sous le tapis en attendant le bon moment."
+  },
+  {
+   "nom": "Plume et encrier",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 5,
+   "description": "L'encre a séché depuis longtemps, la plume est intacte."
+  },
+  {
+   "nom": "Sceau de cire",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 4,
+   "description": "Le cachet d'une maison noble que plus personne ne connaît."
+  },
+  {
+   "nom": "Lettre jamais envoyée",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 2,
+   "description": "« Si tu lis ceci, ne descends pas me chercher. »"
+  },
+  {
+   "nom": "Parchemin enluminé",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 20,
+   "description": "Des lettrines à la feuille d'or, à peine passées."
+  },
+  {
+   "nom": "Loupe de lecture",
+   "categorie": "divers",
+   "sorte": "livre",
+   "valeur": 15,
+   "description": "Un verre épais cerclé de laiton."
+  },
+  {
+   "nom": "Marque-page en argent",
+   "categorie": "divers",
+   "sorte": "argenterie",
+   "valeur": 12,
+   "description": "Une fine lame d'argent gravée d'une ronce."
+  },
+  {
    "nom": "Morceau de métal rouillé",
    "categorie": "divers",
    "sorte": "casse",
@@ -366,14 +1278,14 @@
    "categorie": "divers",
    "sorte": "outil",
    "valeur": 3,
-   "description": "Une pierre à feu : avec de l'amadou, elle allume un feu de camp sans torche."
+   "description": "Une pierre à feu : avec de l'amadou, elle allume un feu de camp sans torche. Dix feux."
   },
   {
    "nom": "Amadou",
    "categorie": "divers",
    "sorte": "outil",
    "valeur": 1,
-   "description": "Un champignon séché qui prend feu d'une étincelle. Un par feu de camp."
+   "description": "Un champignon séché qui prend feu d'une étincelle. Six feux."
   },
   {
    "nom": "Page de livre de cuisine",

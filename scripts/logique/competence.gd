@@ -11,12 +11,27 @@ const NIVEAU_MAX_COMPETENCE := 100
 
 const TYPES_DEGATS := ["tranchant", "perforant", "contondant", "feu", "froid", "foudre", "arcane", "chaos", "ombre", "lumière"]
 
+## Effets propres à certains sorts (donnees/competences.json), relus au chargement d'une partie.
+const EFFETS_PROPRES := ["arc", "coups_en_plus", "vol_de_mana", "surcharge", "crans_alterations", "degats_par_frisson",
+	"contrecoup"]
+
 
 ## Remplit les attributs (``Compétence.__init__``).
 func initialiser(nom_classe: String, a: Dictionary) -> void:
 	_d["nom_classe"] = nom_classe
 	_d["nom"] = a["nom"]
 	_d["description"] = a["description"]
+	# Chaos : contrecoup {chance, pv} (PV que le lanceur perd). ELEMENT : pour un sort sans dégâts (Lame du chaos).
+	if a.has("element"):
+		_d["ELEMENT"] = a["element"]
+	_d["brule_mana"] = a.get("brule_mana", 0)  # Rupture arcanique
+	# Foudre : Éclair {chance, des}, Orage {chance, max}. Arcane : Trait {chance, mana}, Surcharge {max, des}. Crans posés d'un coup.
+	# Brise-glace : dés par cran de Frisson consommé. Tous les dégâts sont des dés [nombre, faces] (2026-12-29).
+	for cle in EFFETS_PROPRES:
+		if a.has(cle):
+			_d[cle] = a[cle].duplicate()
+	if a.has("degats_fixes"):
+		_d["degats_fixes"] = a["degats_fixes"].duplicate()
 	_d["niveau"] = a.get("niveau", 0)
 	_d["cout_mana"] = a["cout_mana"]
 	_d["cout_action"] = a.get("cout_action", 1)

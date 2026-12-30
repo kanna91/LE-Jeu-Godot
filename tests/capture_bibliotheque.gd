@@ -33,7 +33,8 @@ func lancer() -> void:
 	joueur.points_de_vie_max = 100000
 	joueur.points_de_vie = 100000
 	var donjon := Donjon.nouveau(joueur)
-	var salles: Dictionary = donjon.plan_donjon[1]
+	var niveau := BlocsSalles.niveau_a_part("bibliotheque")
+	var salles: Dictionary = donjon.plan_donjon[niveau]
 	var ids := {}
 	for id in salles:
 		if salles[id].get("bloc") == "bibliotheque":
@@ -49,7 +50,7 @@ func lancer() -> void:
 		var k: int = info["sorties"].size() - 1
 		while k > 0 and info["sorties"][k] == null:
 			k -= 1
-		donjon.salle_actuelle = [1, int(id)]
+		donjon.salle_actuelle = [niveau, int(id)]
 		ecran._afficher_salle(k)
 		await capturer("%d_bibliotheque_%s" % [n, cle])
 		n += 1

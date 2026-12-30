@@ -1,7 +1,7 @@
 extends SceneTree
 ## Captures du bloc laboratoire dans l'écran d'exploration (2026-11-04) : chaque salle du bloc, le héros arrivé par
 ## la porte du bas, et la mini-carte. Fenêtre hors écran (override.cfg, voir README) :
-## godot --path . -s tests/capture_laboratoire.gd  → tests/captures/210_* à 245_*
+## godot --path . -s tests/capture_laboratoire.gd  → tests/captures/210_* à 213_*
 
 var racine: Control
 
@@ -33,7 +33,8 @@ func lancer() -> void:
 	joueur.points_de_vie_max = 100000
 	joueur.points_de_vie = 100000
 	var donjon := Donjon.nouveau(joueur)
-	var salles: Dictionary = donjon.plan_donjon[1]
+	var niveau := BlocsSalles.niveau_a_part("laboratoire")
+	var salles: Dictionary = donjon.plan_donjon[niveau]
 	var ids := {}
 	for id in salles:
 		if salles[id].get("bloc") == "laboratoire":
@@ -49,7 +50,7 @@ func lancer() -> void:
 		var k: int = info["sorties"].size() - 1
 		while k > 0 and info["sorties"][k] == null:
 			k -= 1
-		donjon.salle_actuelle = [1, int(id)]
+		donjon.salle_actuelle = [niveau, int(id)]
 		ecran._afficher_salle(k)
 		await capturer("%d_laboratoire_%s" % [n, cle])
 		n += 1

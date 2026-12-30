@@ -34,7 +34,7 @@ static func _passer_en_mode_manette(ecran) -> bool:
 	if mode_manette:
 		return false
 	mode_manette = true
-	pos = ecran.get_global_mouse_position()
+	pos = ecran.get_local_mouse_position()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_synchroniser(ecran)
 	return true
@@ -112,7 +112,7 @@ static func cle_selectionnee(ecran):
 static func position_souris(ecran) -> Vector2:
 	if mode_manette:
 		return pos
-	return ecran.get_global_mouse_position()
+	return ecran.get_local_mouse_position()
 
 
 ## Traduit un événement en événements du jeu : {"type": "clic"/"touche"/"molette", ...}.
@@ -123,7 +123,7 @@ static func traduire(ecran, event: InputEvent) -> Array:
 			if event.relative.length() > 2:
 				_passer_en_mode_souris()
 		if not mode_manette and ecran.get("glisse_souris") == true:  # vue déplaçable (sphérier)
-			sortie.append({"type": "mouvement", "pos": ecran.get_global_mouse_position(), "rel": event.relative})
+			sortie.append({"type": "mouvement", "pos": ecran.get_local_mouse_position(), "rel": event.relative})
 		return sortie
 	if event is InputEventMouseButton and not event.pressed:
 		if ecran.get("glisse_souris") == true and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
@@ -131,12 +131,12 @@ static func traduire(ecran, event: InputEvent) -> Array:
 		return sortie
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
 		if ecran.get("glisse_souris") == true:
-			sortie.append({"type": "clic", "pos": ecran.get_global_mouse_position(), "bouton": 2, "double": false})
+			sortie.append({"type": "clic", "pos": ecran.make_input_local(event).position, "bouton": 2, "double": false})
 		return sortie
 	if event is InputEventMouseButton and event.pressed:
 		if mode_manette and _ms() - derniere_action > DELAI_RETOUR_SOURIS:
 			_passer_en_mode_souris()
-		var p: Vector2 = ecran.get_global_mouse_position()
+		var p: Vector2 = ecran.make_input_local(event).position
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			sortie.append({"type": "clic", "pos": p, "bouton": 1, "double": event.double_click})
 		elif event.button_index == MOUSE_BUTTON_RIGHT:

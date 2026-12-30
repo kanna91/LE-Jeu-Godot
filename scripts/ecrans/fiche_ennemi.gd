@@ -43,7 +43,7 @@ func _defilement_max() -> float:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond_capture != null:
-		ci.draw_texture_rect(fond_capture, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond_capture, Ui.plein(ci), false)
 
 
 func _dessiner(ci: Control) -> void:
@@ -73,8 +73,7 @@ func _dessiner(ci: Control) -> void:
 	Ui.ascenseur(ci, zone_texte, defilement, _defilement_max(), zone_texte.end.x + 6)
 	Ui.texte(ci, "Défiler : molette, ↑ ↓, LB/RB  ·  Ennemi voisin : ← →  ·  Fermer : Échap, B", Vector2(cadre.position.x + 20, cadre.end.y - 38),
 		FicheEnnemi.COULEURS["detail"], 16)
-	Ui.rect(ci, bouton_fermer, Color8(130, 40, 40), 0, 6)
-	Ui.texte(ci, "Fermer", bouton_fermer.get_center(), Ui.BLANC, 17, true, null, "center")
+	Ui.bouton(ci, bouton_fermer, "Fermer", Ui.BOUTON_ROUGE, bouton_fermer.has_point(souris()))
 	definir_zones([[["fermer"], bouton_fermer]], ["fermer"], true)
 
 

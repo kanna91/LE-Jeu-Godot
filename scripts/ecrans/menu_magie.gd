@@ -77,12 +77,14 @@ static func resume(comp) -> String:
 	for t in U.ga(comp, "type_degats", null) if U.ga(comp, "type_degats", null) != null else []:
 		if U.vrai(t):
 			types.append(t)
-	var morceaux := ["Niv. %s" % str(comp.niveau), ("%s mana" % str(comp.cout_mana)) if U.vrai(comp.cout_mana) else "",
-		"%s PA" % str(comp.cout_action), ", ".join(types)]
+	if types.is_empty() and U.vrai(U.ga(comp, "ELEMENT", null)):  # Lame du chaos
+		types.append(comp.ELEMENT)
+	var morceaux := ["Niveau 2" if Sorts.est_niveau_2(comp) else "Maîtrise %s" % str(comp.niveau), Talents.libelle_cout({}, comp) if U.vrai(comp.cout_mana) else "",
+		"%s PA" % str(comp.cout_action), "tous les types" if types.size() > 6 else ", ".join(types)]
 	return " · ".join(morceaux.filter(func(m): return m != ""))
 
 
-## Magies disponibles par élément (titres compris) : [genre, objet, y].
+## Magies disponibles par élément (titres compris) : [genre, objet, y]. Les sorts de niveau 2 viennent après ceux de niveau 1.
 static func disposer_disponibles(j, seulement := false, element = null) -> Array:
 	var groupes := {}
 	for magie in j.magies_disponibles:
@@ -105,10 +107,14 @@ static func disposer_disponibles(j, seulement := false, element = null) -> Array
 			continue
 		lignes.append(["titre", e, y])
 		y += HAUTEUR_TITRE
-		for magie in U.trie_par(groupes[e], func(m): return U.ga(m, "PALIER", 0)):
+		for magie in U.trie_par(groupes[e], func(m): return 0.5 if Sorts.est_niveau_2(m) else float(U.ga(m, "PALIER", 0))):
 			lignes.append(["magie", magie, y])
 			y += HAUTEUR_LIGNE
 	return lignes
+
+
+static func titre_disponible(magie) -> String:
+	return "%s (niv. 2)" % magie.nom if Sorts.est_niveau_2(magie) else String(magie.nom)
 
 
 static func resume_prerequis(j, magie) -> Array:
@@ -119,15 +125,18 @@ static func resume_prerequis(j, magie) -> Array:
 	if not manquants.is_empty():
 		return ["Requiert : " + ", ".join(manquants), Ui.ROUGE]
 	var palier := ("Palier %s · " % str(magie.PALIER)) if U.vrai(U.ga(magie, "PALIER", null)) else ""
-	return [palier + resume(magie), Ui.VERT]
+	return [palier + resume(magie), Ui.TEXTE]
 
 
-static func ligne(ci: CanvasItem, r: Rect2, comp, survol: bool, selection := false, grise := false, detail = null) -> void:
-	Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else Ui.LIGNE, 0, 5)
+static func ligne(ci: CanvasItem, r: Rect2, comp, survol: bool, selection := false, grise := false, detail = null, titre := "", apprenable := false) -> void:
+	if apprenable:  # tout le bloc dans la couleur du menu, rouge ou bleu (demande de l'utilisateur, 2026-12-30)
+		Ui.ligne_pierre(ci, r, "bleu" if Ui.couleur_deroulants() == "bleu" else "rouge_veine", survol)
+	else:
+		Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else (Ui.LIGNE_INDISPONIBLE if grise else Ui.LIGNE), 0, 5)
 	Ui.rect(ci, Rect2(r.position, Vector2(5, r.size.y)), DescriptionObjet.couleur_competence(comp), 0, 2)
 	if selection:
 		Ui.rect(ci, r, Ui.OR, 2, 5)
-	Ui.texte(ci, comp.nom, r.position + Vector2(14, 4), Ui.GRISE if grise else Ui.BLANC, 16, true, r.size.x - 60)
+	Ui.texte(ci, titre if titre != "" else comp.nom, r.position + Vector2(14, 4), Ui.ENCRE_INDISPONIBLE if grise else Ui.BLANC, 16, true, r.size.x - 60)
 	var d: Array = detail if detail != null else [resume(comp), Ui.DETAIL]
 	Ui.texte(ci, d[0], r.position + Vector2(14, 24), d[1], 13, false, r.size.x - 24)
 
@@ -200,7 +209,8 @@ func _dessiner_liste(ci: Control, liste: String) -> void:
 			continue
 		var survol: bool = e[1].has_point(s) and zone.has_point(s)
 		if e[3] == "apprendre":
-			ligne(ci, e[1], e[2], survol, e[2] == derniere_magie_cliquee, not Sorts.peut_apprendre(joueur, e[2]), resume_prerequis(joueur, e[2]))
+			var apprenable := Sorts.peut_apprendre(joueur, e[2])
+			ligne(ci, e[1], e[2], survol, e[2] == derniere_magie_cliquee, not apprenable, resume_prerequis(joueur, e[2]), titre_disponible(e[2]), apprenable)
 		else:
 			ligne(ci, e[1], e[2], survol, e[2] == derniere_magie_cliquee)
 
@@ -221,14 +231,16 @@ func _dessiner(ci: Control) -> void:
 	if onglet == "Magies":
 		for be in boutons_elements:
 			var r: Rect2 = be[1]
-			Ui.onglet(ci, r, "Tous" if be[0] == null else Sorts.NOMS_ELEMENTS[be[0]], be[0] == filtre_element, r.has_point(s), 12)
-			if be[0] != null:
-				Ui.rect(ci, Rect2(r.position.x + 6, r.end.y - 4, r.size.x - 12, 2), DescriptionObjet.COULEURS_ELEMENTS.get(be[0], Ui.DETAIL))
+			if be[0] == null:
+				Ui.onglet(ci, r, "Tous", filtre_element == null, r.has_point(s), 12)
+			else:
+				Ui.onglet_magie(ci, r, Sorts.NOMS_ELEMENTS[be[0]], be[0], be[0] == filtre_element, r.has_point(s), filtre_element != null and be[0] != filtre_element, 12)
 		var points = U.ga(joueur, "nouvelle_magie_a_apprendre", 0)
 		Ui.texte(ci, "Points de magie : %s" % str(points), Vector2(PANNEAU_DROIT.end.x, 37), Ui.OR if U.vrai(points) else Ui.DETAIL, 17, true, null, "midright")
 		Ui.texte(ci, "Magies connues", MAGIE_GAUCHE.position + Vector2(14, 12), Ui.OR, 18, true)
 		Ui.texte(ci, "Magies disponibles", MAGIE_DROIT.position + Vector2(14, 12), Ui.OR, 18, true)
-		Ui.onglet(ci, bouton_filtre, "Apprenables", seulement_apprenables, bouton_filtre.has_point(s), 13)
+		if not Ui.case_a_cocher(ci, bouton_filtre, "Apprenables", seulement_apprenables, bouton_filtre.has_point(s)):
+			Ui.onglet(ci, bouton_filtre, "Apprenables", seulement_apprenables, bouton_filtre.has_point(s), 13)
 		var a_connue := false
 		var a_disponible := false
 		for e in elements:
@@ -294,10 +306,10 @@ func _dessiner_dessus(ci: Control) -> void:
 	if _survole[2] == "apprendre":
 		for p in Sorts.etat_prerequis(joueur, comp):
 			lignes.append(["Prérequis : %s (%s)" % [p[0], "rempli" if p[1] else "manquant"], Ui.VERT if p[1] else Ui.ROUGE])
-	var aide = {"apprendre": "Double-clic : apprendre"}.get(_survole[2])
+	var aide = {"apprendre": "Double-clic : apprendre (1 point de magie)"}.get(_survole[2])
 	if aide != null:
 		lignes.append([aide, Ui.OR])
-	Ui.infobulle(ci, comp.nom, lignes, _survole[1], 300, DescriptionObjet.couleur_competence(comp))
+	Ui.infobulle(ci, titre_disponible(comp) if _survole[2] == "apprendre" else comp.nom, lignes, _survole[1], 300, DescriptionObjet.couleur_competence(comp))
 
 
 func _evenement(ev: Dictionary) -> void:
@@ -347,7 +359,7 @@ func _evenement(ev: Dictionary) -> void:
 					joueur.apprendre_magie(comp)
 					message = "Vous avez appris %s !" % comp.nom
 				else:
-					message = "Les nouveaux sorts s'apprennent dans les grimoires trouvés en explorant."
+					message = "Il faut 1 point de magie : absorbez l'âme d'une élite. Les grimoires trouvés apprennent aussi des sorts."
 				message_fin = maintenant + 3
 				derniere_magie_cliquee = null
 			else:

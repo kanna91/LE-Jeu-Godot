@@ -16,8 +16,52 @@ func _initialize() -> void:
 	Sauvegarde.reinitialiser_monde()
 	_tirage()
 	_resultats()
+	await _geste()
 	print("BILAN fouille : %d échec(s)" % echecs)
 	quit(1 if echecs else 0)
+
+
+## Geste de fouille (2026-12-30) : images, héros placé sur le sol devant chaque lieu de chaque salle, geste joué puis abrégé.
+func _geste() -> void:
+	for genre in ["debout", "accroupi"]:
+		verifier(SallePeinte.charger_fouille(genre), "images de la fouille " + genre)
+		for d in SallePeinte.DIRECTIONS:
+			var liste: Array = SallePeinte.images_heros["fouille_" + genre][d]
+			verifier(liste.size() == SallePeinte.IMAGES_FOUILLE[genre] and liste.all(func(t): return t != null and t.get_size() == Vector2(448, 448)), "fouille %s : %s" % [genre, d])
+	verifier(SallePeinte.image_geste("accroupi", 0.0) == 0 and SallePeinte.image_geste("accroupi", 99.0) == 22, "accroupi : il finit debout")
+	verifier(Fouille.geste({"meuble": "tapis", "nom": "sous le tapis"}) == "accroupi" and Fouille.geste({"meuble": "bibliotheque", "nom": "la bibliothèque"}) == "debout", "debout ou accroupi")
+	var salle := SallePeinte.new()
+	root.add_child(salle)
+	salle.set_process(false)
+	await process_frame
+	var loin := 0
+	for image in SallePeinte.salles_disponibles():
+		salle.charger(image)
+		for l in Fouille.lieux(image):
+			var point := Vector2(l["x"], l["y"]) * Vector2(salle.fond.get_size())
+			var place := salle.place_devant(point)
+			verifier(salle.libre(place) and salle._sortie_sous(place) < 0, "%s : place devant %s" % [image, l["nom"]])
+			if Fouille.geste(l) == "debout" and place.distance_to(point) > 260.0:
+				loin += 1
+				print("loin : %s, %s, %d pixels" % [image, l["nom"], place.distance_to(point)])
+	print("lieux debout loin du sol : ", loin)
+	salle.charger("salle1")
+	Ecrans.auto = false
+	for cas in [["debout", false], ["accroupi", false], ["accroupi", true]]:
+		var abrege: bool = cas[1]
+		var debut := Time.get_ticks_msec()
+		salle.fouiller_a(Vector2(200, 210), cas[0])
+		while salle.geste.is_empty():
+			await process_frame
+		if abrege:
+			while salle.geste["t"] < 0.4:
+				await process_frame
+			salle.passer_geste()
+		while not salle.geste.is_empty():
+			await process_frame
+		var duree := (Time.get_ticks_msec() - debut) / 1000.0
+		verifier(duree < 1.0 if abrege else duree > SallePeinte.duree_geste(cas[0]) - 0.1, "geste %s %s : %.2f s" % [cas[0], "abrégé" if abrege else "entier", duree])
+	salle.queue_free()
 
 
 ## 0 à 2 objets par salle (30 / 45 / 25 %), types permis par l'emplacement, tirage gardé.

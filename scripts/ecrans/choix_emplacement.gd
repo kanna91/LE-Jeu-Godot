@@ -37,7 +37,7 @@ func _mise_a_jour(_delta: float) -> void:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond_capture != null:
-		ci.draw_texture_rect(fond_capture, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond_capture, Ui.plein(ci), false)
 	else:
 		super(ci)
 
@@ -52,11 +52,11 @@ func _dessiner(ci: Control) -> void:
 		var resume = resumes.get(nom)
 		var actif: bool = mode == "sauvegarder" or resume != null
 		var survol := r.has_point(s) and actif
-		Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else Ui.LIGNE, 0, 8)
+		Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else (Ui.LIGNE if actif else Ui.LIGNE_INDISPONIBLE), 0, 8)
 		Ui.rect(ci, r, Ui.OR if a_confirmer == nom else Ui.BRONZE, 2 if a_confirmer == nom else 1, 8)
-		Ui.texte(ci, libelles[nom], r.position + Vector2(16, 10), Ui.TEXTE if actif else Ui.GRISE, 17, true)
+		Ui.texte(ci, libelles[nom], r.position + Vector2(16, 10), Ui.TEXTE if actif else Ui.ENCRE_INDISPONIBLE, 17, true)
 		var detail := "Cliquez encore pour écraser cette sauvegarde" if a_confirmer == nom else MenuPartie.texte_resume(resume)
-		Ui.texte(ci, detail, r.position + Vector2(16, 38), Ui.OR if a_confirmer == nom else Ui.DETAIL, 13, false, r.size.x - 32)
+		Ui.texte(ci, detail, r.position + Vector2(16, 38), Ui.OR if a_confirmer == nom else (Ui.DETAIL if actif else Ui.ENCRE_INDISPONIBLE), 13, false, r.size.x - 32)
 	Ui.bouton(ci, bouton_retour, "Retour", Ui.BOUTON_ROUGE, bouton_retour.has_point(s))
 	var z := []
 	for nom in noms:

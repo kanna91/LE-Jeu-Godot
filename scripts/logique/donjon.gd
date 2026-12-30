@@ -49,12 +49,15 @@ const NIVEAU_CRYPTES := 101
 ## chacun séparé du reste du donjon comme les cryptes (BlocsSalles.niveau_a_part, generer_niveaux_blocs).
 const NIVEAU_BIBLIOTHEQUE := 102
 const NIVEAU_LABORATOIRE := 103
+## La forge, séparée du laboratoire (2026-12-27, demande de l'utilisateur) ; 4 salles au plus dans chacun des trois.
+const NIVEAU_FORGE := 104
 ## Noms des niveaux uniques : [pour les messages, titre du bandeau, titre de la carte].
 const NOMS_NIVEAUX := {NIVEAU_CRYPTES: ["les cryptes", "Cryptes", "Carte des cryptes"],
 	NIVEAU_BIBLIOTHEQUE: ["la bibliothèque", "Bibliothèque", "Carte de la bibliothèque"],
-	NIVEAU_LABORATOIRE: ["le laboratoire d'alchimie", "Laboratoire d'alchimie", "Carte du laboratoire d'alchimie"]}
+	NIVEAU_LABORATOIRE: ["le laboratoire d'alchimie", "Laboratoire d'alchimie", "Carte du laboratoire d'alchimie"],
+	NIVEAU_FORGE: ["la forge", "Forge", "Carte de la forge"]}
 ## Passages vers un niveau à part : à au moins tant de cases (en ligne droite) du départ et des autres passages.
-const ECART_PASSAGES := 5
+const ECART_PASSAGES := 3
 ## Plans des cryptes essayés : on garde celui que les images des cryptes habillent le mieux.
 const ESSAIS_CRYPTES := 30
 
@@ -62,6 +65,14 @@ const ESSAIS_CRYPTES := 30
 ## Vrai pour un niveau unique (cryptes...), faux pour un étage.
 static func est_niveau_unique(etage) -> bool:
 	return int(etage) > 100
+
+
+## Étage qui règle le butin (rang des objets, niveau des potions, palier des livres) : son numéro, sauf dans les niveaux à part, où 101 et
+## plus donnaient du légendaire. Règle de l'utilisateur (2026-12-29) : les catacombes comme l'étage 2, le reste comme l'étage 1.
+static func niveau_butin(etage) -> int:
+	if int(etage) == NIVEAU_CRYPTES:
+		return 2
+	return 1 if est_niveau_unique(etage) else maxi(1, int(etage))
 
 
 ## Nom d'un étage ou d'un niveau unique, pour les messages : « l'étage 1 », « les cryptes ».
@@ -339,6 +350,8 @@ func generer_etage(etage: int) -> void:
 			data["secteur"] = salle["secteur"]
 		if salle.get("frontiere", false):
 			data["frontiere"] = true
+		if salle.get("repaire", false):
+			data["repaire"] = true
 		data["position"] = salle["position"]
 		var connexions: Array = salle["connexions"].keys()
 		connexions.sort()
@@ -359,7 +372,7 @@ func generer_etage(etage: int) -> void:
 
 
 ## Niveau des cryptes (2026-11-03) : ESSAIS_CRYPTES plans (GenerateurEtage.generer_cryptes), on garde celui que les
-## 14 images des cryptes habillent le mieux (PlanSalles.attribuer_salles). Chaque entrée (un coin) est reliée au
+## images des cryptes habillent le mieux (PlanSalles.attribuer_salles). Chaque entrée (un coin) est reliée au
 ## couloir de la prison du même coin de l'étage ``etage`` : le fond du couloir y mène, et une sortie de l'entrée
 ## ramène au couloir. Une entrée sans prison (coin sans place sur l'étage) n'a pas de passage.
 func generer_cryptes(etage := 1) -> void:
@@ -387,6 +400,8 @@ func generer_cryptes(etage := 1) -> void:
 					"direction": [d.x, d.y]}
 			salles[str(ident)] = data
 		var score := PlanSalles.attribuer_salles(salles, NIVEAU_CRYPTES, salles.keys())
+		if not salles.values().any(func(s): return s["connections"].size() == 1 and not s.has("passage_niveau")):
+			score -= 1 << 20  # l'élite des cryptes a besoin d'un cul-de-sac
 		if score > meilleur_score:
 			meilleur_score = score
 			meilleur = salles
@@ -422,7 +437,7 @@ func _poser_passages_blocs(salles: Dictionary, plan: Dictionary) -> void:
 			for ident in plan:
 				var id := str(ident)
 				if not (plan[ident]["role"] in ["branche", "principale"]) or salles[id].has("passage_niveau") \
-						or salles[id].has("evenement"):
+						or salles[id].has("evenement") or salles[id].has("repaire"):
 					continue
 				var p: Vector2i = salles[id]["position"]
 				for d in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:

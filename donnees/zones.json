@@ -18,11 +18,19 @@
     "    seuls les personnages neutres y vont ; les chasseurs s'arrêtent à la porte.",
     "Sortes : 'gobelin' (classe au hasard, chaque membre la sienne), une classe de gobelin ('combattant', 'archer', 'lancier',",
     "  'defenseur', 'sorcier', 'feticheur', 'chaman'), ou une créature ('squelette', 'guerrier_squelette', 'mage_squelette', 'elementaliste_squelette', 'loup').",
+    "'espaces_ouverts' : débuts des noms d'images des grands espaces (grandes salles, jardin) : leurs ennemis suivent la zone 'espace_ouvert' ;",
+    "'prisons' : débuts des noms d'images de la prison (salles et couloirs) : leurs ennemis suivent la zone 'prison', la seule à avoir des squelettes simples ;",
+    "Variantes (2026-12-28) : 'sorcier', 'feticheur', 'chaman', 'archer', 'lancier', 'guerrier_squelette', 'mage_squelette' et 'elementaliste_squelette' tirent une de leurs variantes ;",
+    "  pour en imposer une : 'sorcier_arcane', 'chaman_feu', 'lancier_agressif'... (liste : DonneesEnnemis.VARIANTES).",
+    "'retires' : gobelins qu'on ne tire plus au hasard ; en effacer un de la liste le remet dans le jeu.",
     "Ce fichier est lu à la création des étages : il vaut pour les nouvelles parties."
   ],
+  "retires": ["combattant", "defenseur"],
+  "espaces_ouverts": ["grande", "bloc_jardin"],
+  "prisons": ["prison", "couloir_prison"],
   "defaut": {
     "nom": "Reste de l'étage",
-    "ennemis": {"gobelin": 75, "squelette": 25},
+    "ennemis": {"gobelin": 1},
     "elites": {"gobelin": 1},
     "suite_elite": {"gobelin": 1},
     "nombre_elites": null,
@@ -33,6 +41,16 @@
     "sans_ennemis": false
   },
   "zones": {
+    "espace_ouvert": {
+      "nom": "Grands espaces (voir 'espaces_ouverts') : surtout des loups",
+      "ennemis": {"loup": 80, "gobelin": 20},
+      "chance_pacifique": 0.08
+    },
+    "prison": {
+      "nom": "Prison (voir 'prisons') : la seule zone avec des squelettes simples",
+      "ennemis": {"squelette": 50, "loup": 30, "gobelin": 20},
+      "chance_pacifique": 0.08
+    },
     "cuisine": {
       "nom": "Cuisine (bloc cuisine et salle à manger)",
       "images": "bloc_cuisine",
@@ -48,6 +66,11 @@
       "images": "bloc_bibliotheque",
       "sans_ennemis": true
     },
+    "forge": {
+      "nom": "Forge (bloc forge, complexe fermé)",
+      "images": "bloc_laboratoire_fourneaux",
+      "sans_ennemis": true
+    },
     "laboratoire": {
       "nom": "Laboratoire d'alchimie (bloc laboratoire, complexe fermé)",
       "images": "bloc_laboratoire",
@@ -56,9 +79,9 @@
     "crypte": {
       "nom": "Cryptes",
       "images": "crypte",
-      "ennemis": {"squelette": 1, "guerrier_squelette": 1},
+      "ennemis": {"guerrier_squelette": 1},
       "elites": {"feticheur": 1},
-      "suite_elite": {"squelette": 1, "guerrier_squelette": 1},
+      "suite_elite": {"guerrier_squelette": 1},
       "nombre_elites": 1,
       "chance_pacifique": 0,
       "chance_loup": 0,

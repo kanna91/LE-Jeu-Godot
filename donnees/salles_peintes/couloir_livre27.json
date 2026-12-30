@@ -83,15 +83,15 @@
    ],
    [
     768,
-    487
+    511
    ],
    [
-    48,
-    485
+    0,
+    512
    ],
    [
-    48,
-    412
+    0,
+    421
    ],
    [
     91,
@@ -248,5 +248,7 @@
  "feux": [],
  "eaux": [],
  "butins": [],
- "ennemis_interdits": []
+ "ennemis_interdits": [],
+ "coffres": [],
+ "fouilles": []
 }

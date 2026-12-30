@@ -138,7 +138,7 @@ func _cuisine(donjon, etage: int, nom: String) -> void:
 	for id in salles:
 		if Zones.sans_chasseurs(salles[id]):
 			jardin.append(String(id))
-	verifier(jardin.size() == 18, "%s : %d salles du jardin sans chasseurs" % [nom, jardin.size()])
+	verifier(jardin.size() == 4, "%s : %d salles du jardin sans chasseurs" % [nom, jardin.size()])
 	verifier(refuges.size() == attendus,
 		"%s : %d salles refuges" % [nom, refuges.size()])
 	if refuges.is_empty():

@@ -18,11 +18,24 @@ func preparer(p, s: Dictionary) -> Ecran:
 	return self
 
 
-func _mise_a_jour(_delta: float) -> void:
-	fond_ecran = "salles/image_soin_vide.png" if salle.get("soin_utilise", false) else "salles/image_soin.png"
+## La fontaine de la salle reste derrière le menu (2026-12-30), cadrée comme dans l'exploration.
+func _dessiner_salle(ci: Control) -> void:
+	var info: Dictionary = salle.get("salle_peinte", {})
+	var image := SallePeinte.texture_nette(SallePeinte.lire_salle(String(info.get("image", ""))))
+	if image == null:
+		Ui.fond(ci, "salles/image_soin.png")
+		return
+	var zone := Ui.plein(ci)
+	var taille := Vector2(image.get_size())
+	taille *= maxf(zone.size.x / taille.x, zone.size.y / taille.y)
+	var place := Rect2(zone.position - (taille - zone.size) * Vector2(0.5, SallePeinte.RECADRAGE_HAUT), taille)
+	if info.get("miroir", false):
+		place.size.x = -place.size.x
+	ci.draw_texture_rect(image, place, false)
 
 
 func _dessiner(ci: Control) -> void:
+	_dessiner_salle(ci)
 	var s := souris()
 	var type_soin: String = tirage[0]
 	var pourcent: float = tirage[1]

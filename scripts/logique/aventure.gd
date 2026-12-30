@@ -21,7 +21,9 @@ extends RefCounted
 ## laisser explorer (décision de l'utilisateur, 2026-10-30 ; {0: 35, 1: 50, 2: 15} avant).
 const GROUPES_PAR_SALLE := {0: 80, 1: 20}
 ## Ennemis par groupe au plus, loup compris (décision de l'utilisateur, 2026-10-30 ; 3 + un loup avant).
-const MAX_PAR_GROUPE := 2
+## **1 depuis le 2026-12-28** (demande de l'utilisateur : combats en 1 contre 1, un ennemi par salle, « pour le moment ») ;
+## un loup ou un mage squelette prend alors la place de l'ennemi qu'il aurait accompagné (membres).
+const MAX_PAR_GROUPE := 1
 ## Ennemis isolés (décision de l'utilisateur, 2026-11-01 : plus d'ennemis, sans plus de groupes) : dans une salle
 ## ordinaire sans groupe, chance qu'un ennemi rôde seul (jamais d'élite, de pacifique ni de loup ; valeur proposée
 ## par Claude et retenue par l'utilisateur).
@@ -29,7 +31,7 @@ const CHANCE_ISOLE := 1.0 / 6.0
 ## Clé du boss (décision de l'utilisateur, 2026-11-01) : la salle du boss est fermée ; sa clé, unique, est portée par
 ## une élite de l'étage (il faut la vaincre et fouiller son corps ; les diablotins aident à la trouver). L'élite qui
 ## la porte est au moins à DISTANCE_CLE_BOSS salles du départ.
-const DISTANCE_CLE_BOSS := 8
+const DISTANCE_CLE_BOSS := 5
 ## Sortes d'ennemis, élites, pacifiques, loups et féticheurs menant des squelettes : par **zone**, dans
 ## ``donnees/zones.json`` (Zones, 2026-11-02 ; CHANCE_ELITE 0,12, CHANCE_PACIFIQUE 0,15, CHANCE_GROUPE_SQUELETTES
 ## 0,25, CHANCE_FETICHEUR_SQUELETTES 0,2 et CHANCE_LOUP 0,5 y sont devenus la zone « defaut »). Élite : ancien
@@ -45,14 +47,17 @@ const CHEVALIERS_PAR_ETAGE := 1
 ## derrière sa salle frontière, et autant qu'il faut pour en avoir TERRITOIRE_MIN. Geôlier central : tout le centre (sauf
 ## la salle du boss) et les 4 salles frontières ; il part près du boss. Jamais plus de MAX_GEOLIERS_PAR_SALLE geôliers
 ## dans une salle. Un geôlier de coin enferme le héros dans **sa** prison.
-const GEOLIERS_PAR_ETAGE := 5
-const MORSURE_CENTRE := 5
-const TERRITOIRE_MIN := 20
+## Étage réduit (2026-12-27) : 3 secteurs (2 prisons et le centre), donc 3 geôliers (5 avant), sur de plus petits territoires.
+## **Un seul depuis le 2026-12-28**, sans territoire : il fait sa ronde dans tout l'étage (ronde_geoliers). Les anciennes parties
+## n'en gardent qu'un (garder_un_geolier). (Variable : tests/test_geoliers_secteurs.gd remet 3 pour vérifier les territoires.)
+static var GEOLIERS_PAR_ETAGE := 1
+const MORSURE_CENTRE := 3
+const TERRITOIRE_MIN := 8
 const MAX_GEOLIERS_PAR_SALLE := 2
 ## Geôliers d'un étage sans secteurs (anciennes parties) : posés loin du départ, ils vont partout.
 const GEOLIERS_SANS_SECTEURS := 2
-## Diablotins par étage : [min, max] (7, décision de l'utilisateur, 2026-10-27 ; 1 à 2 avant).
-const DIABLOTINS_PAR_ETAGE := [7, 7]
+## Diablotins par étage : [min, max] (3, demande de l'utilisateur, 2026-12-29 : trop de marques sur la mini-carte ; 7 avant).
+const DIABLOTINS_PAR_ETAGE := [3, 3]
 ## Rencontres à choix moral par étage (gobelin blessé, prisonnier, autel).
 const EVENEMENTS_PAR_ETAGE := 2
 ## Cachettes secrètes par étage (clés, livres, or) : au moins une par salle verrouillée.
@@ -286,6 +291,9 @@ static func sortes_presence(p: Dictionary) -> Array:
 
 ## Vrai si un ennemi de la présence ``p`` est interdit dans la salle.
 static func interdite_a(salle: Dictionary, p: Dictionary) -> bool:
+	# Squelettes simples : dans la prison seulement (2026-12-29, demande de l'utilisateur) ; ils n'en sortent pas
+	if String(p.get("zone_ennemis", "")) == Zones.PRISON and not Zones.est_prison(salle) and "squelette" in sortes_presence(p):
+		return true
 	var interdits := ennemis_interdits(salle)
 	if interdits.is_empty():
 		return false
@@ -310,7 +318,7 @@ static func ecarter_des_salles_interdites(donjon, etage: int) -> void:
 			if possibles.is_empty():
 				continue
 			var zone := String(p.get("zone_ennemis", ""))
-			var meme_zone := possibles.filter(func(j): return Zones.zone_salle(salles[j]) == zone)
+			var meme_zone := possibles.filter(func(j): return Zones.zone_ennemis(salles[j]) == zone)
 			salles[i]["presences"].erase(p)
 			salles[(meme_zone if not meme_zone.is_empty() else possibles).pick_random()]["presences"].append(p)
 
@@ -345,9 +353,70 @@ static func ecarter_des_salles_paisibles(donjon, etage: int) -> void:
 			if p.get("genre", "") in (ENNEMIS if refuge else ENNEMIS_ECARTES) and p.get("etat", "actif") == "actif":
 				# Dans la même zone (un squelette des cryptes reste dans les cryptes)
 				var zone := String(p.get("zone_ennemis", ""))
-				var meme_zone := accueil.filter(func(j): return Zones.zone_salle(salles[j]) == zone)
+				var meme_zone := accueil.filter(func(j): return Zones.zone_ennemis(salles[j]) == zone)
 				salles[i]["presences"].erase(p)
 				salles[(meme_zone if not meme_zone.is_empty() else accueil).pick_random()]["presences"].append(p)
+
+
+## Parties d'avant le 2026-12-29 : squelettes simples dans la prison seulement ; guerriers squelettes dans les cryptes, gobelins ailleurs.
+static func ranger_squelettes(donjon, etage: int) -> void:
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	for i in salles:
+		var zone := Zones.zone_ennemis(salles[i])
+		for p in salles[i].get("presences", []):
+			if p.get("genre", "") != "groupe":
+				continue
+			if not p.has("membres"):
+				if zone == Zones.PRISON:
+					p["zone_ennemis"] = zone
+				continue
+			var l: Array = p["membres"]
+			for k in l.size():
+				if String(l[k].get("sous_classe", "")) != "squelette":
+					continue
+				if zone == Zones.PRISON:
+					p["zone_ennemis"] = zone
+				elif "crypte" in [zone, String(p.get("zone_ennemis", ""))]:
+					l[k] = Zones.membre("guerrier_squelette")
+				else:
+					l[k] = Zones.membre("gobelin")
+					p.erase("vitesse_poursuite")
+
+
+## Anciennes parties : pas plus de DIABLOTINS_PAR_ETAGE diablotins par étage, ceux qui ont déjà parlé compris.
+static func garder_diablotins(donjon, etage: int) -> void:
+	var ici := str(donjon.salle_actuelle[1]) if int(donjon.salle_actuelle[0]) == etage else ""
+	var reste: int = DIABLOTINS_PAR_ETAGE[1]
+	var actifs := []
+	for i in donjon.plan_donjon[etage]:
+		for p in donjon.plan_donjon[etage][i].get("presences", []):
+			if p.get("sous", "") == "diablotin":
+				if p.get("etat", "actif") != "actif":
+					reste -= 1
+				elif i == ici:
+					actifs.push_front([p, i])
+				else:
+					actifs.append([p, i])
+	for c in actifs.slice(maxi(0, reste)):
+		donjon.plan_donjon[etage][c[1]]["presences"].erase(c[0])
+
+
+## Un seul diablotin, ou succube, par salle (2026-12-29, demande de l'utilisateur) : les autres vont dans une salle ordinaire sans personnage,
+## sans ennemi si possible. La salle du héros ne change pas. Appelé aussi à l'ouverture d'une partie, pour les anciennes.
+static func separer_paisibles(donjon, etage: int) -> void:
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	var ici := str(donjon.salle_actuelle[1]) if int(donjon.salle_actuelle[0]) == etage and donjon.salle_actuelle[1] != null else ""
+	var actifs := func(i) -> Array:
+		return salles[i].get("presences", []).filter(func(p): return p.get("sous", "") in PAISIBLES and p.get("etat", "actif") == "actif")
+	for i in salles:
+		for p in actifs.call(i).slice(1):
+			var libres := salles_pour_ennemis(donjon, etage).filter(func(j): return j != ici and j != i and not salles[j].get("repaire", false) \
+				and not salles[j].get("cachot", false) and salles[j].get("presences", []).all(func(q): return q.get("genre") != "pnj"))
+			var calmes := libres.filter(func(j): return salles[j].get("presences", []).all(func(q): return not q.get("genre", "") in ENNEMIS))
+			if libres.is_empty():
+				continue
+			salles[i]["presences"].erase(p)
+			salles[(calmes if not calmes.is_empty() else libres).pick_random()]["presences"].append(p)
 
 
 ## Peuple un étage (une seule fois) : rôdeurs, boss, cachot, personnages, objets, salles verrouillées.
@@ -417,22 +486,22 @@ static func preparer_etage(donjon, etage: int) -> void:
 			# Classe du boss tirée dès la création de l'étage (2026-10-30) : l'armure anti-boss en dépend
 			var gardien := {"id": _nouvel_id(m), "genre": "boss", "etat": "actif"}
 			var mb: Dictionary = membres(gardien)[0]
-			m["boss_type_degats"] = Gobelin.type_degats_principal(mb["classe"], mb["sous_classe"])
+			m["boss_type_degats"] = Gobelin.type_degats_principal(mb["classe"], DonneesEnnemis.sorte_de(mb))
 			s["presences"].append(gardien)
 	var ordinaires := salles_ordinaires(donjon, etage)
 	var pour_ennemis := salles_pour_ennemis(donjon, etage)  # sans les refuges (cuisine)
 	# Groupes d'ennemis (sortes selon la zone de la salle : Zones)
 	for i in pour_ennemis:
 		for _g in _pondere(GROUPES_PAR_SALLE):
-			salles[i]["presences"].append(nouveau_groupe(donjon, m, etage, Zones.zone_salle(salles[i])))
+			salles[i]["presences"].append(nouveau_groupe(donjon, m, etage, Zones.zone_ennemis(salles[i])))
 	# Ennemis isolés : dans les salles ordinaires sans groupe
 	for i in pour_ennemis:
 		var deja: bool = salles[i]["presences"].any(func(q): return q["genre"] == "groupe")
 		if not deja and randf() < CHANCE_ISOLE:
 			var isole := {"id": _nouvel_id(m), "genre": "groupe", "etat": "actif", "nombre": 1,
 				"elite": false, "pacifique": false, "seul": true}
-			if Zones.zone_salle(salles[i]) != "":
-				isole["zone_ennemis"] = Zones.zone_salle(salles[i])
+			if Zones.zone_ennemis(salles[i]) != "":
+				isole["zone_ennemis"] = Zones.zone_ennemis(salles[i])
 			salles[i]["presences"].append(isole)
 	# Imbattables et geôliers, loin du départ, hors des zones (cryptes...) : ils n'y partent pas, mais peuvent y passer
 	var loin := []
@@ -458,6 +527,9 @@ static func preparer_etage(donjon, etage: int) -> void:
 		if ordinaires.is_empty():
 			return
 		var ici = places.pop_back() if not places.is_empty() else ordinaires.pick_random()
+		if salles[ici].get("repaire", false) and presence.get("sous", "") in PAISIBLES:
+			places.push_front(ici)  # aucun ennemi n'entre chez eux : le repaire reste aux élites
+			ici = pour_ennemis.filter(func(i): return not salles[i].get("repaire", false)).pick_random()
 		if Zones.refuge(salles[ici]) and presence.get("sous", "") in PNJ_HORS_REFUGE and not pour_ennemis.is_empty():
 			places.push_front(ici)  # la cuisine reste libre pour un autre personnage
 			ici = pour_ennemis.pick_random()
@@ -498,6 +570,7 @@ static func preparer_etage(donjon, etage: int) -> void:
 		contenus.append(["or", "objet", "livre"][_pondere(poids)])
 	for c in contenus:
 		poser.call({"id": _nouvel_id(m), "genre": "objet", "sous": "cachette", "contenu": c, "etat": "actif"})
+	separer_paisibles(donjon, etage)
 	ecarter_des_salles_paisibles(donjon, etage)
 	_fixer_elites(donjon, etage, m)
 	# Le Chevalier de la mort commence chaque partie au milieu des cryptes (demande de l'utilisateur 2026-11-10) : le
@@ -517,8 +590,174 @@ static func preparer_etage(donjon, etage: int) -> void:
 	ecarter_des_salles_interdites(donjon, etage)
 	_poser_prisonniers(donjon, etage, m)
 	poser_commis(donjon, etage)
-	_poser_cle_boss(donjon, etage, m, salles_pour_ennemis(donjon, etage), dist)  # après : l'élite à la clé ne bouge plus
+	_poser_cle_boss(donjon, etage, m, salles_pour_ennemis(donjon, etage), dist)
+	ranger_ennemis(donjon, etage)
+	_garantir_elites(donjon, etage, m, dist)
 	Karma.synchroniser(donjon)  # vitesse des Chevaliers de la mort de ce nouvel étage selon le karma
+
+
+## Élites facultatives au moins posées sur chaque étage (demande de l'utilisateur, 2026-12-28 : leur âme donne un point de magie), en plus
+## de celle qui porte la clé du boss, qu'il faut vaincre pour avancer. Les cryptes ont la leur (« nombre_elites » de zones.json).
+const ELITES_PAR_ETAGE := 2
+
+
+## Pose les élites qui manquent pour en avoir ELITES_PAR_ETAGE : dans un cul-de-sac (l'ennemi ordinaire qui s'y trouve en devient une,
+## sinon une nouvelle), à défaut dans une salle qu'on peut contourner ; loin du départ de préférence.
+static func _garantir_elites(donjon, etage: int, m: Dictionary, dist: Dictionary) -> void:
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	var evitees := []
+	var libres := 0
+	for i in salles:
+		for p in salles[i].get("presences", []):
+			if p.get("genre") == "groupe" and p.get("elite", false):
+				evitees.append(i)
+				libres += int(not p.has("cle_boss"))
+	while libres < ELITES_PAR_ETAGE:
+		var choix := salles_optionnelles(donjon, etage, evitees).filter(func(i): return not salles[i].get("depart", false) \
+			and not Zones.refuge(salles[i]) and ouverte_au(salles, {"genre": "groupe", "elite": true}, i) and not Zones.elites_fixes(Zones.zone_salle(salles[i])) \
+			and salles[i]["presences"].all(func(p): return not p.get("genre", "") in ENNEMIS_ECARTES or p["genre"] == "groupe"))
+		if choix.is_empty():
+			return
+		choix.shuffle()
+		var note := func(i) -> int:
+			return (4 if impasse(salles[i]) else 0) + (2 if int(dist.get(i, 0)) >= 3 else 0) \
+				+ int(salles[i]["presences"].any(func(p): return p.get("genre") == "groupe" and not p.get("pacifique", false)))
+		choix.sort_custom(func(a, b): return note.call(a) > note.call(b))
+		var ici: String = choix[0]
+		var groupes: Array = salles[ici]["presences"].filter(func(p): return p.get("genre") == "groupe")
+		var g: Dictionary = groupes[0] if not groupes.is_empty() else nouveau_groupe(donjon, m, etage, Zones.zone_ennemis(salles[ici]))
+		if groupes.is_empty():
+			salles[ici]["presences"].append(g)
+		g["elite"] = true
+		g["pacifique"] = false
+		g["nombre"] = 1
+		g.erase("membres")
+		g.erase("seul")
+		evitees.append(ici)
+		libres += 1
+
+
+## Cul-de-sac où une élite peut se tenir (2026-12-28, demande de l'utilisateur) : une seule voisine, aucun passage de niveau, pas un
+## refuge ni la salle d'un diablotin ou d'une succube.
+static func impasse(salle: Dictionary) -> bool:
+	return salle.get("connections", []).size() == 1 and not salle.has("passage_niveau") and not Zones.refuge(salle) and not salle_paisible(salle)
+
+
+## Salles « optionnelles » de l'étage (2026-12-28, demande de l'utilisateur) : on peut aller partout ailleurs sans y passer
+## (culs-de-sac et salles qu'une boucle contourne), même en évitant aussi les salles ``evitees``, et aucun passage vers un
+## autre niveau n'en part. Culs-de-sac d'abord.
+static func salles_optionnelles(donjon, etage: int, evitees := []) -> Array:
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	var liste := salles_pour_ennemis(donjon, etage).filter(func(i): return not i in evitees and _contournable(salles, i, evitees))
+	liste.sort_custom(func(a, b): return salles[a]["connections"].size() < salles[b]["connections"].size())
+	return liste
+
+
+## Sans la salle ``i`` ni les salles ``evitees``, tout le reste se rejoint encore, et chaque salle évitée garde un accès.
+static func _contournable(salles: Dictionary, i: String, evitees: Array) -> bool:
+	if salle_paisible(salles[i]) or salles[i].has("passage_niveau"):
+		return false
+	var fermees := evitees + [i]
+	for e in fermees:
+		if salles[e]["connections"].all(func(v): return str(v) in fermees):
+			return false
+	var voisines: Array = salles[i]["connections"].map(func(v): return str(v)).filter(func(v): return not v in fermees)
+	var vues := {voisines[0]: true}
+	var file := [voisines[0]]
+	while not file.is_empty():
+		for v in salles[file.pop_back()].get("connections", []):
+			if not vues.has(str(v)) and salles.has(str(v)) and not str(v) in fermees:
+				vues[str(v)] = true
+				file.append(str(v))
+	return voisines.all(func(v): return vues.has(v))
+
+
+## Règles du 2026-12-28 (demandes de l'utilisateur) : **un seul ennemi par salle** (groupe ou porteur, combats en 1 contre 1)
+## et **les élites dans des culs-de-sac** (impasse), jamais dans une salle de passage. Un ennemi en trop va dans une salle libre
+## (sinon il disparaît) ; une élite change de place avec l'ennemi ordinaire d'un cul-de-sac, ou redevient ordinaire s'il n'y en a
+## plus (celle qui porte la clé du boss ou un objet de quête va alors dans une salle qu'on peut contourner : anciens étages). La salle du héros et les ennemis qu'il a fuis ne changent pas. Sans effet quand tout est en règle :
+## appelé aussi à l'ouverture d'une partie, pour les anciennes.
+static func ranger_ennemis(donjon, etage: int) -> void:
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	var ici := str(donjon.salle_actuelle[1]) if int(donjon.salle_actuelle[0]) == etage else ""
+	var de_la_salle := func(i) -> Array:
+		return salles[i].get("presences", []).filter(func(p): return p.get("genre", "") in ENNEMIS_ECARTES and p.get("etat", "actif") == "actif")
+	var precieux := func(p: Dictionary) -> bool:
+		return p["genre"] == "porteur" or p.has("cle_boss") or p.has("objets_quete") or p.has("nom_elite") or p.has("evenement_victoire")
+	var valeur := func(p: Dictionary) -> int:
+		return (8 if p.get("fui", false) else 0) + (4 if precieux.call(p) else 0) + (2 if p.get("elite", false) else 0) \
+			+ (1 if not p.get("pacifique", false) else 0)
+	var accueil := salles_pour_ennemis(donjon, etage).filter(func(i): return i != ici and not salle_paisible(salles[i]))
+	accueil.shuffle()
+	for i in salles:
+		var liste: Array = de_la_salle.call(i)
+		for p in liste:
+			if p["genre"] == "groupe" and p.get("membres", []).size() > MAX_PAR_GROUPE:  # ancienne partie
+				p["membres"] = p["membres"].slice(0, MAX_PAR_GROUPE)
+			if p["genre"] == "groupe":
+				p["nombre"] = clampi(int(p.get("nombre", 1)), 1, MAX_PAR_GROUPE)
+		if liste.size() < 2 or i == ici:
+			continue
+		liste.sort_custom(func(a, b): return valeur.call(a) > valeur.call(b))
+		for p in liste.slice(1):
+			var libres := accueil.filter(func(j): return de_la_salle.call(j).is_empty() and ouverte_au(salles, p, j) \
+				and Zones.zone_salle(salles[j]) == Zones.zone_salle(salles[i]))
+			if libres.is_empty() and precieux.call(p):
+				libres = accueil.filter(func(j): return de_la_salle.call(j).is_empty() and ouverte_au(salles, p, j))
+			if not libres.is_empty():
+				salles[i]["presences"].erase(p)
+				salles[libres[0]]["presences"].append(p)
+			elif not precieux.call(p):
+				salles[i]["presences"].erase(p)
+	var depart := ""
+	var elites := []
+	var evitees := []  # salles des élites en place : on doit pouvoir les éviter toutes à la fois
+	for i in salles:
+		if salles[i].get("depart", false):
+			depart = i
+		for p in de_la_salle.call(i):
+			if p.get("elite", false) and not p.get("fui", false) and i != ici:
+				elites.append([p, i])
+	elites.sort_custom(func(a, b): return valeur.call(a[0]) > valeur.call(b[0]))
+	var dist := distances_depuis(salles, depart) if depart != "" else {}
+	for c in elites:
+		var p: Dictionary = c[0]
+		var i: String = c[1]
+		if impasse(salles[i]):
+			evitees.append(i)
+			continue
+		var peut := func(j) -> bool:
+			return j != ici and not j in evitees and ouverte_au(salles, p, j) \
+				and (Zones.zone_salle(salles[j]) == Zones.zone_salle(salles[i]) or p.has("cle_boss")) \
+				and de_la_salle.call(j).all(func(q): return not q.get("elite", false) and not q.get("fui", false) and not precieux.call(q) \
+					and ouverte_au(salles, q, i))
+		var choix := salles_pour_ennemis(donjon, etage).filter(func(j): return impasse(salles[j]) and peut.call(j))
+		if choix.is_empty() and precieux.call(p):
+			if not Zones.refuge(salles[i]) and _contournable(salles, i, evitees):
+				evitees.append(i)
+				continue
+			choix = salles_optionnelles(donjon, etage, evitees).filter(peut)
+		if p.has("cle_boss"):  # loin du départ, comme avant
+			var loin := choix.filter(func(j): return int(dist.get(j, 0)) >= DISTANCE_CLE_BOSS)
+			if loin.is_empty():
+				choix.sort_custom(func(a, b): return int(dist.get(a, 0)) > int(dist.get(b, 0)))
+			else:
+				choix = loin
+		if choix.is_empty():
+			if not precieux.call(p):
+				p["elite"] = false
+				for _k in 60:  # nouveau groupe ordinaire, d'une espèce permise dans la salle
+					p.erase("membres")
+					if not interdite_a(salles[i], p):
+						break
+			continue
+		var vers: String = choix[0]
+		evitees.append(vers)
+		for q in de_la_salle.call(vers):
+			salles[vers]["presences"].erase(q)
+			salles[i]["presences"].append(q)
+		salles[i]["presences"].erase(p)
+		salles[vers]["presences"].append(p)
 
 
 ## Niveau unique (cryptes, 2026-11-03) : seulement ses ennemis, selon la zone de ses salles (cryptes : squelettes et
@@ -532,14 +771,14 @@ static func _preparer_niveau_unique(donjon, etage: int, m: Dictionary) -> void:
 	var pour_ennemis := salles_pour_ennemis(donjon, etage)
 	for i in pour_ennemis:
 		for _g in _pondere(GROUPES_PAR_SALLE):
-			salles[i]["presences"].append(nouveau_groupe(donjon, m, etage, Zones.zone_salle(salles[i])))
+			salles[i]["presences"].append(nouveau_groupe(donjon, m, etage, Zones.zone_ennemis(salles[i])))
 	for i in pour_ennemis:
 		var deja: bool = salles[i]["presences"].any(func(q): return q["genre"] == "groupe")
 		if not deja and randf() < CHANCE_ISOLE:
 			var isole := {"id": _nouvel_id(m), "genre": "groupe", "etat": "actif", "nombre": 1,
 				"elite": false, "pacifique": false, "seul": true}
-			if Zones.zone_salle(salles[i]) != "":
-				isole["zone_ennemis"] = Zones.zone_salle(salles[i])
+			if Zones.zone_ennemis(salles[i]) != "":
+				isole["zone_ennemis"] = Zones.zone_ennemis(salles[i])
 			salles[i]["presences"].append(isole)
 	_fixer_elites(donjon, etage, m)
 	# Le Chevalier de la mort commence chaque partie au milieu des cryptes (demande de l'utilisateur 2026-11-10) : le
@@ -559,6 +798,7 @@ static func _preparer_niveau_unique(donjon, etage: int, m: Dictionary) -> void:
 	ecarter_des_salles_interdites(donjon, etage)
 	_poser_prisonniers(donjon, etage, m)
 	poser_commis(donjon, etage)  # bibliothèque, laboratoire : niveaux à part depuis le 2026-11-10
+	ranger_ennemis(donjon, etage)
 
 
 ## Commis (2026-11-04, demande de l'utilisateur) : un dans la cuisine du bloc cuisine (il explique la cuisine), un
@@ -571,11 +811,12 @@ const COMMIS := {"bloc_cuisine_cuisine": [{"role": "cuisine", "pos": [455, 352]}
 	# Améliorations d'armes (2026-11-09, AmeliorationsArmes) : le forgeron (rôle « armurier » : il a remplacé
 	# l'armurier le 2026-11-11, décision de l'utilisateur) devant la forge, l'alchimiste près des alambics,
 	# l'enchanteresse (rôle « enchanteur ») dans la salle de lecture. Leurs aides (2026-11-11, demande de l'utilisateur) :
-	# l'apprenti forgeron et l'apprenti alchimiste à côté de leur maître ; la bibliothécaire et son assistante dans le
+	# l'apprenti forgeron et l'apprenti alchimiste dans la salle voisine de leur maître (2026-12-28, demande de l'utilisateur) ; la bibliothécaire et son assistante dans le
 	# vestibule de la bibliothèque (à droite du grand bureau). On leur parle (dialogues « commis_<rôle> »).
-	"bloc_laboratoire_fourneaux_forge": [{"role": "armurier", "pos": [476, 396]}, {"role": "apprenti_forgeron", "pos": [400, 432]}],
-	"bloc_laboratoire_distillation_cornues": [{"role": "alchimiste", "pos": [504, 395]},
-		{"role": "apprenti_alchimiste", "pos": [600, 422]}],
+	"bloc_laboratoire_fourneaux_forge": [{"role": "armurier", "pos": [476, 396]}],
+	"bloc_laboratoire_fourneaux_creusets": [{"role": "apprenti_forgeron", "pos": [262, 432]}],
+	"bloc_laboratoire_distillation_cornues": [{"role": "alchimiste", "pos": [504, 395]}],
+	"bloc_laboratoire_distillation_lustre": [{"role": "apprenti_alchimiste", "pos": [540, 405]}],
 	"bloc_bibliotheque_lecture": [{"role": "enchanteur", "pos": [446, 402]}],
 	"bloc_bibliotheque_vestibule": [{"role": "bibliothecaire", "pos": [505, 412]}, {"role": "assistante", "pos": [612, 410]}]}
 
@@ -583,19 +824,67 @@ const COMMIS := {"bloc_cuisine_cuisine": [{"role": "cuisine", "pos": [455, 352]}
 ## Pose les commis dans les salles de l'étage dont l'image en a un (aussi à la lecture d'une salle : anciennes parties).
 static func poser_commis(donjon, etage: int) -> void:
 	var salles: Dictionary = donjon.plan_donjon[etage]
+	# Parties commencées avant un déménagement : le commis rejoint sa nouvelle salle avec sa boutique
+	for i in salles:
+		for p in salles[i].get("presences", []).filter(func(q): return q.get("sous", "") == "commis"):
+			if _roles(donjon, salles, salles[i]).has(p["role"]):
+				continue
+			for vers in salles:
+				if _roles(donjon, salles, salles[vers]).has(p["role"]):
+					salles[i]["presences"].erase(p)
+					_poser_commis_salle(donjon, etage, salles[vers])
+					var la: Dictionary = salles[vers]["presences"].filter(func(q): return q.get("role", "") == p["role"])[0]
+					if p.has("boutique"):
+						la["boutique"] = p["boutique"]
+					break
 	for i in salles:
 		_poser_commis_salle(donjon, etage, salles[i])
+
+
+## Commis qui ont leur place dans la salle en ce moment : COMMIS, sauf les apprentis partis à leur réserve (Marchand.RESERVES), qui y sont.
+static func postes(donjon, salles: Dictionary, salle: Dictionary) -> Array:
+	var image := _image(salle)
+	var liste: Array = COMMIS.get(image, [])
+	if not Marchand.en_course(U.ga(donjon, "personnage", null)):
+		return liste
+	var presentes := salles.values().map(_image)
+	liste = liste.filter(func(c): return not Marchand.RESERVES.has(c["role"]) or not Marchand.RESERVES[c["role"]]["image"] in presentes)
+	for role in Marchand.RESERVES:
+		var chez_lui := presentes.any(func(im): return COMMIS.get(im, []).any(func(c): return c["role"] == role))
+		if chez_lui and Marchand.RESERVES[role]["image"] == image:
+			liste.append({"role": role, "pos": Marchand.RESERVES[role]["pos"]})
+	return liste
+
+
+static func _image(salle: Dictionary) -> String:
+	return String(salle.get("salle_peinte", {}).get("image", ""))
+
+
+static func _roles(donjon, salles: Dictionary, salle: Dictionary) -> Array:
+	return postes(donjon, salles, salle).map(func(c): return c["role"])
+
+
+## L'apprenti ``p`` est-il à sa réserve ? (d'après l'image de la salle où il a été posé)
+static func a_la_reserve(p: Dictionary) -> bool:
+	return String(p.get("pos_image", "")).trim_suffix("_m") == Marchand.RESERVES.get(p.get("role", ""), {}).get("image", "-")
+
+
+## Apprentis de la salle partis chercher leur marchandise.
+static func apprentis_partis(donjon, salle: Dictionary) -> Array:
+	var la := _roles(donjon, donjon.plan_donjon[donjon.salle_actuelle[0]], salle)
+	return COMMIS.get(_image(salle), []).map(func(c): return c["role"]).filter(func(r): return not r in la)
 
 
 static func _poser_commis_salle(donjon, etage: int, salle: Dictionary) -> void:
 	var info: Dictionary = salle.get("salle_peinte", {})
 	var image := String(info.get("image", ""))
-	if not COMMIS.has(image):
+	var ici := postes(donjon, donjon.plan_donjon[etage], salle)
+	if ici.is_empty():
 		return
 	if not salle.has("presences"):
 		salle["presences"] = []
 	var miroir := bool(info.get("miroir", false))
-	for c in COMMIS[image]:
+	for c in ici:
 		if salle["presences"].any(func(p): return p.get("sous", "") == "commis" and p.get("role", "") == c["role"]):
 			continue
 		var pos: Array = c["pos"]
@@ -633,6 +922,14 @@ static func _poser_prisonniers(donjon, etage: int, m: Dictionary) -> void:
 			salles[i]["presences"].append(prisonnier)
 			cellules.append([prisonnier, image])
 	QuetesPrisonniers.assigner(donjon, etage, cellules)
+	retirer_prisonniers_sans_quete(donjon, etage)
+
+
+## Seuls les prisonniers qui donnent une quête restent (2026-12-29, demande de l'utilisateur). Appelé aussi à l'ouverture d'une partie.
+static func retirer_prisonniers_sans_quete(donjon, etage: int) -> void:
+	for salle in donjon.plan_donjon[etage].values():
+		if salle.has("presences"):
+			salle["presences"] = salle["presences"].filter(func(p): return p.get("sous", "") != "prisonnier_cellule" or p.has("quete"))
 
 
 ## La salle du boss est fermée ; sa clé est confiée à une élite loin du départ (une élite existante, sinon un groupe
@@ -670,8 +967,8 @@ static func _poser_cle_boss(donjon, etage: int, m: Dictionary, ordinaires: Array
 	elif not hors_zones.is_empty():
 		porteur = {"id": _nouvel_id(m), "genre": "groupe", "etat": "actif", "nombre": 1, "elite": true, "pacifique": false}
 		var ici: String = hors_zones.pick_random()
-		if Zones.zone_salle(salles[ici]) != "":
-			porteur["zone_ennemis"] = Zones.zone_salle(salles[ici])
+		if Zones.zone_ennemis(salles[ici]) != "":
+			porteur["zone_ennemis"] = Zones.zone_ennemis(salles[ici])
 		salles[ici]["presences"].append(porteur)
 	if not porteur.is_empty():
 		porteur["cle_boss"] = etage
@@ -794,6 +1091,9 @@ static func territoires(salles: Dictionary) -> Dictionary:
 static func _poser_geoliers(donjon, etage: int, loin: Array, dist: Dictionary) -> void:
 	var salles: Dictionary = donjon.plan_donjon[etage]
 	var terr := territoires(salles)
+	if GEOLIERS_PAR_ETAGE == 1:
+		ajouter_menace(donjon, etage, "geolier", loin)
+		return
 	if terr.is_empty():
 		for _k in GEOLIERS_SANS_SECTEURS:
 			ajouter_menace(donjon, etage, "geolier", loin)
@@ -879,9 +1179,18 @@ static func presences(donjon, salle: Dictionary) -> Array:
 		ecarter_des_salles_paisibles(donjon, int(donjon.salle_actuelle[0]))
 	if not ennemis_interdits(salle).is_empty():
 		ecarter_des_salles_interdites(donjon, int(donjon.salle_actuelle[0]))
-	_poser_commis_salle(donjon, int(donjon.salle_actuelle[0]), salle)  # parties d'avant les commis
+	var commis := []
+	for p in salle.get("presences", []):
+		if p.get("sous", "") == "commis":
+			commis.append(p["role"])
+	var attendus := _roles(donjon, donjon.plan_donjon[int(donjon.salle_actuelle[0])], salle)
+	if commis.size() != attendus.size() or attendus.any(func(r): return not commis.has(r)):
+		poser_commis(donjon, int(donjon.salle_actuelle[0]))  # parties d'avant les commis, ou d'avant leur déménagement
 	var liste := []
 	for p in salle.get("presences", []):
+		# Parties commencées avant les loups des grands espaces : les groupes jamais vus y suivent les nouveaux réglages
+		if p["genre"] == "groupe" and not p.has("membres") and not p.has("zone_ennemis") and Zones.zone_ennemis(salle) == Zones.ESPACE_OUVERT:
+			p["zone_ennemis"] = Zones.ESPACE_OUVERT
 		if p.get("etat", "actif") == "actif" or (p["genre"] == "objet" and not p["sous"] in ["cachette", "cadavre", "objet_quete"]):
 			liste.append(p)
 	return liste
@@ -903,7 +1212,7 @@ static func membres(p: Dictionary) -> Array:
 	if not p.has("membres"):
 		var liste := []
 		var groupe: bool = p.get("genre", "") == "groupe"
-		var nombre := maxi(1, int(p.get("nombre", 1))) if groupe else 1
+		var nombre := clampi(int(p.get("nombre", 1)), 1, MAX_PAR_GROUPE) if groupe else 1
 		var r := Zones.reglages(String(p.get("zone_ennemis", "")))
 		var elite: bool = groupe and p.get("elite", false)
 		# Une seule sorte par groupe (zones.json, « ennemis ») ; boss, porteurs et pacifiques : gobelins
@@ -924,7 +1233,7 @@ static func membres(p: Dictionary) -> Array:
 		for k in liste.size():
 			if liste[k]["sous_classe"] in Creatures.SQUELETTES_DE_GROUPE:
 				places.append(k)
-		if places.size() >= 2:
+		if not elite and places.size() >= mini(2, MAX_PAR_GROUPE):
 			places.shuffle()
 			for mage in [["mage_squelette", "chance_mage_squelette"], ["elementaliste_squelette", "chance_elementaliste_squelette"]]:
 				if not places.is_empty() and randf() < float(r.get(mage[1], 0.0)):
@@ -933,11 +1242,20 @@ static func membres(p: Dictionary) -> Array:
 			p["vitesse_poursuite"] = VITESSE_SQUELETTES
 		# Un loup n'est jamais seul : il accompagne un archer ou un chaman
 		var dresseur := liste.any(func(mb): return mb["sous_classe"] in ["archer", "chaman"])
-		if groupe and dresseur and Zones.est_gobelin(sorte) and not p.get("seul", false) and liste.size() < MAX_PAR_GROUPE \
-				and randf() < float(r["chance_loup"]):
-			liste.append(Creatures.membre("loup"))
+		if groupe and dresseur and Zones.est_gobelin(sorte) and not p.get("seul", false) and randf() < float(r["chance_loup"]):
+			if liste.size() < MAX_PAR_GROUPE:
+				liste.append(Creatures.membre("loup"))
+			elif MAX_PAR_GROUPE == 1 and not elite and not p.get("pacifique", false):
+				liste[0] = Creatures.membre("loup")  # 1 contre 1 : il rôde sans son maître
 		p["membres"] = liste
-	return p["membres"]
+	# Parties d'avant le 2026-12-28 : gobelins retirés remplacés (sauf le boss), variante donnée aux autres
+	var l: Array = p["membres"]
+	for k in l.size():
+		if Zones.retire(String(l[k].get("sous_classe", ""))) and p.get("genre", "") in ["groupe", "porteur"]:
+			l[k] = Zones.membre("gobelin")
+		elif not l[k].has("variante"):
+			l[k]["variante"] = DonneesEnnemis.variante_au_hasard(String(l[k].get("sous_classe", "")))
+	return l
 
 
 ## Ennemis d'une présence (au moment du contact), d'après ses ``membres``.
@@ -947,7 +1265,7 @@ static func ennemis_de(donjon, p: Dictionary) -> Array:
 	var liste := []
 	if genre == "boss":
 		var mb: Dictionary = membres(p)[0]
-		var boss := Gobelin.nouveau(donjon, n).generer_boss_gobelin(donjon, n, [mb["classe"], mb["sous_classe"]])
+		var boss := Gobelin.nouveau(donjon, n).generer_boss_gobelin(donjon, n, [mb["classe"], mb["sous_classe"], DonneesEnnemis.sorte_de(mb)])
 		boss._d["image"] = mb["image"]
 		var m := meta(donjon, int(donjon.salle_actuelle[0]))
 		if m.has("boss_faiblesse"):
@@ -957,7 +1275,7 @@ static func ennemis_de(donjon, p: Dictionary) -> Array:
 		liste.append(creer_imbattable(donjon))
 	elif genre == "porteur":
 		var mp: Dictionary = membres(p)[0]
-		var porteur := Gobelin.nouveau(donjon, n).generer_mini_boss_gobelin(donjon, n, [mp["classe"], mp["sous_classe"]])
+		var porteur := Gobelin.nouveau(donjon, n).generer_mini_boss_gobelin(donjon, n, [mp["classe"], mp["sous_classe"], DonneesEnnemis.sorte_de(mp)])
 		porteur._d["image"] = mp["image"]
 		porteur._d["nom"] = "Porteur " + String(porteur._d["nom"]).trim_prefix("Élite ")
 		porteur._d["points_de_vie_max"] = int(porteur._d["points_de_vie_max"] * 1.5)
@@ -968,14 +1286,14 @@ static func ennemis_de(donjon, p: Dictionary) -> Array:
 		var tous := membres(p)
 		for k in tous.size():
 			var mg: Dictionary = tous[k]
-			var cs := [mg["classe"], mg["sous_classe"]]
+			var cs := [mg["classe"], mg["sous_classe"], DonneesEnnemis.sorte_de(mg)]
 			var g: Gobelin
 			if Creatures.est_creature(mg["sous_classe"]):
-				g = Creatures.creer(donjon, mg["sous_classe"])
+				g = Creatures.creer(donjon, mg["sous_classe"], cs[2])
 			elif k == 0 and p.get("elite", false):
 				g = Gobelin.nouveau(donjon, n).generer_mini_boss_gobelin(donjon, n, cs)
 				# Équipement lâché à sa mort, avec la chance réglée dans l'éditeur des ennemis (100 % par défaut)
-				g._d["butin_garanti"] = randf() * 100.0 < float(DonneesEnnemis.butin_du_jeu(String(cs[1]), "elite_objet"))
+				g._d["butin_garanti"] = randf() * 100.0 < float(DonneesEnnemis.butin_du_jeu(cs[2], "elite_objet"))
 				if p.has("nom_elite"):  # élite d'une quête de prisonnier (« Faux prisonnier »)
 					g._d["nom"] = String(p["nom_elite"])
 				if p.get("renforce", false):  # élite+ d'une quête de prisonnier
@@ -1308,6 +1626,42 @@ static func vacarme(donjon) -> int:
 	return chevaliers
 
 
+## La barre de bruit de la salle du héros est pleine (2026-12-27, demande de l'utilisateur) : l'ennemi qui surgit. Le
+## boss s'il est là (jamais une élite : le bruit ne la dérange pas, demande de l'utilisateur, 2026-12-28), sinon un groupe (ou un porteur) de l'étage qui se tenait dans cette salle sans se montrer, sinon un
+## nouveau groupe de sa zone (1 ou plusieurs ennemis). Vide : aucun (refuge, ou toutes les sortes interdites ici).
+static func ennemis_du_bruit(donjon) -> Dictionary:
+	var salle: Dictionary = donjon.salle_courante()
+	if Zones.refuge(salle):
+		return {}
+	if not salle.has("presences"):
+		salle["presences"] = []
+	for genre in ["boss", "porteur", "groupe"]:
+		for p in salle["presences"]:
+			if p["genre"] == genre and p.get("etat", "actif") == "actif" and not p.get("pacifique", false):
+				return p if genre == "boss" or not p.get("elite", false) else {}
+	var etage := int(donjon.salle_actuelle[0])
+	for _k in 60:
+		var g := nouveau_groupe(donjon, meta(donjon, etage), etage, Zones.zone_ennemis(salle))
+		g["pacifique"] = false
+		g["elite"] = false
+		if interdite_a(salle, g):
+			continue
+		salle["presences"].append(g)
+		return g
+	return {}
+
+
+## Ennemis qu'on voit dans la salle (2026-12-27, demande de l'utilisateur : « quelques ennemis présents dans certaines
+## salles ») : groupes et porteurs, et tout ennemi que le héros a déjà fui ici (« fui »). Les chasseurs (geôliers,
+## chevalier) ne se montrent pas d'eux-mêmes. ``hostiles`` : sans les pacifiques.
+static func ennemis_visibles(salle: Dictionary, hostiles := false) -> Array:
+	if Zones.refuge(salle):
+		return []
+	return salle.get("presences", []).filter(func(p): return p.get("etat", "actif") == "actif" \
+		and (p.get("genre", "") in ENNEMIS_ECARTES or p.get("fui", false)) and p.get("genre", "") != "boss" \
+		and not (hostiles and p.get("pacifique", false)))
+
+
 ## Chance de fuir le combat en cours.
 static func chance_fuite(joueur, ennemis: Array) -> float:
 	for e in ennemis:
@@ -1334,6 +1688,9 @@ static func apres_victoire(donjon, p: Dictionary) -> String:
 		p["objets"] = []
 	if p["genre"] == "boss":
 		Statistiques.noter(donjon.personnage, "boss_vaincus")
+	if p["genre"] in ["groupe", "porteur", "boss"]:  # Codex de chair
+		for mb in membres(p):
+			messages.append(Codex.noter_victoire(donjon.personnage, String(mb.get("sous_classe", ""))))
 	if p.has("evenement_victoire"):  # élite envoyé par un prisonnier (QuetesPrisonniers)
 		QuetesPrisonniers.evenement(donjon, String(p["evenement_victoire"]))
 	return " ".join(messages.filter(func(x): return x != ""))
@@ -1367,6 +1724,7 @@ static func laisser_cadavre(donjon, p: Dictionary, pos = null, cle_image := "") 
 	var m := meta(donjon, etage)
 	var corps := {"id": _nouvel_id(m), "genre": "objet", "sous": "cadavre", "etat": "actif", "ames": ames_de(p),
 		"pacifique": p.get("pacifique", false), "fouille": false, "membres": membres(p).duplicate(true),
+		"elite": p.get("elite", false),
 		"nom_corps": "le boss" if p["genre"] == "boss" else ("les corps" if membres(p).size() > 1 else "le corps")}
 	if p.has("cle_boss"):
 		corps["cle_boss"] = p["cle_boss"]
@@ -1419,6 +1777,9 @@ static func cadavre(donjon, p: Dictionary) -> String:
 				n, "s" if n > 1 else "", int(U.num(joueur, "ames")), Personnage.AMES_PAR_POINT]
 			if points > 0:
 				texte_ames += " +%d point%s de caractéristique à répartir (touche C)." % [points, "s" if points > 1 else ""]
+			if p.get("elite", false):  # demande de l'utilisateur, 2026-12-28
+				joueur.nouvelle_magie_a_apprendre = int(U.num(joueur, "nouvelle_magie_a_apprendre")) + 1
+				texte_ames += " L'âme de l'élite vous donne 1 point de magie (grimoire, touche M)."
 			messages.append(texte_ames)
 		else:
 			break
@@ -1435,7 +1796,8 @@ static func cadavre(donjon, p: Dictionary) -> String:
 ## coffre des confiscations est près de cette prison. Le geôlier repart dans une autre salle (de son territoire).
 ## Depuis le 2026-11-04, un geôlier de coin enferme le héros dans **sa** prison.
 ## Renvoie le message à afficher.
-static func capturer(donjon, geolier: Dictionary) -> String:
+## ``rendu`` (2026-12-28) : le héros s'est rendu, toutes ses affaires vont dans le coffre (rien de perdu ni de porté).
+static func capturer(donjon, geolier: Dictionary, rendu := false) -> String:
 	var etage := int(donjon.salle_actuelle[0])
 	preparer_etage(donjon, etage)
 	var m := meta(donjon, etage)
@@ -1460,8 +1822,16 @@ static func capturer(donjon, geolier: Dictionary) -> String:
 	var coffre := []
 	var portes := []
 	var perdus := 0
+	# Toujours un coffre avec des affaires du héros (demande de l'utilisateur, 2026-12-28) : sans arme, un objet y va d'office
+	var garanti = objets.pick_random() if arme == null and not objets.is_empty() else null
 	for objet in objets:
-		if objet == arme:
+		if objet == garanti or ObjetsDivers.est_livre_rare(objet.nom):  # un livre rare n'existe qu'une fois : jamais perdu
+			coffre.append(objet)
+			continue
+		if objet == arme or rendu:
+			if objet != arme:
+				coffre.append(objet)
+				continue
 			coffre.push_front(objet)  # rendue en premier à l'ouverture du coffre : c'est elle qui est rééquipée
 			continue
 		var sort := _pondere({0: CONFISCATION["coffre"], 1: CONFISCATION["perdu"], 2: CONFISCATION["porteur"]})
@@ -1483,13 +1853,22 @@ static func capturer(donjon, geolier: Dictionary) -> String:
 	var pour_porteurs := ailleurs.filter(func(i): return not salle_paisible(salles[i]) and not Zones.refuge(salles[i]))
 	if pour_porteurs.is_empty():
 		pour_porteurs = ailleurs
-	if not coffre.is_empty() or or_confisque > 0:
-		salles[salle_du_coffre(salles, cachot, ailleurs)]["presences"].append({"id": _nouvel_id(m), "genre": "objet", "sous": "coffre_confisque",
-			"etat": "actif", "objets": coffre, "or": or_confisque})
+	# À chaque capture, un coffre neuf et fermé remplace l'ancien, ouvert ou non ; ce qui restait dans l'ancien y passe
+	for i in salles:
+		for p in salles[i].get("presences", []).duplicate():
+			if p.get("sous", "") == "coffre_confisque":
+				if p.get("etat", "actif") == "actif":
+					coffre.append_array(p.get("objets", []))
+					or_confisque += int(p.get("or", 0))
+				salles[i]["presences"].erase(p)
+	salles[salle_du_coffre(salles, cachot, ailleurs)]["presences"].append({"id": _nouvel_id(m), "genre": "objet", "sous": "coffre_confisque",
+		"etat": "actif", "objets": coffre, "or": or_confisque})
 	while not portes.is_empty():
 		var lot := portes.slice(0, OBJETS_PAR_PORTEUR)
 		portes = portes.slice(OBJETS_PAR_PORTEUR)
-		salles[pour_porteurs.pick_random()]["presences"].append({"id": _nouvel_id(m), "genre": "porteur", "etat": "actif", "objets": lot})
+		var libres := pour_porteurs.filter(func(i): return ennemis_visibles(salles[i]).is_empty())
+		salles[(libres if not libres.is_empty() else pour_porteurs).pick_random()]["presences"].append(
+			{"id": _nouvel_id(m), "genre": "porteur", "etat": "actif", "objets": lot})
 	# Le geôlier quitte sa salle pour une autre (jamais le cachot ni un refuge)
 	var pour_geolier := ailleurs.filter(func(i): return ouverte_au(salles, geolier, i) and i != str(donjon.salle_actuelle[1]))
 	_deplacer(salles, geolier, (pour_geolier if not pour_geolier.is_empty() else ailleurs).pick_random())
@@ -1497,9 +1876,168 @@ static func capturer(donjon, geolier: Dictionary) -> String:
 	salles[cachot]["visitee"] = true
 	joueur.points_de_vie = maxf(joueur.points_de_vie, 1)
 	Statistiques.noter(joueur, "captures")
+	geolier["calme"] = CALME_CAPTURE
+	if rendu:
+		return "Le geôlier vous emmène sans un coup. Vous êtes au cachot ; toutes vos affaires sont dans un coffre, pas loin d'ici."
 	return ("Le geôlier vous assomme. Vous vous réveillez au cachot, dépouillé de tout. " +
 		"Vos affaires sont quelque part dans l'étage... certaines sont même portées par des gobelins.%s" % (
 		" (%d objet(s) perdus pour de bon)" % perdus if perdus > 0 else ""))
+
+
+# --- Le geôlier dans la navigation au menu (2026-12-28, demandes de l'utilisateur) -----------------------------------
+## Il fait sa **ronde** : une salle chaque fois que le héros en change, une fois sur deux vers lui. Il n'entre jamais de
+## lui-même dans la salle du héros : on l'entend (signe_geolier), et on tombe sur lui en allant dans la sienne, ou en
+## restant trop longtemps au même endroit (menu_navigation, minuteur caché de 2 minutes). Valeurs choisies par Claude.
+const RONDE_VERS_HEROS := 0.5
+## Changements de salle pendant lesquels il ne bouge pas : après une fuite réussie, après une capture.
+const CALME_FUITE := 2
+const CALME_CAPTURE := 3
+## Fuir tout de suite est plus facile qu'au milieu d'un combat.
+const FUITE_GEOLIER := 0.20
+## Se cacher : chance sans bruit, et ce qu'enlève une barre de bruit pleine. Raté : part des PV max et de l'or perdus.
+const CACHE_BASE := 0.65
+const CACHE_BRUIT := 0.40
+const CACHE_RATE_PV := 0.25
+const CACHE_RATE_OR := 0.5
+## Ses PV : ses blessures restent d'une rencontre à l'autre. Il ne frappe pas : après l'action du héros, il l'emmène.
+## 380 PV et dégâts contondants : demandes de l'utilisateur, 2026-12-30 (80 PV et tranchant avant).
+const GEOLIER_PV := 380
+const GEOLIER_PV_AVANT := 80
+
+
+## Anciennes parties : un seul geôlier reste sur l'étage, et il va partout.
+static func garder_un_geolier(donjon, etage: int) -> void:
+	if GEOLIERS_PAR_ETAGE != 1:
+		return
+	var tous := chasseurs(donjon, etage).filter(func(c): return c[0]["genre"] == "geolier")
+	for k in tous.size():
+		if k > 0:
+			donjon.plan_donjon[etage][tous[k][1]]["presences"].erase(tous[k][0])
+		else:
+			tous[k][0].erase("territoire")
+			tous[k][0].erase("secteur")
+
+
+static func geolier_ici(donjon) -> Dictionary:
+	for p in donjon.salle_courante().get("presences", []):
+		if p.get("genre", "") == "geolier" and p.get("etat", "actif") == "actif":
+			return p
+	return {}
+
+
+## Le héros vient de changer de salle : chaque geôlier de l'étage avance d'une salle.
+static func ronde_geoliers(donjon) -> void:
+	var etage := int(donjon.salle_actuelle[0])
+	if Donjon.est_niveau_unique(etage):
+		return
+	var ici := str(donjon.salle_actuelle[1])
+	var salles: Dictionary = donjon.plan_donjon[etage]
+	var dist := distances_depuis(salles, ici)
+	for c in chasseurs(donjon, etage):
+		var p: Dictionary = c[0]
+		if p["genre"] != "geolier" or c[1] == ici:
+			continue
+		if int(p.get("calme", 0)) > 0:
+			p["calme"] = int(p["calme"]) - 1
+			continue
+		var voisines: Array = salles[c[1]]["connections"].map(func(v): return str(v)).filter(func(v): return v != ici \
+			and ouverte_au(salles, p, v) and not salles[v].get("boss", false) and not salles[v].get("verrouillee", false))
+		if voisines.is_empty():
+			continue
+		if randf() < RONDE_VERS_HEROS:
+			if int(dist.get(c[1], 99)) <= 1:
+				continue  # il écoute à la porte
+			voisines.shuffle()
+			voisines.sort_custom(func(a, b): return int(dist.get(a, 99)) < int(dist.get(b, 99)))
+		else:
+			var sans_retour := voisines.filter(func(v): return v != str(p.get("vient_de", "")))
+			voisines = sans_retour if not sans_retour.is_empty() else voisines
+			voisines.shuffle()
+		p["vient_de"] = c[1]
+		_deplacer(salles, p, voisines[0])
+
+
+## Geôlier le plus proche du héros sur cet étage : [geôlier, sa salle, distance] ; [] s'il n'y en a pas.
+static func geolier_proche(donjon) -> Array:
+	var etage := int(donjon.salle_actuelle[0])
+	var dist := distances_depuis(donjon.plan_donjon[etage], str(donjon.salle_actuelle[1]))
+	var meilleur := []
+	for c in chasseurs(donjon, etage):
+		if c[0]["genre"] == "geolier" and (meilleur.is_empty() or int(dist.get(c[1], 99)) < meilleur[2]):
+			meilleur = [c[0], c[1], int(dist.get(c[1], 99))]
+	return meilleur
+
+
+## Le minuteur du geôlier tourne-t-il ici ? Pas dans un refuge, le jardin, les cryptes ni la salle du boss (fermés pour lui).
+static func geolier_peut_venir(donjon) -> bool:
+	var salle: Dictionary = donjon.salle_courante()
+	return not Donjon.est_niveau_unique(int(donjon.salle_actuelle[0])) and not salle.get("boss", false) \
+		and not fermee_a(salle, "geolier") and not geolier_proche(donjon).is_empty()
+
+
+## Fait entrer le geôlier le plus proche dans la salle du héros ; renvoie le geôlier.
+static func faire_entrer_geolier(donjon) -> Dictionary:
+	var c := geolier_proche(donjon)
+	_deplacer(donjon.plan_donjon[int(donjon.salle_actuelle[0])], c[0], str(donjon.salle_actuelle[1]))
+	return c[0]
+
+
+## Le héros est resté caché : le geôlier repart dans une salle voisine.
+static func eloigner_geolier(donjon, p: Dictionary) -> void:
+	var salles: Dictionary = donjon.plan_donjon[int(donjon.salle_actuelle[0])]
+	var ici := str(donjon.salle_actuelle[1])
+	var voisines: Array = salles[ici]["connections"].map(func(v): return str(v)).filter(func(v): return ouverte_au(salles, p, v) \
+		and not salles[v].get("boss", false) and not salles[v].get("verrouillee", false))
+	if voisines.is_empty():
+		voisines = salles_pour_ennemis(donjon, int(donjon.salle_actuelle[0])).filter(func(v): return v != ici and ouverte_au(salles, p, v))
+	if not voisines.is_empty():
+		p["vient_de"] = ici
+		_deplacer(salles, p, voisines.pick_random())
+
+
+static func chance_cachette(salle: Dictionary) -> float:
+	return CACHE_BASE - CACHE_BRUIT * clampf(float(salle.get("bruit", 0)) / Fouille.BRUIT_MAX, 0.0, 1.0)
+
+
+## Se cacher (2026-12-28, règle de l'utilisateur ; quitter ensuite la salle : PassageDiscret) : chance de base, + 1d2 % tous les 2 points de discrétion.
+const DISCRETION_MAX := 95
+
+
+static func discretion_reussie(base: float, joueur) -> bool:
+	return randf() * 100.0 < minf(DISCRETION_MAX, base * 100.0 + Caracteristiques.tirer_discretion(joueur))
+
+
+## « 65 % », ou « 67 à 69 % » avec de la discrétion.
+static func texte_discretion(base: float, joueur) -> String:
+	var n := Caracteristiques.paliers(U.num(joueur, Caracteristiques.DISCRETION))
+	var bas := mini(DISCRETION_MAX, roundi(base * 100) + n)
+	var haut := mini(DISCRETION_MAX, roundi(base * 100) + n * Caracteristiques.FACES_PAR_POINT)
+	return "%d %%" % bas if bas == haut else "%d à %d %%" % [bas, haut]
+
+
+static func creer_geolier(donjon, p: Dictionary) -> Gobelin:
+	var e := Gobelin.nouveau(donjon, int(donjon.niveau_joueur))
+	e._d["nom"] = "Geôlier"
+	e._d["classe"] = "guerrier"
+	e._d["sous_classe"] = "combattant"
+	e._d["force"] = DonneesEnnemis.force_de("combattant")
+	e._d["sans_animation"] = true
+	e._d["centre_combat"] = true
+	e._d["image"] = "geolier.png"
+	e._d["taille_affichage"] = 1.5
+	# Mêmes attaques et mêmes dés que le gobelin combattant, mais au gourdin
+	for nom in ["Coup_d_epee_mineur", "Botte_secrete"]:
+		var c = e._competence(nom)
+		c._d["des_degats"] = {"contondant": Formules.des_type(e, "tranchant", c)[0]}
+		c._d["type_degats"] = ["contondant"]
+		if nom == "Coup_d_epee_mineur":
+			c._d["nom"] = "Coup de gourdin"
+	if p.has("pv") and not p.has("pv_max"):  # blessé dans une ancienne partie : il garde ses blessures, pas ses anciens PV
+		p["pv"] = int(p["pv"]) + GEOLIER_PV - GEOLIER_PV_AVANT
+	p["pv_max"] = GEOLIER_PV
+	e._d["points_de_vie_max"] = GEOLIER_PV
+	e._d["points_de_vie"] = clampi(int(p.get("pv", GEOLIER_PV)), 1, GEOLIER_PV)
+	return e
 
 
 ## Prison où le geôlier enferme le héros pris dans la salle ``depuis`` (2026-11-03) : la prison des coins la plus
@@ -1689,10 +2227,10 @@ static func action(p: Dictionary) -> String:
 ## Le sort n'est plus « déjà amélioré » depuis le 2026-11-03 (amélioration supprimée, à reforger).
 static func lire_livre(joueur, etage := 1) -> String:
 	Statistiques.noter(joueur, "livres_lus")
-	var palier_max := clampi(etage, 1, 5)
+	var palier_max := clampi(Donjon.niveau_butin(etage), 1, 5)
 	var candidats := []
 	for m in joueur.magies_disponibles:
-		if _palier(m) <= palier_max:
+		if _palier(m) <= palier_max and not Sorts.est_niveau_2(m):  # un niveau 2 a ses conditions : il s'apprend dans le grimoire
 			candidats.append(m)
 	if candidats.is_empty():
 		return "Ce grimoire ne vous apprend rien de neuf."
@@ -1710,7 +2248,7 @@ static func _palier(sort) -> int:
 ## Utilise un pupitre, un râtelier, une cachette ou le coffre des confiscations ; renvoie le message.
 static func utiliser_objet(donjon, p: Dictionary) -> String:
 	var joueur = donjon.personnage
-	var etage := int(donjon.salle_actuelle[0])
+	var etage := Donjon.niveau_butin(donjon.salle_actuelle[0])
 	if p.get("etat") != "actif":
 		return {"pupitre": "Le pupitre est vide.", "ratelier": "Le râtelier est vide.",
 			"coffre_confisque": "Le coffre est vide.", "coffre_gardien": "Le coffre est vide."}.get(p["sous"], "Il n'y a plus rien ici.")
@@ -1737,6 +2275,8 @@ static func utiliser_objet(donjon, p: Dictionary) -> String:
 				joueur.recevoir_objet(objet)
 			joueur.piece_or += int(p.get("or", 0))
 			var n: int = p.get("objets", []).size()
+			if n == 0 and int(p.get("or", 0)) == 0:
+				return "Le coffre est vide : vous n'aviez rien sur vous."
 			p["objets"] = []
 			return "Vos affaires ! Vous récupérez %d objet(s) et %d pièces d'or." % [n, int(p.get("or", 0))]
 		"cachette":

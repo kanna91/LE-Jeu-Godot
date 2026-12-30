@@ -1,0 +1,74 @@
+[
+ {
+  "couleur": "#000080",
+  "pilier": "objets_0",
+  "base": {
+   "x": 384,
+   "y": 345.0
+  }
+ },
+ {
+  "couleur": "#0000FF",
+  "pilier": "objets_1",
+  "base": {
+   "x": 384,
+   "y": 351.0
+  }
+ },
+ {
+  "couleur": "#008000",
+  "pilier": "objets_2",
+  "base": {
+   "x": 384,
+   "y": 354.0
+  }
+ },
+ {
+  "couleur": "#008080",
+  "pilier": "objets_3",
+  "base": {
+   "x": 384,
+   "y": 363.0
+  }
+ },
+ {
+  "couleur": "#0080FF",
+  "pilier": "objets_4",
+  "base": {
+   "x": 384,
+   "y": 381.0
+  }
+ },
+ {
+  "couleur": "#00FF00",
+  "pilier": "objets_5",
+  "base": {
+   "x": 384,
+   "y": 432.0
+  }
+ },
+ {
+  "couleur": "#00FF80",
+  "pilier": "objets_6",
+  "base": {
+   "x": 384,
+   "y": 435.0
+  }
+ },
+ {
+  "couleur": "#00FFFF",
+  "pilier": "objets_7",
+  "base": {
+   "x": 384,
+   "y": 549.0
+  }
+ },
+ {
+  "couleur": "#800000",
+  "pilier": "objets_8",
+  "base": {
+   "x": 384,
+   "y": 552.0
+  }
+ }
+]

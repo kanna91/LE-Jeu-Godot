@@ -56,8 +56,15 @@ func _anciennes_parties() -> int:
 	heros._d["bonus_pv_par_endurance"] = 11  # 10 + 1 de talent
 	heros.endurance = 4
 	heros.calculer_stats()
-	if heros.bonus_pv_par_endurance != 6 or heros.points_de_vie_max != Personnage.PV_BASE_HEROS + 12:
+	if heros.bonus_pv_par_endurance != 11 or heros.points_de_vie_max != Personnage.PV_BASE_HEROS + 22:
 		print("ÉCHEC : ancienne partie : %s PV par tranche, %s PV max." % [heros.bonus_pv_par_endurance, heros.points_de_vie_max])
+		echecs += 1
+	heros._d.erase("pv_endurance_10")  # partie du 2026-11-03 au 2026-12-29 : 5 PV, 1 de talent
+	heros._d["bonus_pv_par_endurance"] = 6
+	heros.calculer_stats()
+	heros.calculer_stats()
+	if heros.bonus_pv_par_endurance != 11 or heros.points_de_vie_max != Personnage.PV_BASE_HEROS + 22:
+		print("ÉCHEC : partie à 5 PV : %s PV par tranche, %s PV max." % [heros.bonus_pv_par_endurance, heros.points_de_vie_max])
 		echecs += 1
 	return echecs
 
@@ -106,12 +113,12 @@ func _caracteristiques() -> int:
 		var comp := Competences.creer(nom)
 		var est := Formules.estimer_degats(lanceur, comp, {"points_de_vie_max": 20})
 		print("%s (%s) : %s" % [comp.nom, comp.type_degats, est])
-	# Endurance et Mana : +5 et +2/min tous les 2 points (règle de l'utilisateur, 2026-11-03)
+	# Endurance +10 (2026-12-29) et Mana +5, +2/min tous les 2 points (règle de l'utilisateur, 2026-11-03)
 	for points in [[0, 0], [1, 0], [2, 1], [3, 1], [4, 2], [7, 3]]:
 		var b := Caracteristiques.bonus({"endurance": points[0], Caracteristiques.MANA: points[0]})
 		var n: int = points[1]
-		if b["points_de_vie_max"] != 5 * n or b["regen_de_points_de_vie"] != 2.0 * n or b["mana_max"] != 5 * n \
-				or b["regen_de_mana"] != 2.0 * n:
+		if b["points_de_vie_max"] != 10 * n or b["regen_de_points_de_vie"] != 5.0 * n or b["mana_max"] != 5 * n \
+				or b["regen_de_mana"] != 1.0 * n:
 			print("ÉCHEC : %d points d'endurance et de mana : %s." % [points[0], b])
 			echecs += 1
 	return echecs
@@ -238,7 +245,7 @@ func _brulure() -> int:
 	return echecs
 
 
-## Coups multiples (Rafale de lance...) : 1d6 − 2 par coup, + 1d2 tous les 2 points de caractéristique, × pourcentages, jamais négatif.
+## Coups multiples (Rafale de lance...) : 1d6 − 2 par coup, + 1d2 tous les 2 points de caractéristique (partagés entre les coups), × pourcentages, jamais négatif.
 func _coups_multiples() -> int:
 	var echecs := 0
 	var rafale := Competences.creer("Rafale_de_lance")
@@ -248,7 +255,7 @@ func _coups_multiples() -> int:
 	if not Formules.est_coup_multiple(rafale) or Formules.est_coup_multiple(simple):
 		print("ÉCHEC : détection des coups multiples.")
 		echecs += 1
-	var attendu := (3.5 - 2 + 3) * 1.0  # force 4 : 2d2 = 3 en moyenne
+	var attendu: float = 3.5 - 2 + 3.0 / rafale.nombre_attaque  # force 4 : 2d2 = 3 en moyenne, partagés entre les 3 coups (2026-12-29)
 	if absf(Formules.degats_bruts(lanceur, rafale, "perforant") - attendu) > 0.001:
 		print("ÉCHEC : Rafale de lance %.2f au lieu de %.2f par coup." % [Formules.degats_bruts(lanceur, rafale, "perforant"), attendu])
 		echecs += 1
@@ -335,7 +342,8 @@ func _des_ennemis() -> int:
 		print("ÉCHEC : le héros garde 2d6 tranchants.")
 		echecs += 1
 	var rafale := Competences.creer("Rafale_de_lance")
-	if Formules.des_type(gobelin, "perforant", rafale) != [[2, 2]] or Formules.valeur_jet(gobelin, rafale, "perforant", true) != 3.0:
+	if Formules.des_type(gobelin, "perforant", rafale) != [[2, 2]] or not is_equal_approx(Formules.valeur_jet(gobelin, rafale, "perforant", true),
+			3.0 + Formules.moyenne(Formules.des_caracteristique(gobelin, "perforant")) / 3.0):  # un tiers de la force à chaque coup
 		print("ÉCHEC : Rafale de lance d'un ennemi en 2d2 par coup, sans malus (2026-11-01).")
 		echecs += 1
 	# Même compétence, mêmes dés pour tous ; la version des gobelins est la Boule de feu mineure (2026-11-15)

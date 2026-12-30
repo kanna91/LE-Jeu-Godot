@@ -2,6 +2,10 @@ class_name GenerateurEtage
 extends RefCounted
 ## Génération des étages.
 ##
+## **Étage réduit** (2026-12-27, demande de l'utilisateur : « trop grand, trop redondant ») : 47 salles en moyenne au
+## lieu d'environ 120. Le carré passe de 19 à 11 cases, 2 prisons (coins COINS_PRISONS) au lieu de 4, donc 3 secteurs.
+## Le texte ci-dessous décrit le principe, inchangé ; un coin sans prison appartient au centre.
+##
 ## **Étage carré en 5 secteurs** (2026-11-04, décision de l'utilisateur ; avant : un long ruban, le boss au bout d'une
 ## voie de 35 à 40 salles) : un carré de COTE cases. Le **boss au centre**, le **départ au bas du secteur central**,
 ## une **prison à chaque coin**, les **complexes** (BlocsSalles : laboratoire, cuisine et jardin, bibliothèque) sur les
@@ -15,20 +19,24 @@ extends RefCounted
 ## Valeurs choisies par Claude, à valider.
 ##
 ## **Niveau des cryptes** (2026-11-03, demande de l'utilisateur) : un monde à part de SALLES_CRYPTES salles
-## (generer_cryptes), dont ENTREES_CRYPTES entrées, aux 4 coins, mènent chacune au couloir d'une prison.
+## (generer_cryptes), dont une entrée par prison, dans le même coin, mène à son couloir.
 
 ## Demi-côté du carré : x de -DEMI_COTE à DEMI_COTE, y de 0 à 2 × DEMI_COTE ; centre en (0, DEMI_COTE).
-const DEMI_COTE := 9
+const DEMI_COTE := 5
 const COTE := 2 * DEMI_COTE + 1
 ## Une case est dans le secteur d'un coin quand elle est à au moins BORD_COIN cases du centre en x et en y.
-const BORD_COIN := 5
+const BORD_COIN := 3
 ## Numéro du secteur central (les coins : 0 à 3).
 const CENTRE := 4
 ## Salles ordinaires visées par secteur (sans la prison, le départ, le boss ni les salles bonus).
-const SALLES_COIN := 9
-const SALLES_CENTRE := 22
+const SALLES_COIN := 3
+const SALLES_CENTRE := 12
+## Repaires (2026-12-28, demande de l'utilisateur : « les élites dans des culs-de-sac ») : salles sans autre issue, au-dessus d'une
+## salle ordinaire (les images de cul-de-sac n'ont qu'une sortie, en bas), à REPAIRE_DEPART salles du départ au moins.
+const REPAIRES := 3  # la clé du boss et deux élites facultatives (Aventure.ELITES_PAR_ETAGE)
+const REPAIRE_DEPART := 4
 ## Salle de départ : au bas du secteur central (rien en dessous : on y arrive par l'escalier).
-const DEPART := Vector2i(0, DEMI_COTE - BORD_COIN + 1)
+const DEPART := Vector2i(0, 1)
 ## Passages entre un secteur de coin et le centre.
 const FRONTIERES_PAR_COIN := 1
 ## Cases hors du carré permises pour raccorder une entrée de complexe coincée contre le bord.
@@ -39,19 +47,20 @@ const BRANCHE := Vector2i(1, 4)
 ## salles), et chance de relier deux salles voisines restantes du même secteur (petites boucles).
 const GRANDES_BOUCLES := {CENTRE: 2, "coin": 1}
 const BOUCLE_MIN := 6
-const PETITES_BOUCLES := 0.12
+const PETITES_BOUCLES := 0.5
 ## Prisons (demande de l'utilisateur, 2026-11-03) : une à chaque coin, faite de 2 grandes salles de prison puis d'un
 ## couloir dont le fond mène aux cryptes. Le couloir est au-dessus de la 2e grande salle sur la carte (on y entre par
 ## le bas de son image) ; la 1re grande salle est reliée à une salle du secteur du coin.
-const PRISONS := 4
+const COINS_PRISONS := [0, 3]
+const PRISONS := 2  # = COINS_PRISONS.size()
 const SALLES_PAR_PRISON := 3
 const SALLES_PRISONS := PRISONS * SALLES_PAR_PRISON
 ## Écart maximal (en cases) entre le couloir d'une prison et son coin (vérifié par les tests).
 const PROCHE_COIN := 2
-## Niveau des cryptes : nombre de salles, entrées (une par coin), cadre (cases) où elles tiennent, chance de relier
+## Niveau des cryptes : nombre de salles (une entrée par prison), cadre (cases) où elles tiennent, chance de relier
 ## deux salles voisines en plus du chemin qui les a fait pousser (petites boucles). Choix de Claude, à valider.
+## (au plus une par image : PlanSalles.images_cryptes)
 const SALLES_CRYPTES := 14
-const ENTREES_CRYPTES := 4
 const CADRE_CRYPTES := Vector2i(5, 4)
 const BOUCLES_CRYPTES := 0.3
 ## Plans essayés au plus pour que tout trouve sa place (complexes, prisons, passages entre secteurs).
@@ -85,7 +94,9 @@ static func secteur_de(c: Vector2i) -> int:
 	var dx := c.x
 	var dy := c.y - DEMI_COTE
 	if absi(dx) >= BORD_COIN and absi(dy) >= BORD_COIN:
-		return (0 if dx < 0 else 1) + (0 if dy < 0 else 2)
+		var coin := (0 if dx < 0 else 1) + (0 if dy < 0 else 2)
+		if coin in COINS_PRISONS:
+			return coin
 	return CENTRE
 
 
@@ -182,7 +193,7 @@ static func secteurs_complets(plan: Dictionary) -> bool:
 				var centre: Dictionary = t if s["secteur"] != CENTRE else s
 				if centre["secteur"] != CENTRE or not coin.get("frontiere", false):
 					return false
-	for k in PRISONS:
+	for k in COINS_PRISONS:
 		if int(prisons.get(k, 0)) != SALLES_PAR_PRISON or int(frontieres.get(k, 0)) != FRONTIERES_PAR_COIN:
 			return false
 	return true
@@ -295,7 +306,7 @@ static func _generer_plan() -> Dictionary:
 		interdites.append(r[1])
 	# 2. Prisons aux 4 coins : [hôte, grande A, grande B, couloir], le couloir au-dessus de la grande B
 	var liste_coins := coins_carre()
-	for k in PRISONS:
+	for k in COINS_PRISONS:
 		var coin: Vector2i = liste_coins[k]
 		var dedans := Vector2i(1 if coin.x < 0 else -1, 0)
 		var grande_b: Vector2i = coin + (BAS if coin.y > 0 else Vector2i.ZERO)
@@ -350,7 +361,7 @@ static func _generer_plan() -> Dictionary:
 		precedente = ident
 	relier.call(precedente, racine)
 	# 4. Passages entre chaque coin et le centre (salles frontières), un par bord du coin si possible
-	for k in PRISONS:
+	for k in COINS_PRISONS:
 		var paires := []
 		for x in range(-DEMI_COTE, DEMI_COTE + 1):
 			for y in range(0, COTE):
@@ -434,7 +445,7 @@ static func _generer_plan() -> Dictionary:
 			premiere = ident
 		relier.call(bloc_id, premiere)
 	# 6. Branches : chaque secteur pousse jusqu'à sa taille, de préférence depuis des salles à 1 ou 2 passages
-	for secteur in [CENTRE, 0, 1, 2, 3]:
+	for secteur in [CENTRE] + COINS_PRISONS:
 		var visee := SALLES_CENTRE if secteur == CENTRE else SALLES_COIN
 		var essais := 0
 		while hotes_de.call(secteur).size() < visee and essais < 400:
@@ -514,8 +525,24 @@ static func _generer_plan() -> Dictionary:
 			autres.append(i)
 	culs_de_sac.shuffle()
 	autres.shuffle()
+	var hotes := culs_de_sac + autres
+	hotes.shuffle()
+	var repaires := []
+	for parent in hotes:
+		var c: Vector2i = salles[parent]["position"] + HAUT
+		if repaires.size() >= REPAIRES or not libre.call(c, 0) or int(distances.get(parent, 0)) < REPAIRE_DEPART - 1:
+			continue
+		if repaires.any(func(p): return _manhattan(c, p) < 3):
+			continue
+		var ident: int = ajouter.call(c, "branche", int(salles[parent]["secteur"]))
+		salles[ident]["repaire"] = true
+		relier.call(parent, ident)
+		repaires.append(c)
+		culs_de_sac.erase(parent)
+	if repaires.size() < REPAIRES:
+		return _echec("repaires")
 	var places := []
-	for effet_nombre in [["coffre", randi_range(2, 3)], ["soin", randi_range(1, 2)], ["choix_bonus", randi_range(1, 2)]]:
+	for effet_nombre in [["coffre", 2], ["soin", 1], ["choix_bonus", 1]]:
 		for _n in effet_nombre[1]:
 			for parent in culs_de_sac + autres:
 				var libres := []
@@ -605,12 +632,13 @@ static func _poser_bloc(nom: String, instance: int, cotes: Array, raccords: Arra
 
 ## Plan du niveau des cryptes (2026-11-03) : {id: {"position", "connexions", "role": "crypte"}}, SALLES_CRYPTES
 ## salles d'un seul tenant dans un cadre de CADRE_CRYPTES cases, reliées par le chemin qui les a fait pousser et
-## quelques boucles. Les ENTREES_CRYPTES entrées sont les salles les plus proches des 4 coins (« entree » : numéro du
+## quelques boucles. Les entrées sont les salles les plus proches des coins COINS_PRISONS (« entree » : numéro du
 ## coin, comme ``coins`` ; « direction_passage » : côté sans salle, vers l'extérieur, où mène le passage vers la prison).
 static func generer_cryptes() -> Dictionary:
 	var cases := [Vector2i.ZERO]
 	var parent := {Vector2i.ZERO: Vector2i.ZERO}
-	while cases.size() < SALLES_CRYPTES:
+	var nombre := mini(SALLES_CRYPTES, PlanSalles.images_cryptes().size())
+	while cases.size() < nombre:
 		var options := []
 		for c in cases:
 			for d in DIRECTIONS:
@@ -646,7 +674,7 @@ static func generer_cryptes() -> Dictionary:
 	var liste_coins := coins(cases)
 	var exterieur := [[BAS, GAUCHE], [BAS, DROITE], [GAUCHE, HAUT], [DROITE, HAUT]]
 	var prises := {}
-	for k in mini(ENTREES_CRYPTES, liste_coins.size()):
+	for k in COINS_PRISONS:
 		var tries := cases.duplicate()
 		tries.sort_custom(func(a, b): return _manhattan(a, liste_coins[k]) < _manhattan(b, liste_coins[k]))
 		for c in tries:

@@ -2,14 +2,14 @@ class_name Caracteristiques
 extends RefCounted
 ## Effets des caractéristiques, les mêmes pour le héros et les ennemis (règles de l'utilisateur, 2026-10-29) :
 ##
-## - Endurance : +5 PV max et +2 PV régénérés par minute **tous les 2 points** (2026-11-03 ; +10 PV et +2 PV/min
-##   par point avant) ;
+## - Endurance : +10 PV max (2026-12-29 ; +5 avant) et +5 PV régénérés par minute (2026-12-30 ; +2 avant) **tous les 2 points** (2026-11-03 ;
+##   +10 PV et +2 PV/min par point avant) ;
 ## - Force : +1d2 dégâts physiques **tous les 2 points** (tranchant, perforant, contondant ; 1d2 par point le
 ##   2026-11-02 matin, +2 fixes par point avant) ;
 ## - Dextérité : +2 % de critique physique, +1 % de toucher, +1 % d'esquive ;
 ## - Intelligence : +1d2 dégâts d'arcane, d'ombre et de chaos tous les 2 points, +1 % de critique magique ;
 ## - Sagesse : +1d2 dégâts de feu, de froid et de foudre tous les 2 points, +1 % de critique élémentaire ;
-## - Mana : +5 mana max et +2 mana régénérés par minute **tous les 2 points** (2026-11-03 ; +5 et +2 par point
+## - Mana : +5 mana max et +1 mana régénéré par minute (2026-12-30 ; +2 avant) **tous les 2 points** (2026-11-03 ; +5 et +2 par point
 ##   le 2026-11-02, +10 mana par point avant).
 ##
 ## Lumière (soins) : la plus forte entre intelligence et sagesse, pour les dégâts comme pour le critique.
@@ -18,16 +18,19 @@ extends RefCounted
 
 ## Clé de la caractéristique Mana (« mana » est déjà le mana restant).
 const MANA := "caracteristique_mana"
+## Discrétion (2026-12-28, demande de l'utilisateur) : tous les 2 points, −1d2 à chaque bruit et +1d2 % de chances de se cacher et
+## de passer discrètement (Aventure.discretion_reussie, écran d'exploration). Sans effet en combat.
+const DISCRETION := "discrétion"
 ## Toutes les caractéristiques, dans l'ordre d'affichage.
-const LISTE := ["endurance", "force", "dextérité", "intelligence", "sagesse", MANA]
+const LISTE := ["endurance", "force", "dextérité", "intelligence", "sagesse", MANA, DISCRETION]
 const NOMS := {"endurance": "Endurance", "force": "Force", "dextérité": "Dextérité", "intelligence": "Intelligence",
-	"sagesse": "Sagesse", MANA: "Mana"}
+	"sagesse": "Sagesse", MANA: "Mana", DISCRETION: "Discrétion"}
 
 ## Endurance et Mana comptent par tranche de POINTS_PAR_PALIER points (règle de l'utilisateur, 2026-11-03 :
 ## 1 point = rien, 2-3 points = une tranche, 4-5 = deux...). Valeurs ci-dessous : par tranche.
 const POINTS_PAR_PALIER := 2
-const PV_PAR_ENDURANCE := 5
-const REGEN_PV_PAR_ENDURANCE := 2.0  # par minute
+const PV_PAR_ENDURANCE := 10
+const REGEN_PV_PAR_ENDURANCE := 5.0  # par minute
 ## Dé de dégâts ajouté par la force, l'intelligence ou la sagesse : 1d2 (FACES_PAR_POINT faces) tous les
 ## POINTS_PAR_DE points (règle de l'utilisateur, 2026-11-02 : 1 point = rien, 2-3 points = 1d2, 4-5 = 2d2...).
 const FACES_PAR_POINT := 2
@@ -38,7 +41,7 @@ const ESQUIVE_PAR_DEXTERITE := 0.01
 const CRITIQUE_MAGIQUE_PAR_INTELLIGENCE := 0.01
 const CRITIQUE_ELEMENTAIRE_PAR_SAGESSE := 0.01
 const MANA_PAR_POINT := 5  # par tranche de 2 points
-const REGEN_MANA_PAR_POINT := 2.0  # par minute, par tranche de 2 points
+const REGEN_MANA_PAR_POINT := 1.0  # par minute, par tranche de 2 points
 
 ## Effet d'un point (PAR_POINT) ou d'une tranche de 2 points (PAR_PALIER) de chaque caractéristique sur les
 ## statistiques calculées (les dégâts sont lus directement par Formules.bonus_caracteristique). Sert aussi aux
@@ -55,17 +58,27 @@ const PAR_POINT := {
 	"intelligence": {"chance_de_coup_critique_magique": CRITIQUE_MAGIQUE_PAR_INTELLIGENCE},
 	"sagesse": {"chance_de_coup_critique_elementaire": CRITIQUE_ELEMENTAIRE_PAR_SAGESSE},
 	MANA: {},
+	DISCRETION: {},
 }
 
 ## Texte de l'effet de chaque caractéristique (écran des caractéristiques).
 const TEXTES := {
-	"endurance": "+5 PV max, +2 PV régénérés par minute tous les 2 points",
+	"endurance": "+10 PV max, +5 PV régénérés par minute tous les 2 points",
 	"force": "+1d2 dégâts physiques tous les 2 points (tranchant, perforant, contondant)",
 	"dextérité": "+2 % critique physique, +1 % toucher, +1 % esquive par point",
 	"intelligence": "+1d2 dégâts arcane, ombre, chaos tous les 2 points, +1 % critique magique par point",
 	"sagesse": "+1d2 dégâts feu, froid, foudre tous les 2 points, +1 % critique élémentaire par point",
-	MANA: "+5 mana max, +2 mana régénérés par minute tous les 2 points",
+	MANA: "+5 mana max, +1 mana régénéré par minute tous les 2 points",
+	DISCRETION: "−1d2 bruit, +1d2 % de chances de se cacher et de passer, tous les 2 points",
 }
+
+
+## Dés de la discrétion : 1d2 par tranche de 2 points.
+static func tirer_discretion(joueur) -> int:
+	var total := 0
+	for _k in paliers(U.num(joueur, DISCRETION)):
+		total += randi_range(1, FACES_PAR_POINT)
+	return total
 
 
 ## Nombre de tranches de POINTS_PAR_PALIER points (endurance, mana) : 1 → 0, 2-3 → 1, 4-5 → 2...

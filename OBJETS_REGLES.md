@@ -87,7 +87,7 @@ choisit les caractéristiques, dégâts et pénétrations possibles.
 | Points | +1 | +1 | +2 | +2 | +3 | +3 |
 
 Rappel de ce que vaut un point : endurance +10 PV max ; force, intelligence, sagesse **+1d2 de dégâts** par coup ;
-dextérité +2 % critique physique, +1 % toucher, +1 % esquive ; Mana +5 mana max (+2 mana par minute).
+dextérité +2 % critique physique, +1 % toucher, +1 % esquive ; Mana +5 mana max (+1 mana par minute).
 
 **O8 — Option « défense »** : 2 points par rang (rang 1 = 2 points, rang 6 = 12 points), répartis par paires
 entre deux défenses au plus : armure (poids 2), résistance magique (1), résistance élémentaire (1).
@@ -283,7 +283,6 @@ Effet unique × 1,5 ; anti-boss × 1,5.
 - **Il vend** à la valeur + 35 %, moins les talents de marchandage, ± 5 % par point de karma (jamais moins de 25 %).
 - **Il achète** à la valeur, toujours (le karma ne change pas ce qu'il paie).
 - **Racheter** un objet vendu : sa valeur, ± 5 % par point de karma.
-- **Vente en lot** : tous les équipements jusqu'à un rang choisi (5 au plus), jamais les potions.
 
 **O23 — Or gagné** : +5 % par point de karma positif (fouilles, cachettes, coffres ; pas les ventes).
 

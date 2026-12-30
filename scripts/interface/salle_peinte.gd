@@ -60,6 +60,9 @@ var course := false
 ## touches et la manette (direction de l'image, longueur ≤ 1 ; au-delà de SEUIL_COURSE_STICK, c'est de la course).
 var pilote_actif := false
 var pilote := Vector2.ZERO
+## Clavier et manette font marcher le héros. Faux dans le jeu depuis le 2026-12-27 (fenêtre d'options de
+## ``menu_navigation`` : le héros ne marche plus) ; vrai dans les bancs d'essai des salles.
+var commande_manuelle := true
 var ident := ""
 ## Salle affichée en miroir (gauche et droite échangées : image, zones, directions des sorties).
 var miroir := false
@@ -70,6 +73,12 @@ var monde: Node2D
 var tri: Node2D
 var heros: Sprite2D
 var sprite_fond: Sprite2D
+## Prolongement du décor à gauche et à droite de l'image, plus étroite que l'écran.
+var _cadre := Rect2()
+## Vrai : toute l'image dans l'écran (éditeur de zones), au lieu de la faire remplir la fenêtre.
+var image_entiere := false
+## Part de la hauteur en trop coupée en haut de l'image (le reste en bas) : la même qu'en combat (MenuCombat.RECADRAGE_HAUT).
+const RECADRAGE_HAUT := 0.75
 var voile: ColorRect
 var lecteur_son: AudioStreamPlayer
 var avant_plans: Array = []
@@ -149,8 +158,9 @@ static func chemin(relatif: String) -> String:
 	return OS.get_executable_path().get_base_dir().path_join(relatif)
 
 
+## ``id`` avec un « / » : salle hors du jeu, lue dans ``donnees/<id>.json`` (bancs d'essai, ex. « essai_charte/pv1_1_nef_v1 »).
 static func lire_salle(id: String) -> Dictionary:
-	var f := FileAccess.open("res://donnees/salles_peintes/%s.json" % id, FileAccess.READ)
+	var f := FileAccess.open(("res://donnees/%s.json" if "/" in id else "res://donnees/salles_peintes/%s.json") % id, FileAccess.READ)
 	if f == null:
 		return {}
 	var d = JSON.parse_string(f.get_as_text())
@@ -179,6 +189,33 @@ static func texture(fichier: String) -> Texture2D:
 	return tex
 
 
+## Image nette de la salle ``d`` : agrandie pour remplir l'écran (``fond_ecran.webp``, outils/agrandir_salles.py), sinon ``fond_hd``,
+## sinon null. Les dernières seulement restent en mémoire (7 Mo chacune).
+const NETTES_GARDEES := 6
+static var _nettes := {}
+
+
+static func texture_nette(d: Dictionary) -> Texture2D:
+	var f := chemin(String(d.get("fond", "")).get_base_dir().path_join("fond_ecran.webp"))
+	if d.get("bue", false) and FileAccess.file_exists(f.replace(".webp", "_bue.webp")):
+		f = f.replace(".webp", "_bue.webp")
+	if not FileAccess.file_exists(f):
+		f = chemin(String(d.get("fond_hd", "")))
+		return texture(f) if String(d.get("fond_hd", "")) != "" and FileAccess.file_exists(f) else null
+	var tex: Texture2D = _nettes.get(f)
+	if tex == null:
+		var img := Image.load_from_file(f)
+		if img == null or img.is_empty():
+			push_error("Image manquante : " + f)
+			return null
+		tex = ImageTexture.create_from_image(img)
+	_nettes.erase(f)
+	_nettes[f] = tex  # la plus récente à la fin
+	if _nettes.size() > NETTES_GARDEES:
+		_nettes.erase(_nettes.keys()[0])
+	return tex
+
+
 static func _charger_heros() -> void:
 	if not images_heros.is_empty():
 		return
@@ -193,15 +230,40 @@ static func _charger_heros() -> void:
 			images_heros[genre][d] = liste
 
 
+## Marche furtive (images de l'utilisateur, 2026-12-30 ; outils/importer_marche_furtive.py), lue au premier passage discret.
+static func charger_furtif() -> void:
+	_charger_heros()
+	if images_heros.has("furtif"):
+		return
+	images_heros["furtif"] = {}
+	for d in DIRECTIONS:
+		images_heros["furtif"][d] = range(NOMBRE_IMAGES).map(func(i): return texture(chemin("images/salles_peintes/heros/furtif/%s/sneak_%s_%d.png" % [d, d, i])))
+
+
+## Fouille (images de l'utilisateur, 2026-12-30 ; outils/importer_fouille.py) : « debout » ou « accroupi ». Faux si ses images manquent.
+static func charger_fouille(genre: String) -> bool:
+	_charger_heros()
+	var cle := "fouille_" + genre
+	if not images_heros.has(cle):
+		var dossier := chemin("images/salles_peintes/heros/" + cle)
+		images_heros[cle] = {}
+		if DirAccess.dir_exists_absolute(dossier):
+			for d in DIRECTIONS:
+				images_heros[cle][d] = range(IMAGES_FOUILLE[genre]).map(func(i): return texture("%s/%s/search_%s_%d.png" % [dossier, d, d, i]))
+	return not images_heros[cle].is_empty()
+
+
 ## Affiche la salle ``id`` (en miroir si ``avec_miroir``) ; le héros arrive à la sortie ``arrivee``
 ## (-1 : position de départ, de dos).
 ## ``objets_places`` : objets à fouiller de la salle (Fouille.a_afficher).
-func charger(id: String, arrivee := -1, avec_miroir := false, objets_places := []) -> void:
+## ``bue`` : fontaine de vie déjà bue, son eau est redevenue ordinaire (outils/ternir_fontaines.py).
+func charger(id: String, arrivee := -1, avec_miroir := false, objets_places := [], bue := false) -> void:
 	_charger_heros()
 	ident = id
 	sorties_murees = []
 	sorties_condamnees = []
 	donnees = lire_salle(id)
+	donnees["bue"] = bue
 	for cle in ["feux", "eaux"]:
 		donnees[cle] = zones_depuis_points(donnees.get(cle, []), hauteur)
 	for c in ["marche", "obstacles", "premier_plan", "sorties", "cachettes", "feux", "eaux"]:
@@ -231,16 +293,15 @@ func charger(id: String, arrivee := -1, avec_miroir := false, objets_places := [
 	if miroir:
 		_appliquer_miroir(float(fond.get_width()))
 	monde = Node2D.new()
-	var echelle := float(Ui.HAUTEUR) / fond.get_height()
-	monde.scale = Vector2(echelle, echelle)
-	monde.position = Vector2((Ui.LARGEUR - fond.get_width() * echelle) / 2, 0)
 	add_child(monde)
+	_cadre = Rect2()
+	cadrer()
 	move_child(monde, 0)
 	sprite_fond = Sprite2D.new()
 	sprite_fond.texture = fond
-	# Image agrandie par IA (grandes salles : ``fond_hd``) : c'est elle qu'on voit, les zones restent en pixels du fond
-	if String(donnees.get("fond_hd", "")) != "" and FileAccess.file_exists(chemin(String(donnees["fond_hd"]))):
-		var hd := texture(chemin(String(donnees["fond_hd"])))
+	# Image agrandie par IA : c'est elle qu'on voit, les zones restent en pixels du fond
+	var hd := texture_nette(donnees)
+	if hd != null:
 		sprite_fond.texture = hd
 		sprite_fond.scale = Vector2(fond.get_size()) / Vector2(hd.get_size())
 	sprite_fond.centered = false
@@ -249,6 +310,8 @@ func charger(id: String, arrivee := -1, avec_miroir := false, objets_places := [
 	tri = Node2D.new()
 	tri.y_sort_enabled = true
 	monde.add_child(tri)
+	a_fouille = false
+	geste = {}
 	heros = Sprite2D.new()
 	heros.offset = Vector2(0, -(PIEDS_PERSO - 224))
 	tri.add_child(heros)
@@ -273,11 +336,12 @@ func charger(id: String, arrivee := -1, avec_miroir := false, objets_places := [
 	if voile == null:
 		voile = ColorRect.new()
 		voile.color = Color.BLACK
-		voile.size = Vector2(Ui.LARGEUR, Ui.HAUTEUR)
 		voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		voile.modulate.a = 0.0
 		add_child(voile)
 	move_child(voile, get_child_count() - 1)
+	_cadre = Rect2()
+	cadrer()
 	_maj_heros(0.0)
 
 
@@ -302,7 +366,8 @@ func _creer_lueurs() -> void:
 	var materiau := CanvasItemMaterial.new()
 	materiau.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	lueurs.material = materiau
-	lueurs.draw.connect(_dessiner_lueurs)
+	var calque := lueurs
+	lueurs.draw.connect(func(): if calque == lueurs: _dessiner_lueurs())  # pas celui de la salle quittée
 	monde.add_child(lueurs)
 	monde.move_child(lueurs, tri.get_index())
 
@@ -406,6 +471,7 @@ func fondu(vers: float) -> void:
 static func liberer() -> void:
 	images_heros.clear()
 	cache_textures.clear()
+	_nettes.clear()
 
 
 func _exit_tree() -> void:
@@ -454,7 +520,7 @@ func _lancer_video() -> void:
 		lecteur_video.queue_free()
 	decor_pret = false
 	materiau_decor = null
-	lecteur_video = nouveau_lecteur(String(donnees.get("decor_video", "")))
+	lecteur_video = nouveau_lecteur("" if donnees["bue"] else String(donnees.get("decor_video", "")))
 	if lecteur_video == null:
 		return
 	add_child(lecteur_video)  # lancé par _animer_decor (la salle est souvent chargée avant d'être affichée)
@@ -809,6 +875,33 @@ func _charger_masque() -> void:
 	piliers = JSON.parse_string(FileAccess.get_file_as_string(chemin(nom_piliers)))
 
 
+## Le héros a bu à la fontaine : la magie quitte l'eau peu à peu (DUREE_TARIR secondes), devant lui comme derrière.
+const DUREE_TARIR := 2.0
+
+
+func tarir() -> void:
+	if donnees.get("bue", false):
+		return
+	donnees["bue"] = true
+	var terne := texture_nette(donnees)
+	if terne == null:
+		return
+	if lecteur_video != null:
+		lecteur_video.queue_free()
+		lecteur_video = null
+	for n in [sprite_fond] + avant_plans:
+		var magique: Node2D = n.duplicate()
+		magique.position = Vector2.ZERO
+		magique.scale = Vector2.ONE
+		magique.z_index = 0
+		n.texture = terne
+		n.material = null  # plus de vidéo : c'est l'eau magique qu'elle montre
+		n.add_child(magique)
+		var fondu := magique.create_tween()
+		fondu.tween_property(magique, "modulate:a", 0.0, DUREE_TARIR)
+		fondu.tween_callback(magique.queue_free)
+
+
 func _reconstruire_avant_plans() -> void:
 	for n in avant_plans:
 		n.queue_free()
@@ -944,6 +1037,46 @@ func centre_sortie(i: int) -> Vector2:
 	return c / poly.size()
 
 
+## Zone cliquable d'une sortie (pixels de l'image, 2026-12-27) : la place de sa lueur (``_dessiner_lueurs``), au moins
+## ``mini`` de côté, dans l'image.
+func zone_sortie(i: int, mini_cote := 45.0) -> Rect2:
+	var poly: PackedVector2Array = donnees["sorties"][i]
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		r = r.expand(p)
+	var taille := Vector2(fond.get_size())
+	var h := hauteur(r.end.y)
+	if r.end.y >= taille.y - 2 and r.size.x > taille.x * 0.5:
+		r = r.expand(Vector2(r.position.x, taille.y - h * 0.35))
+	elif r.position.x <= 1.0 or r.end.x >= taille.x - 1.0:
+		r = r.expand(Vector2(h * 0.45 if r.position.x <= 1.0 else taille.x - h * 0.45, r.position.y - h * 0.9))
+	else:
+		r = r.expand(Vector2(r.position.x, r.end.y - h * HAUTEUR_LUEUR))
+	r = r.grow_individual(maxf(0.0, (mini_cote - r.size.x) / 2), maxf(0.0, mini_cote - r.size.y), maxf(0.0, (mini_cote - r.size.x) / 2), 0)
+	return r.intersection(Rect2(Vector2.ZERO, taille))
+
+
+## L'image remplit toute la fenêtre, sans bandes (2026-12-28, demande de l'utilisateur) : agrandie sans déformation, ce qui dépasse
+## est coupé, surtout en haut (voûtes et plafonds).
+func cadrer() -> void:
+	var zone := Ui.plein(self)
+	if zone == _cadre or fond == null:
+		return
+	_cadre = zone
+	if voile != null:
+		voile.position = zone.position
+		voile.size = zone.size
+	var taille := Vector2(fond.get_size())
+	if image_entiere:
+		zone = Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR)
+		monde.scale = Vector2.ONE * minf(zone.size.x / taille.x, zone.size.y / taille.y)
+		monde.position = Vector2((zone.size.x - taille.x * monde.scale.x) / 2.0, 0)
+		return
+	monde.scale = Vector2.ONE * maxf(zone.size.x / taille.x, zone.size.y / taille.y)
+	var trop := taille * monde.scale - zone.size
+	monde.position = zone.position - trop * Vector2(0.5, RECADRAGE_HAUT)
+
+
 ## Point de l'image → point de l'écran (960 × 540).
 func vers_ecran(p: Vector2) -> Vector2:
 	return monde.position + p * monde.scale
@@ -969,23 +1102,6 @@ func _placer(arrivee: int) -> void:
 		var rel: String = dirs[arrivee] if arrivee < dirs.size() else "devant"
 		direction = {"bas": "up", "gauche": "down_right", "droite": "down_left"}.get(rel, "down")
 	heros.position = sur_le_sol(p)
-
-
-## Retour dans une salle (2026-11-02) : le héros réapparaît là où il avait franchi la sortie ``i`` pour en partir
-## (``p``, pixels de l'image), avancé juste assez vers l'intérieur pour ne plus être dans la sortie.
-func placer_au_retour(p: Vector2, i: int) -> void:
-	var but := point_entree(i)
-	var q := p
-	var pas := (but - p).normalized() * 4.0
-	for _k in 120:
-		if libre(q) and _sortie_sous(q) < 0:
-			break
-		if q.distance_to(but) <= 4.0:
-			q = but
-			break
-		q += pas
-	heros.position = q if libre(q) else but
-	sortie_actuelle = _sortie_sous(heros.position)
 
 
 ## Miroir des données de la salle : abscisses x → largeur − x, gauche et droite des sorties échangées.
@@ -1072,6 +1188,9 @@ func _point_d_arrivee(i: int) -> Vector2:
 func _direction_demandee() -> Vector2:
 	if pilote_actif:  # testeur automatique (tests/testeur_etage.gd) : direction donnée comme un stick
 		return pilote.limit_length(1.0)
+	if not commande_manuelle:
+		_course_stick = false
+		return Vector2.ZERO
 	var dir := Vector2.ZERO
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_A):
 		dir.x -= 1
@@ -1108,7 +1227,8 @@ func _process(delta: float) -> void:
 	temps_lueur += delta
 	if lueurs != null:
 		lueurs.queue_redraw()
-	var dir := _direction_demandee() if actif else Vector2.ZERO
+	cadrer()
+	var dir: Vector2 = _direction_demandee() if actif else Vector2.ZERO
 	en_mouvement = dir != Vector2.ZERO
 	var courir := course or _course_stick
 	if en_mouvement:
@@ -1151,11 +1271,90 @@ const DUREE_TEINTE_CACHE := 0.25
 var _part_cache := 0.0  # 0 : couleurs normales, 1 : TEINTE_CACHE
 
 
+## Geste de fouille : nombre d'images, durée de chacune (s), ordre où elles passent, durée du fondu. Debout : il se penche, puis remue les
+## mains deux fois. Accroupi : il descend (0 à 7), fouille par terre deux fois (8 à 15), se relève (16 à 22).
+const IMAGES_FOUILLE := {"debout": 12, "accroupi": 23}
+const PAS_FOUILLE := {"debout": 0.10, "accroupi": 0.08}
+const SUITE_FOUILLE := {
+	"debout": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 10, 9, 8, 9, 10, 11, 10, 9, 8, 9, 10],
+	"accroupi": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]}
+const FONDU_FOUILLE := 0.18
+## Geste en cours : {genre, t} (vide : aucun).
+var geste := {}
+## Il a fouillé ici : plus de teinte d'ombre, on doit le voir à l'ouvrage.
+var a_fouille := false
+
+
+## Le héros apparaît devant ``point`` (pixels de l'image), tourné vers lui, et le fouille ; il reste là ensuite. ``passer_geste`` abrège.
+func fouiller_a(point: Vector2, genre: String) -> void:
+	if Ecrans.auto or heros == null or not charger_fouille(genre):
+		return
+	var place := place_devant(point)
+	if place.distance_to(heros.position) > 4.0:
+		await _fondre_heros(0.0)
+		if not is_inside_tree() or heros == null:
+			return
+		heros.position = place
+		sortie_actuelle = _sortie_sous(place)
+	var vers := point - place
+	direction = DIRECTIONS[posmod(roundi(Vector2(vers.x, vers.y / 0.6).angle() / (PI / 4)), 8)] if vers.length() > 2.0 else "up"
+	if vers.length() < hauteur(place.y) * 0.4 and point_cache(place, 0.15):
+		direction = "down"  # il est derrière la table : tourné vers elle
+	a_fouille = true
+	geste = {"genre": genre, "t": 0.0}
+	_fondre_heros(1.0)
+	while is_inside_tree() and not geste.is_empty() and geste["t"] < duree_geste(genre):
+		await get_tree().process_frame
+		if not geste.is_empty():
+			geste["t"] += get_process_delta_time()
+	geste = {}
+
+
+static func duree_geste(genre: String) -> float:
+	return PAS_FOUILLE[genre] * SUITE_FOUILLE[genre].size()
+
+
+func passer_geste() -> void:
+	if not geste.is_empty() and geste["t"] >= 0.3:  # pas au deuxième clic d'un double-clic
+		geste["t"] = duree_geste(geste["genre"])
+
+
+func _fondre_heros(alpha: float) -> void:
+	var fondu := create_tween()
+	fondu.tween_property(heros, "modulate:a", alpha, FONDU_FOUILLE)
+	await fondu.finished
+
+
+## Image du geste à l'instant ``t``.
+static func image_geste(genre: String, t: float) -> int:
+	return SUITE_FOUILLE[genre][mini(int(t / PAS_FOUILLE[genre]), SUITE_FOUILLE[genre].size() - 1)]
+
+
+## Endroit libre du sol le plus proche de ``point``, de préférence devant lui (plus bas dans l'image), jamais derrière un pilier, sur un passage ou sur quelqu'un.
+func place_devant(point: Vector2) -> Vector2:
+	var meilleur := heros.position
+	var ecart := INF
+	var taille := Vector2(fond.get_size())
+	var pas := 8.0
+	var gens: Array = presences.entites.map(func(p): return p["pos"]) if presences != null else []
+	for i in range(1, int(taille.x / pas)):
+		for j in range(1, int(taille.y / pas)):
+			var q := Vector2(i, j) * pas
+			var e := Vector2(q.x - point.x, (q.y - point.y) / 0.6).length() + (60.0 if q.y < point.y else 0.0)
+			if e < ecart and libre(q) and _sortie_sous(q) < 0 and not point_cache(q) \
+					and not gens.any(func(g): return g.distance_to(q) < hauteur(q.y) * 0.3):
+				ecart = e
+				meilleur = q
+	return meilleur
+
+
 func _maj_heros(_delta: float) -> void:
-	_part_cache = move_toward(_part_cache, 1.0 if heros_cache() else 0.0, _delta / DUREE_TEINTE_CACHE)
+	_part_cache = move_toward(_part_cache, 1.0 if not a_fouille and heros_cache() else 0.0, _delta / DUREE_TEINTE_CACHE)
 	heros.self_modulate = Color.WHITE.lerp(TEINTE_CACHE, _part_cache)
 	var courir := course or _course_stick
-	if en_mouvement:
+	if not geste.is_empty():
+		heros.texture = images_heros["fouille_" + geste["genre"]][direction][image_geste(geste["genre"], geste["t"])]
+	elif en_mouvement:
 		heros.texture = images_heros["course" if courir else "marche"][direction][image]
 	else:
 		heros.texture = images_heros["respiration"][direction][int(phase_souffle * IMAGES_RESPIRATION) % IMAGES_RESPIRATION]
@@ -1182,11 +1381,11 @@ func placer_presences(liste: Array) -> void:
 	presences.placer(liste)
 
 
-## Le point du sol ``p`` est caché par le premier plan : le corps (à mi-hauteur) est derrière un pilier.
-func point_cache(p: Vector2) -> bool:
+## Le point du sol ``p`` est caché par le premier plan : le corps (à mi-hauteur, ou à la part ``part`` de sa taille) est derrière un pilier.
+func point_cache(p: Vector2, part := 0.45) -> bool:
 	if fond == null:
 		return false
-	var q := p - Vector2(0, hauteur(p.y) * 0.45)
+	var q := p - Vector2(0, hauteur(p.y) * part)
 	if masque_image != null:
 		var x := q.x if not miroir else fond.get_width() - q.x
 		var mx := int(x * masque_image.get_width() / float(fond.get_width()))

@@ -198,6 +198,7 @@ func _ready() -> void:
 		if a in salles:
 			numero = salles.find(a)
 	salle = SallePeinte.new()
+	salle.image_entiere = true
 	add_child(salle)
 	calque = Calque.new()
 	calque.editeur = self

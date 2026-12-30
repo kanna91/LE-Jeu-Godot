@@ -81,10 +81,10 @@ func _initialize() -> void:
 	cb.mort_au_combat(donjon)
 	verifier(heros.piece_or == or_avant + 7, "butin : 7 pièces d'or (chance 100 %)")
 	verifier(heros.inventaire.size() == potions_avant, "butin : la potion à 0 % n'est pas lâchée")
-	# Squelette : ses compétences sont celles de l'éditeur, dans l'ordre (son attaque Epee_rouillee depuis le 2026-11-15)
-	d["sortes"]["squelette"]["competences"] = ["Epee_rouillee", "Coup_de_gourdin"]
+	# Squelette : ses compétences sont celles de l'éditeur, dans l'ordre (son attaque Coup_d_epee_mineur depuis le 2026-11-15)
+	d["sortes"]["squelette"]["competences"] = ["Coup_d_epee_mineur", "Coup_de_gourdin"]
 	var sq := Creatures.creer(donjon, "squelette")
-	verifier(sq.competences.size() == 2 and sq.competences[0].nom == "Épée rouillée"
+	verifier(sq.competences.size() == 2 and sq.competences[0].nom == "Coup d'épée"
 		and sq.competences[1].nom_classe == "Coup_de_gourdin", "squelette : son attaque puis Coup de gourdin")
 	DonneesEnnemis.recharger()
 	verifier(Alterations.definition("stun")["duree"] != 5 and Competences.creer("Coup_de_lance").nom != "Lance d'essai", "rechargé : réglages d'essai oubliés")

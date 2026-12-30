@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fouille dans l'écran d'exploration : la salle de départ (salle porte 5 en essai) a un squelette, plus
 ## un coffre et une étagère d'une ancienne sauvegarde, qui doivent disparaître ; le héros marche vers le
-## squelette, « Fouiller (E) » apparaît, E le fouille (message, objet assombri, enregistré dans le plan) ;
+## squelette, il est à portée ; l'option « Le squelette » le fouille (message, objet assombri, enregistré dans le plan) ;
 ## captures 74 à 76. Objets de toutes les images : captures 77 à 91.
 ## À lancer dans une fenêtre hors écran (override.cfg, voir README). « BILAN fouille écran : 0 échec(s) ».
 
@@ -75,9 +75,16 @@ func lancer() -> void:
 	await attendre(5)
 	verifier(sp.objet_proche() == 0, "devant le squelette : il est à portée")
 	await capturer("75_fouille_invite")
-	touche(KEY_E)
+	touche(KEY_E)  # le premier endroit de la liste
 	await attendre(5)
-	verifier(salle["objets"][0]["fouille"], "E : squelette fouillé (enregistré dans le plan)")
+	verifier(nav.message_nav.begins_with("Vous fouillez") or int(salle.get("bruit", 0)) > 0, "E : fouille le premier endroit")
+	for _essai in 60:  # le squelette, jusqu'à une fouille réussie
+		var o: Array = nav.options_salle().filter(func(q): return q["cle"] == "lieu_objet_0" and q["actif"])
+		if o.is_empty():
+			break
+		salle["bruit"] = 0
+		await nav._choisir(o[0])
+	verifier(salle["objets"][0]["fouille"], "squelette fouillé (enregistré dans le plan)")
 	verifier(nav.message_nav != "", "message : %s" % nav.message_nav)
 	verifier(sp.objet_proche() == -1, "squelette fouillé : plus proposé")
 	await capturer("76_fouille_resultat")

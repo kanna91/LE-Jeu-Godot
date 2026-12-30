@@ -88,6 +88,18 @@ const BRIQUES := {
 		"aide": "Si l'altération dure jusqu'au bout."},
 	"drain": {"libelle": "Drain", "famille": "Effets en combat", "params": {"valeur": "pct"},
 		"aide": "Le lanceur récupère cette part des PV retirés par les dégâts à chaque tour."},
+	"cran_de_froid": {"libelle": "Crans de froid", "famille": "Effets en combat", "params": {"valeur": "pct", "nombre": "nombre"},
+		"aide": "Dégâts infligés changés de cette valeur par cran ; au cran « nombre », la cible gèle et les crans disparaissent."},
+	"insensible_froid": {"libelle": "Insensible au Frisson", "famille": "Effets en combat", "params": {}},
+	"riposte_froid": {"libelle": "Riposte de froid", "famille": "Effets en combat", "params": {"chance": "pct"},
+		"aide": "Qui le frappe prend 1 cran de Frisson (une fois par tour) ; chance : vulnérabilité au froid."},
+	"decharge": {"libelle": "Décharge", "famille": "Effets en combat", "params": {"chance": "pct", "des": "des"},
+		"aide": "Chaque attaque de celui qui l'a posée a cette chance de lui envoyer des dégâts de foudre en plus."},
+	"marque_arcanique": {"libelle": "Marque arcanique", "famille": "Effets en combat", "params": {"des": "des", "mana": "nombre", "nombre": "nombre"},
+		"aide": "Les « nombre » prochaines attaques physiques de celui qui l'a posée font des dégâts d'arcane en plus et brûlent du mana."},
+	"arme_enchantee": {"libelle": "Arme enchantée", "famille": "Effets en combat",
+		"params": {"type": "type", "des": "des", "vulnerabilite": "pct", "affaiblissement": "pct"},
+		"aide": "Chaque attaque physique du porteur fait ces dégâts en plus, avec une chance de vulnérabilité à ce type et d'affaiblissement."},
 	"contagion": {"libelle": "Contagion", "famille": "Effets en combat", "params": {"chance": "pct"},
 		"aide": "Chance par tour de contaminer un allié du porteur."},
 }
@@ -95,6 +107,37 @@ const BRIQUES := {
 const VALEURS_NOUVELLE_BRIQUE := {"valeur": 0.10, "type": "feu", "stat": "armure", "carac": "force", "part": 0.05,
 	"fixe": 1, "pv_max": 0.03, "pv_actuels": 0.0, "des": [1, 2], "cumul": "aucun", "croissant": false,
 	"mana_max": 0.10, "degats_par_mana": 2, "chance": 0.25, "nombre": 1, "points": 30, "selon_puissance": false}
+
+
+## Moment où la durée baisse (2026-12-28, demande de l'utilisateur). Vrai : à la fin du tour du porteur, car l'altération change ce
+## qu'il fait (toucher, dégâts infligés, silence, soins...) ; retirée au début de son tour, elle perdait une action sur sa durée.
+## Faux : au début de son tour (dégâts et soins de chaque tour, tours et PA perdus, protections qu'il se donne) : elle agit déjà le
+## bon nombre de fois (vulnérabilités : voir _expose_seulement). Un compte à rebours (« dégâts à la fin ») tombe toujours au début : le porteur meurt avant de rejouer.
+const BRIQUES_FIN_DE_TOUR := ["toucher", "critique", "critique_magique", "degats_critiques", "caracteristique", "degats_infliges", "cran_de_froid",
+	"soins_recus", "vol_de_vie", "silence", "arme_enchantee"]
+
+
+static func _gene_ses_actions(briques: Array) -> bool:
+	var gene := false
+	for b in briques:
+		if b["brique"] == "degats_fin":
+			return false
+		if b["brique"] in BRIQUES_FIN_DE_TOUR or (b["brique"] == "baisse" and String(b.get("stat", "")).begins_with("degats_")):
+			gene = true
+	return gene
+
+
+## Vulnérabilités, armure ou résistances brisées, usure, marque : elles ne servent qu'aux attaques de l'adversaire. Posées pendant son
+## tour, le premier début de tour du porteur ne compte pas, sinon il manquait une attaque (demande de l'utilisateur, 2026-12-28).
+## Celles qui ont aussi un effet de chaque tour (électrocution, corruption, gel...) gardent leur durée : cet effet jouerait une fois de trop.
+static func _expose_seulement(briques: Array) -> bool:
+	for b in briques:
+		var ok: bool = b["brique"] in ["vulnerabilite", "degats_recus", "marque", "esquive", "parade", "resistance", "decharge", "marque_arcanique"]
+		if b["brique"] == "baisse":
+			ok = String(b.get("stat", "")).begins_with("armure") or String(b.get("stat", "")).begins_with("resistance")
+		if not ok:
+			return false
+	return not briques.is_empty()
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +180,18 @@ static func composees() -> Dictionary:
 		"stun": _alt("Étourdissement", "malus", 1, [_b("perte_tour", {"chance": 1.0})]),
 		"pétrification": _alt("Pétrification", "malus", 2, [_b("perte_tour", {"chance": 1.0}),
 			_b("resistance", {"type": "physique", "valeur": 0.20})]),
-		"gel": _alt("Gel", "malus", 2, [_b("perte_pa", {"chance": 1.0}), _b("esquive", {"valeur": -0.10})]),
+		# Froid (2026-12-28, demande de l'utilisateur) : le tour perdu se prépare. Le Frisson monte par crans, le dernier gèle un seul tour
+		# (Alterations._frissonner), puis la cible est endurcie. Gel : 1 tour au lieu de 2.
+		"frisson": _alt("Frisson", "malus", 5, [_b("cran_de_froid", {"valeur": -0.08, "nombre": 3})], 2),
+		"endurci au froid": _alt("Endurci au froid", "bonus", 4, [_b("insensible_froid")]),
+		"armure de givre": _alt("Armure de givre", "bonus", 3, [_b("bouclier", {"points": 12}), _b("riposte_froid", {"chance": 0.25})]),
+		# Foudre (2026-12-28, demande de l'utilisateur) : Surtension
+		"électrisé": _alt("Électrisé", "malus", 4, [_b("decharge", {"chance": 0.40, "des": [2, 6]})]),
+		# Arcane (2026-12-29, demande de l'utilisateur) : ses crans sont les attaques à l'arme qui restent à faire
+		"marque arcanique": _alt("Marque arcanique", "malus", 6, [_b("marque_arcanique", {"des": [2, 4], "mana": 2, "nombre": 3})]),
+		# Chaos (2026-12-29, demande de l'utilisateur) : le héros enchante son arme
+		"lame du chaos": _alt("Lame du chaos", "bonus", 4, [_b("arme_enchantee", {"type": "chaos", "des": [3, 4], "vulnerabilite": 0.25, "affaiblissement": 0.25})]),
+		"gel": _alt("Gel", "malus", 1, [_b("perte_pa", {"chance": 1.0}), _b("esquive", {"valeur": -0.10})]),
 		"brulure": _alt("Brûlure", "malus", 3, [_b("degats_par_tour", {"type": "feu", "des": [1, 2], "cumul": "multiplie"})], 3),
 		"poison": _alt("Poison", "malus", 4, [_b("degats_par_tour", {"type": "poison", "fixe": 1, "pv_max": 0.04, "cumul": "multiplie"})], 3),
 		"saignement": _alt("Saignement", "malus", 3, [_b("degats_par_tour", {"type": "saignement", "fixe": 1, "pv_actuels": 0.25})]),
@@ -207,6 +261,15 @@ static func composees() -> Dictionary:
 		var g: Array = Alterations.VULNERABILITES_GROUPES[groupe]
 		var stat_g: String = "elementaire" if groupe == "élémentaire" else groupe
 		d[g[0]] = _alt(_maj(g[0]), "malus", 4, [_b("vulnerabilite", {"type": stat_g, "valeur": Alterations.VULNERABILITE_GROUPE})])
+	for petite in d.keys():
+		if petite.begins_with("vulnérabilité"):
+			var grande: Dictionary = d[petite].duplicate(true)
+			grande["libelle"] = "Grande " + petite
+			grande["duree"] = 4
+			var element: bool = Alterations.VULNERABILITES_ELEMENTS.values().any(func(v): return v[0] == petite)
+			grande["briques"][0]["valeur"] = (Alterations.GRANDE_VULNERABILITE_TOTALE if petite == "vulnérabilité totale"
+				else (Alterations.GRANDE_VULNERABILITE_ELEMENT if element else Alterations.GRANDE_VULNERABILITE_GROUPE))
+			d["grande " + petite] = grande
 	for r in Alterations.REDUCTIONS_CARACTERISTIQUES:
 		d[r[0]] = _alt(_maj(r[0]), "malus", 4, _caracs(r[1], -float(r[2]), -1.0), 5)
 	for carac in Alterations.BONUS_CARACTERISTIQUES:
@@ -254,6 +317,12 @@ static func _v(b: Dictionary, cle: String, defaut = 0.0) -> float:
 	return float(b.get(cle, defaut))
 
 
+## Dés d'une brique [nombre, faces].
+static func _des(b: Dictionary) -> Array:
+	var des = b.get("des", null)
+	return [maxi(0, int(des[0])), maxi(1, int(des[1]))] if des is Array and des.size() == 2 else [0, 1]
+
+
 ## Valeur d'une brique « selon la puissance » : celle donnée par la compétence (en %, ou en points pour un bouclier).
 static func _valeur(b: Dictionary, p, points := false) -> float:
 	if bool(b.get("selon_puissance", false)) and p != null and float(p) > 0:
@@ -276,6 +345,8 @@ static func construire(brute: Dictionary, brutes: Dictionary, nom := "") -> Dict
 		"duree": int(brute.get("duree", 3)), "cumul_max": int(brute.get("cumul_max", 1)), "briques": briques}
 	if brute.has("puissance"):
 		d["puissance"] = brute["puissance"]
+	d["fin_de_tour"] = _gene_ses_actions(briques)
+	d["expose"] = not d["fin_de_tour"] and d["nature"] == "malus" and _expose_seulement(briques)
 	var stats := []
 	var dots := []
 	var fins := []
@@ -319,6 +390,19 @@ static func construire(brute: Dictionary, brutes: Dictionary, nom := "") -> Dict
 				sortant *= 1.0 + _v(b, "valeur")
 			"degats_recus":
 				entrant *= 1.0 + _v(b, "valeur")
+			"cran_de_froid":
+				d["sortant_par_cran"] = _v(b, "valeur")
+				d["crans_gel"] = maxi(2, int(_v(b, "nombre", 3)))
+			"insensible_froid":
+				d["insensible_froid"] = true
+			"riposte_froid":
+				d["riposte_froid"] = _v(b, "chance")
+			"decharge":
+				d["decharge"] = [_v(b, "chance"), _des(b)]
+			"marque_arcanique":
+				d["marque_arcanique"] = [_des(b), int(_v(b, "mana")), maxi(1, int(_v(b, "nombre", 3)))]
+			"arme_enchantee":
+				d["arme_enchantee"] = [String(b.get("type", "chaos")), _des(b), _v(b, "vulnerabilite") * 100.0, _v(b, "affaiblissement") * 100.0]
 			"soins_recus":
 				soins_recus *= 1.0 + _v(b, "valeur")
 			"bouclier":
@@ -512,6 +596,19 @@ static func phrase(b: Dictionary, p = null) -> String:
 			return "Dégâts infligés %s" % _pct(_v(b, "valeur"))
 		"degats_recus":
 			return "Dégâts reçus %s" % _pct(_v(b, "valeur"))
+		"cran_de_froid":
+			return "Dégâts infligés %s par cran ; au %de cran, gèle et perd une action" % [_pct(_v(b, "valeur")), int(_v(b, "nombre", 3))]
+		"insensible_froid":
+			return "Ne peut plus prendre de Frisson"
+		"riposte_froid":
+			return "Qui le frappe prend 1 cran de Frisson, avec %s de chance de vulnérabilité au froid" % _pct(_v(b, "chance"), false)
+		"decharge":
+			return "Chaque attaque du lanceur a %s de chance de lui envoyer %s dégâts de foudre" % [_pct(_v(b, "chance"), false), Formules.texte([_des(b)])]
+		"marque_arcanique":
+			return "Les %d prochaines attaques physiques du lanceur font %s dégâts d'arcane en plus et brûlent %d mana" % [int(_v(b, "nombre", 3)), Formules.texte([_des(b)]), int(_v(b, "mana"))]
+		"arme_enchantee":
+			return "Chaque attaque à l'arme fait %s dégâts %s en plus, avec %s de chance de vulnérabilité et %s d'affaiblissement" % [Formules.texte([_des(b)]),
+				NOMS_TYPES.get(String(b.get("type", "chaos")), ""), _pct(_v(b, "vulnerabilite"), false), _pct(_v(b, "affaiblissement"), false)]
 		"soins_recus":
 			return "Soins reçus %s" % _pct(_v(b, "valeur"))
 		"bouclier":

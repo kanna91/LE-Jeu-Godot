@@ -21,7 +21,7 @@ func verifier(condition: bool, cas: String) -> void:
 
 func _initialize() -> void:
 	seed(1110)
-	var niveaux := {"bibliotheque": Donjon.NIVEAU_BIBLIOTHEQUE, "laboratoire": Donjon.NIVEAU_LABORATOIRE}
+	var niveaux := {"bibliotheque": Donjon.NIVEAU_BIBLIOTHEQUE, "laboratoire": Donjon.NIVEAU_LABORATOIRE, "forge": Donjon.NIVEAU_FORGE}
 	for k in DONJONS:
 		Sauvegarde.reinitialiser_monde()
 		var donjon := Donjon.nouveau(Personnage.nouveau())
@@ -35,6 +35,7 @@ func _initialize() -> void:
 			verifier(donjon.plan_donjon.has(niveau), "%s : niveau %d créé" % [nom, niveau])
 			var salles: Dictionary = donjon.plan_donjon.get(niveau, {})
 			verifier(salles.size() == b["salles"].size(), "%s : %d salles (%d)" % [nom, b["salles"].size(), salles.size()])
+			verifier(salles.size() <= 4, "%s : 4 salles au plus" % nom)
 			var par_cle := {}
 			for id in salles:
 				par_cle[salles[id]["bloc_salle"]] = id

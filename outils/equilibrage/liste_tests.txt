@@ -1,0 +1,61 @@
+ff test_creatures
+ff test_squelettes
+ff test_pv
+ff test_soins
+ff test_prisons_cryptes
+ff test_cri_de_guerre
+ff test_logique
+ff test_butin
+ff test_outil_perspective
+ff test_ennemis_interdits
+nf test_fouille
+ff test_des_armes
+ff test_boss_cle
+ff test_quetes_prisonniers
+ff test_conversion_degats
+ff test_aventure
+ff test_options_salle 0 12
+ff test_options_salle 1 12
+ff test_options_salle 2 12
+ff test_options_salle 3 12
+ff test_options_salle 4 12
+ff test_options_salle 5 12
+ff test_options_salle 6 12
+ff test_options_salle 7 12
+ff test_options_salle 8 12
+ff test_options_salle 9 12
+ff test_options_salle 10 12
+ff test_options_salle 11 12
+ff test_discretion
+ff test_ennemis_fuite
+ff test_geolier
+ff test_geoliers_secteurs
+ff test_fleches_boutiques
+ff test_clic_sortie
+ff test_cachettes
+ff test_un_contre_un
+ff test_enchantement
+ff test_karma
+ff test_cuisine
+ff test_capture_coffre
+ff test_camelote
+ff test_zones
+nf test_boutons_enfonces
+nf test_magie_ecran
+nf compiler_tout
+nf test_passage_discret
+ff test_sorts_niveau2
+ff test_durees_alterations
+ff test_chevalier_niveaux
+ff test_passage_cryptes
+ff test_reapprovisionnement
+ff test_froid
+ff test_foudre
+ff test_arcane
+ff test_chaos
+ff test_diablotins
+ff test_livres_rares
+ff test_outils_dialogues
+ff test_bruit_feu
+ff test_fontaines
+ff test_codex

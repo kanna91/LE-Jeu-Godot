@@ -48,6 +48,8 @@ const ECART_BOUTONS := 6
 var rect_menu_actions := Rect2(Ui.LARGEUR / 2 - 300, Ui.HAUTEUR - 62, 600, 58)
 var image_effets := {}
 var couche_silhouettes: Control
+var couches_effets := {}  # EffetsDessin.placer_effets
+var effets_poses := {}
 
 
 func preparer(j, c) -> Ecran:
@@ -86,6 +88,16 @@ func preparer(j, c) -> Ecran:
 	couche_silhouettes.draw.connect(_dessiner_silhouettes)
 	add_child(couche_silhouettes)
 	move_child(couche_silhouettes, couche_lumiere.get_index())
+	# Effets des coups, de l'arrière vers l'avant ; le héros, plus proche, passe devant ceux des ennemis
+	for nom in ["matiere", "devant", "derriere_heros", "heros", "matiere_heros", "devant_heros", "derriere"]:
+		var couche := Control.new()
+		couche.size = Vector2(Ui.LARGEUR, Ui.HAUTEUR)
+		couche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(couche)
+		move_child(couche, (couche_contenu if nom == "derriere" else couche_lumiere).get_index())
+		couches_effets[nom] = couche
+	couches_effets["heros"].draw.connect(_dessiner_heros)
+	couches_effets["derriere"].ready.connect(func(): EffetsDessin.prechauffer(couches_effets["derriere"]))
 	return self
 
 
@@ -96,7 +108,7 @@ func preparer(j, c) -> Ecran:
 var fond_peint: Texture2D = null
 var video_fond_peint: VideoStreamPlayer = null
 var fond_peint_miroir := false
-## Image agrandie par IA de la salle (grandes salles : ``fond_hd``), dessinée à la place de ``fond_peint`` ; avec une
+## Image agrandie par IA de la salle (SallePeinte.texture_nette), dessinée à la place de ``fond_peint`` ; avec une
 ## vidéo, son mouvement s'y ajoute (SallePeinte.materiau_mouvement, matériau de la couche du fond ; 2026-11-15).
 var fond_peint_hd: Texture2D = null
 ## Part de la hauteur coupée en trop prise en haut de l'image (le reste en bas).
@@ -122,9 +134,9 @@ func _preparer_salle_peinte(donjon) -> void:
 	if fond_peint == null:
 		return
 	fond_ecran = ""
-	var hd := SallePeinte.chemin(String(d.get("fond_hd", "")))
-	fond_peint_hd = SallePeinte.texture(hd) if String(d.get("fond_hd", "")) != "" and FileAccess.file_exists(hd) else null
-	video_fond_peint = SallePeinte.nouveau_lecteur(String(d.get("decor_video", "")))
+	d["bue"] = bool(donjon.salle_courante().get("soin_utilise", false))
+	fond_peint_hd = SallePeinte.texture_nette(d)
+	video_fond_peint = SallePeinte.nouveau_lecteur("" if d["bue"] else String(d.get("decor_video", "")))
 	if video_fond_peint != null:
 		add_child(video_fond_peint)  # lancée au premier affichage (l'écran n'est pas encore dans l'arbre)
 
@@ -153,14 +165,14 @@ func _dessiner_texture_fond(ci: CanvasItem, tex: Texture2D) -> void:
 	var k := Vector2(tex.get_size()) / taille
 	if fond_peint_miroir:
 		ci.draw_set_transform(Vector2(Ui.LARGEUR, 0), 0, Vector2(-1, 1))
-	ci.draw_texture_rect_region(tex, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), Rect2(region.position * k, region.size * k))
+	ci.draw_texture_rect_region(tex, Ui.couvrir(ci), Rect2(region.position * k, region.size * k))
 	ci.draw_set_transform(Vector2.ZERO)
 
 
 ## Échelle de l'image d'un ennemi en combat : son rang (élite, boss : taille_affichage) × la taille de sa sorte réglée
 ## dans l'éditeur (DonneesEnnemis.taille_de, 2026-11-15).
 static func echelle_ennemi(ennemi) -> float:
-	return float(U.ga(ennemi, "taille_affichage", 1.0)) * DonneesEnnemis.taille_de(str(U.ga(ennemi, "sous_classe", "")))
+	return float(U.ga(ennemi, "taille_affichage", 1.0)) * DonneesEnnemis.taille_de(DonneesEnnemis.sorte_de(ennemi))
 
 
 static func taille_sprite(echelle: float) -> Vector2:
@@ -245,6 +257,7 @@ func _annuler() -> void:
 # ---------------------------------------------------------------------------
 
 func _mise_a_jour(_delta: float) -> void:
+	Marchand.avancer(joueur, _delta)  # le temps des marchands passe aussi en combat, pas dans les menus
 	Maux.avancer(joueur, _delta)  # l'intoxication continue pendant les combats (pas dans les menus)
 	if combat.ennemis.is_empty() or Statistiques.mort:
 		fin_demandee = true
@@ -257,6 +270,8 @@ func _mise_a_jour(_delta: float) -> void:
 	if vivants.any(func(e): return not combat.positions_ennemis_fixes.has(e)):
 		combat.positions_ennemis_fixes = placer_ennemis(vivants)
 	image_effets = EffetsDessin.calculer(rect_ennemi)
+	EffetsDessin.placer_effets(couches_effets, effets_poses, rect_ennemi, _dessiner_cible)
+	couches_effets["heros"].queue_redraw()
 	CombatAnime.mettre_a_jour(joueur)
 	couche_silhouettes.queue_redraw()
 
@@ -303,12 +318,11 @@ func _dessiner(ci: Control) -> void:
 			Ui.rect(ci, barre, Color8(70, 12, 12), 0, 3)
 			Ui.rect(ci, Rect2(barre.position, Vector2(int(barre.size.x * ratio), barre.size.y)), Color8(40, 200, 70), 0, 3)
 			Ui.rect(ci, barre, Ui.NOIR, 1, 3)
-			Ui.texte(ci, ennemi.nom, Vector2(r.position.x + 75, barre_y - 3), Ui.BLANC, 16, true, 146, "midbottom")
+			Ui.texte(ci, ennemi.nom, Vector2(r.position.x + 75, barre_y - 3), Ui.BLANC, 16, true, 146 if combat.ennemis.size() > 1 else 320, "midbottom")
 			_pastilles_ennemis += Dessins.alterations(ci, ennemi, r.position.x + 2, barre_y - 42, 146, true)
 		if r.has_point(s):
 			_ennemi_survole = [ennemi, r]
 	if image_effets.is_empty():
-		CombatAnime.dessiner_heros(ci, joueur)
 		return
 	# Ennemis vaincus : intacts jusqu'au coup fatal, puis ils se dissolvent (gobelins animés : ils
 	# jouent leur mort puis s'effacent)
@@ -335,8 +349,23 @@ func _dessiner(ci: Control) -> void:
 		var k := minf(1, u * 2)
 		var teinte := Color(1 - (1 - couleur.r) * k, 1 - (1 - couleur.g) * k, 1 - (1 - couleur.b) * k, pow(1 - u, 1.3))
 		Animations.dessiner_respirant(ci, tex, Rect2(r.position + Vector2(0, int(18 * u)), r.size), phase, teinte)
-	CombatAnime.dessiner_heros(ci, joueur)
-	EffetsDessin.dessiner_formes(ci, image_effets["pinceau"])
+
+
+## Le héros a sa propre couche, devant les effets des coups portés aux ennemis.
+func _dessiner_heros() -> void:
+	CombatAnime.dessiner_heros(couches_effets["heros"], joueur)
+	if not image_effets.is_empty():
+		EffetsDessin.dessiner_formes(couches_effets["heros"], image_effets["pinceau"])
+
+
+## Cible d'un coup, redessinée pour y poser sa matière (givre, braises...).
+func _dessiner_cible(ci: Control, imp) -> void:
+	if imp.est_joueur:
+		CombatAnime.dessiner_heros(ci, joueur)
+		return
+	var r = rect_ennemi(imp.cible)
+	if r != null:
+		dessiner_ennemi(ci, imp.cible, Rect2(r.position + EffetsCombat.decalage(imp.cible), r.size))
 
 
 func _dessiner_silhouettes() -> void:
@@ -399,13 +428,13 @@ func _dessiner_dessus(ci: Control) -> void:
 			var magie = magies_affichables[i]
 			var colonne := i / MAGIES_PAR_COLONNE
 			var rang := i % MAGIES_PAR_COLONNE
-			var r := Rect2(bouton_magies.position.x - 40 - colonne * 226, bouton_magies.position.y - 12 - (rang + 1) * 36, 220, 32)
+			var r := Rect2(bouton_magies.position.x - 40 - colonne * 256, bouton_magies.position.y - 12 - (rang + 1) * 36, 250, 32)
 			rects_magies.append([r, magie])
 			var assez: bool = Talents.peut_payer(joueur, magie) and joueur.points_d_action >= magie.cout_action and U.ga(joueur, "magie", true)
 			var survol := r.has_point(s)
-			Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else Color8(30, 34, 70), 0, 6)
+			Ui.rect(ci, r, Ui.LIGNE_SURVOL if survol else (Color8(30, 34, 70) if assez else Ui.LIGNE_INDISPONIBLE), 0, 6)
 			Ui.rect(ci, r, Ui.BRONZE, 1, 6)
-			Ui.texte(ci, magie.nom, Vector2(r.position.x + 10, r.get_center().y), Ui.BLANC if assez else Ui.GRISE, 15, true, 130, "midleft")
+			Ui.texte(ci, magie.nom, Vector2(r.position.x + 10, r.get_center().y), Ui.BLANC if assez else Ui.ENCRE_INDISPONIBLE, 15, true, 148, "midleft")
 			Ui.texte(ci, Talents.libelle_cout(joueur, magie), Vector2(r.end.x - 10, r.get_center().y), Color8(120, 170, 255) if assez else Ui.ROUGE,
 				14, false, null, "midright")
 			if survol and not fin_demandee:

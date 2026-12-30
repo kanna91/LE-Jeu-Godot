@@ -12,6 +12,18 @@ extends RefCounted
 const DEGRADE_FLAMMES := [[0.0, Color8(255, 250, 215)], [0.25, Color8(255, 205, 90)], [0.55, Color8(255, 115, 25)], [1.0, Color8(150, 30, 10)]]
 const TYPES_PHYSIQUES := ["tranchant", "perforant", "contondant", "saignement"]
 
+## Le héros est vu de dos, coupé par le bas de l'écran : les coups le touchent au buste. Demi-hauteur visible.
+const CENTRE_HEROS := Vector2(480, 432)
+const DEMI_HEROS := 118.0
+## Ce que chaque type fait au corps de la cible (« mode » de degats/matiere.gdshader).
+const MATIERES := {"feu": 1, "froid": 2, "foudre": 3, "arcane": 4, "chaos": 5, "ombre": 6, "lumière": 7, "poison": 8, "tranchant": 9,
+	"perforant": 9, "contondant": 9, "saignement": 10}
+## Effet autour de la cible (scripts/interface/degats/*.gdshader) : [fichier, étendue autour d'elle (1 = sa demi-hauteur), part du ciel].
+const EFFETS := {"feu": ["feu", 2.2, false], "froid": ["froid", 2.2, false], "foudre": ["foudre", 2.2, true], "arcane": ["arcane", 2.2, false],
+	"chaos": ["chaos", 2.2, false], "ombre": ["ombre", 2.2, false], "lumière": ["lumiere", 2.2, true], "poison": ["poison", 2.0, false],
+	"tranchant": ["tranchant", 2.0, false], "perforant": ["perforant", 2.4, false], "contondant": ["contondant", 2.3, false],
+	"saignement": ["saignement", 2.0, false], "rate": ["tranchant", 2.0, false]}
+
 static var _vignette: Texture2D = null
 
 
@@ -94,20 +106,14 @@ static func preparer(imp) -> void:
 	a.seed = imp.graine
 	match imp.type:
 		"tranchant":
-			var sens := 1 if a.randf() < 0.5 else -1
-			var entailles := []
-			for i in (3 if imp.critique else 2):
-				entailles.append([sens * a.randf_range(0.35, 0.8) * (1 if i % 2 == 0 else -1) + (PI if i % 2 else 0.0),
-					a.randf_range(-14, 14), i * 0.08, a.randf_range(-0.35, 0.35)])
-			imp.forme["entailles"] = entailles
-			for _i in 16:
+			for _i in 14:
 				var angle := a.randf_range(0, TAU)
 				var vitesse := a.randf_range(80, 230)
-				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse - 60, 700, a.randf_range(0.05, 0.2),
-					a.randf_range(0.35, 0.55), a.randf_range(2, 3.5), Color8(175, 10, 25), "goutte"))
-			for _i in 8:
+				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse - 60, 700, a.randf_range(0.10, 0.24),
+					a.randf_range(0.30, 0.50), a.randf_range(1.2, 2.4), Color8(150, 8, 20), "goutte"))
+			for _i in 10:
 				var angle := a.randf_range(0, TAU)
-				imp.particules.append(_p(0, 0, cos(angle) * 300, sin(angle) * 300, 0, 0.05, 0.15, 1.5, Color8(255, 255, 255), "eclat"))
+				imp.particules.append(_p(0, 0, cos(angle) * 300, sin(angle) * 300, 0, 0.10, 0.18, 1.2, Color8(255, 240, 225), "eclat"))
 		"perforant":
 			var angle := a.randf_range(-0.45, 0.45) + (0.0 if a.randf() < 0.5 else PI)
 			imp.forme["angle"] = angle
@@ -122,38 +128,22 @@ static func preparer(imp) -> void:
 					a.randf_range(2, 3), Color8(170, 10, 25), "goutte"))
 		"contondant":
 			for _i in 16:
-				imp.particules.append(_p(a.randf_range(-10, 10), a.randf_range(-10, 10), a.randf_range(-260, 260), a.randf_range(-380, -90),
-					950, 0.02, a.randf_range(0.45, 0.65), a.randf_range(2, 4),
+				imp.particules.append(_p(a.randf_range(-55, 55), 70, a.randf_range(-190, 190), a.randf_range(-420, -140),
+					950, 0.02, a.randf_range(0.45, 0.75), a.randf_range(2, 4.5),
 					_choix(a, [Color8(120, 95, 70), Color8(150, 125, 95), Color8(95, 80, 65)]), "debris"))
-			for _i in 9:
-				var angle := a.randf_range(0, TAU)
-				imp.particules.append(_p(cos(angle) * 15, sin(angle) * 15, cos(angle) * 70, sin(angle) * 40 - 20,
-					0, 0.05, a.randf_range(0.5, 0.7), a.randf_range(8, 13), Color8(140, 128, 115), "fumee"))
-			imp.forme["rotation"] = a.randf_range(0, PI)
 		"feu":
-			for _i in (54 if imp.critique else 44):
-				var rayon := a.randf_range(0, 24)
-				var angle := a.randf_range(0, TAU)
-				imp.particules.append(_p(cos(angle) * rayon, sin(angle) * rayon, a.randf_range(-90, 90), a.randf_range(-170, -40),
-					-120, a.randf_range(0, 0.35), a.randf_range(0.35, 0.6), a.randf_range(4, 9), null, "flamme"))
-			for _i in 8:
-				imp.particules.append(_p(a.randf_range(-20, 20), a.randf_range(-30, 0), a.randf_range(-20, 20), a.randf_range(-70, -40), 0,
-					a.randf_range(0.25, 0.45), 0.55, a.randf_range(7, 11), Color8(60, 52, 48), "fumee"))
+			for _i in (40 if imp.critique else 28):  # flammèches
+				imp.particules.append(_p(a.randf_range(-70, 70), a.randf_range(-20, 75), a.randf_range(-40, 40), a.randf_range(-190, -70), -60,
+					a.randf_range(0.0, 0.7), a.randf_range(0.35, 0.65), a.randf_range(0.8, 1.9), _choix(a, [Color8(255, 170, 60), Color8(255, 110, 30), Color8(255, 225, 140)]), "lueur"))
 		"froid":
-			var nombre := 11 if imp.critique else 8
-			var pics := []
-			for i in nombre:
-				var angle := i * TAU / nombre + a.randf_range(-0.25, 0.25)
-				pics.append([angle, a.randf_range(45, 82), a.randf_range(8, 13), a.randf_range(0, 0.08)])
-				for _k in 3:
-					var direction := angle + a.randf_range(-0.4, 0.4)
-					var vitesse := a.randf_range(90, 220)
-					imp.particules.append(_p(cos(angle) * 40, sin(angle) * 40, cos(direction) * vitesse,
-						sin(direction) * vitesse, 500, 0.5, a.randf_range(0.3, 0.45), 1.5, Color8(210, 240, 255), "eclat"))
-			imp.forme["pics"] = pics
-			for _i in 14:
-				imp.particules.append(_p(a.randf_range(-60, 60), a.randf_range(-70, 10), a.randf_range(-15, 15), a.randf_range(10, 40), 0,
-					a.randf_range(0, 0.35), a.randf_range(0.5, 0.7), a.randf_range(1.5, 2.5), Color8(225, 245, 255), "lueur"))
+			for _i in (34 if imp.critique else 24):  # éclats, quand la glace se brise
+				var angle := a.randf_range(0, TAU)
+				var vitesse := a.randf_range(90, 260)
+				imp.particules.append(_p(cos(angle) * 45, sin(angle) * 55, cos(angle) * vitesse, sin(angle) * vitesse - 50, 520, 0.78,
+					a.randf_range(0.25, 0.45), a.randf_range(0.8, 1.6), Color8(215, 240, 255), "eclat"))
+			for _i in 18:  # neige
+				imp.particules.append(_p(a.randf_range(-85, 85), a.randf_range(-100, 30), a.randf_range(-15, 15), a.randf_range(20, 55), 0,
+					a.randf_range(0, 0.6), a.randf_range(0.45, 0.7), a.randf_range(0.8, 1.6), Color8(215, 238, 255), "lueur"))
 		"foudre":
 			var frappes := [0.0, 0.16] + ([0.3] if imp.critique else [])
 			var formes := []
@@ -164,15 +154,14 @@ static func preparer(imp) -> void:
 				for _k in 12:
 					var angle := a.randf_range(PI, TAU)
 					var vitesse := a.randf_range(180, 420)
-					imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse, 700, tf, a.randf_range(0.15, 0.3),
-						1.5, Color8(255, 250, 170), "eclat"))
+					imp.particules.append(_p(0, 72, cos(angle) * vitesse, sin(angle) * vitesse, 700, tf, a.randf_range(0.18, 0.35),
+						1.1, Color8(255, 246, 190), "eclat"))
 		"arcane":
-			imp.forme["sens"] = 1 if a.randf() < 0.5 else -1
 			for _i in (26 if imp.critique else 20):
 				var angle := a.randf_range(0, TAU)
 				var vitesse := a.randf_range(140, 320)
-				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse, 0, 0.55, a.randf_range(0.25, 0.4),
-					a.randf_range(2, 3.5), _choix(a, [Color8(200, 130, 255), Color8(150, 110, 255), Color8(240, 200, 255)]), "lueur"))
+				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse, 0, 0.60, a.randf_range(0.25, 0.4),
+					a.randf_range(1.0, 2.2), _choix(a, [Color8(200, 130, 255), Color8(150, 110, 255), Color8(240, 200, 255)]), "lueur"))
 		"chaos":
 			var couleurs := [Color8(235, 40, 80), Color8(255, 50, 200), Color8(130, 255, 70)]
 			for _i in 26:
@@ -180,44 +169,27 @@ static func preparer(imp) -> void:
 				var rayon := a.randf_range(70, 100)
 				var x0 := cos(angle) * rayon
 				var y0 := sin(angle) * rayon
-				imp.particules.append(_p(x0, y0, -x0 / 0.42, -y0 / 0.42, 0, a.randf_range(0, 0.12), 0.4, a.randf_range(2, 3.5),
+				imp.particules.append(_p(x0, y0, -x0 / 0.42, -y0 / 0.42, 0, a.randf_range(0, 0.20), 0.4, a.randf_range(1.0, 2.2),
 					_choix(a, couleurs), "lueur"))
 			for _i in 18:
 				var angle := a.randf_range(0, TAU)
 				var vitesse := a.randf_range(260, 480)
-				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse, 0, 0.5, a.randf_range(0.2, 0.32),
-					2.5, _choix(a, [Color8(235, 40, 80), Color8(60, 0, 25)]), "eclat"))
+				imp.particules.append(_p(0, 0, cos(angle) * vitesse, sin(angle) * vitesse, 0, 0.62, a.randf_range(0.2, 0.32),
+					1.6, _choix(a, [Color8(235, 40, 80), Color8(255, 120, 190)]), "eclat"))
 		"ombre":
-			var tentacules := []
-			for k in 6:
-				tentacules.append([k * TAU / 6 + a.randf_range(-0.3, 0.3), a.randf_range(0, 6)])
-			imp.forme["tentacules"] = tentacules
-			var nappes := []
-			for _i in 7:
-				nappes.append([a.randf_range(-35, 35), a.randf_range(-45, 45), a.randf_range(30, 50)])
-			imp.forme["nappes"] = nappes
-			for _i in 12:
-				imp.particules.append(_p(a.randf_range(-40, 40), a.randf_range(-30, 30), a.randf_range(-15, 15), a.randf_range(-60, -30), 0,
-					a.randf_range(0.3, 0.6), 0.5, a.randf_range(7, 11), Color8(35, 8, 55), "fumee"))
+			# Braises violettes que l'étreinte libère
+			for _i in (30 if imp.critique else 20):
+				var angle := a.randf_range(0, TAU)
+				var vitesse := a.randf_range(40, 150)
+				imp.particules.append(_p(cos(angle) * 14, sin(angle) * 22, cos(angle) * vitesse, sin(angle) * vitesse * 0.7 - 40, -90,
+					a.randf_range(0.50, 0.64), a.randf_range(0.35, 0.65), a.randf_range(0.9, 1.9),
+					_choix(a, [Color8(150, 70, 235), Color8(200, 140, 255), Color8(100, 40, 190)]), "lueur"))
 		"lumière":
 			for _i in 26:
 				var angle := a.randf_range(0, TAU)
 				var rayon := a.randf_range(0, 42)
 				imp.particules.append(_p(cos(angle) * rayon, sin(angle) * rayon + 20, a.randf_range(-10, 10), a.randf_range(-140, -60),
-					0, a.randf_range(0, 0.5), a.randf_range(0.45, 0.65), a.randf_range(1.8, 3.5), Color8(255, 230, 140), "lueur"))
-		"saignement":
-			for _i in 24:
-				imp.particules.append(_p(a.randf_range(-30, 30), a.randf_range(-25, 20), a.randf_range(-50, 50), a.randf_range(-110, 10), 650,
-					a.randf_range(0, 0.3), a.randf_range(0.45, 0.6), a.randf_range(2.5, 4.5), Color8(185, 10, 25), "goutte"))
-		"poison":
-			for _i in 22:
-				imp.particules.append(_p(a.randf_range(-40, 40), a.randf_range(0, 30), a.randf_range(-15, 15), a.randf_range(-110, -50), 0,
-					a.randf_range(0, 0.45), a.randf_range(0.45, 0.65), a.randf_range(5, 9), Color8(125, 230, 75), "bulle"))
-			for _i in 6:
-				imp.particules.append(_p(a.randf_range(-30, 30), a.randf_range(-10, 30), a.randf_range(-20, 20), a.randf_range(-30, -10), 0,
-					a.randf_range(0, 0.3), 0.6, a.randf_range(9, 13), Color8(70, 140, 35), "fumee"))
-		"rate":
-			imp.forme["cote"] = 1 if a.randf() < 0.5 else -1
+					0, a.randf_range(0.1, 0.8), a.randf_range(0.45, 0.65), a.randf_range(0.8, 1.9), Color8(255, 225, 140), "lueur"))
 	if imp.mortel:
 		var couleur: Color = EffetsCombat.COULEURS.get(imp.type, Color8(255, 255, 255))
 		for _i in 28:
@@ -251,8 +223,13 @@ static func _particules(p: Pinceau, imp, t: float, c: Vector2, s: float) -> void
 					p.disque(x, y, taille * s * (0.7 + u), Color8(55, 48, 44), 120 * (1 - u) / 0.35)
 			"fumee":
 				p.disque(x, y, taille * s * (0.6 + u), couleur, 130 * (1 - u))
-			"debris":
-				p.disque(x, y, taille * s, couleur, 255 * (1 - pow(u, 3)))
+			"debris":  # caillou anguleux qui tourne
+				var tour: float = q[2] * 0.05 + tau * (6.0 + q[7] * 2.0)
+				var caillou := []
+				for k in 5:
+					var an := tour + k * TAU / 5.0
+					caillou.append(Vector2(x, y) + Vector2(cos(an), sin(an)) * taille * s * (1.0 if k % 2 else 0.65))
+				p.polygone(caillou, couleur, 255 * (1 - pow(u, 3)))
 			"goutte":
 				var vy: float = q[3] + q[4] * tau
 				p.lignes([Vector2(x, y), Vector2(x - q[2] * 0.025 * s, y - vy * 0.025 * s)], couleur, 230 * (1 - u * u), taille * s * 0.8)
@@ -263,247 +240,6 @@ static func _particules(p: Pinceau, imp, t: float, c: Vector2, s: float) -> void
 			"eclat":
 				var vy: float = q[3] + q[4] * tau
 				p.lignes([Vector2(x, y), Vector2(x - q[2] * 0.035 * s, y - vy * 0.035 * s)], couleur, 255 * (1 - u), maxf(1, taille * s))
-
-
-static func _chemin_eclair(depart: Vector2, arrivee: Vector2, graine: int, deviation := 0.22, niveaux := 5) -> Array:
-	var a := RandomNumberGenerator.new()
-	a.seed = graine
-	var points := [depart, arrivee]
-	var ecart := depart.distance_to(arrivee) * deviation
-	for _n in niveaux:
-		var nouveaux := [points[0]]
-		for i in points.size() - 1:
-			var p0: Vector2 = points[i]
-			var p1: Vector2 = points[i + 1]
-			var m := (p0 + p1) / 2
-			var d := p1 - p0
-			var norme := d.length()
-			if norme == 0:
-				norme = 1
-			var lateral := a.randf_range(-ecart, ecart)
-			nouveaux.append(Vector2(m.x - d.y / norme * lateral, m.y + d.x / norme * lateral))
-			nouveaux.append(p1)
-		points = nouveaux
-		ecart *= 0.5
-	return points
-
-
-static func _dessiner_type(p: Pinceau, imp, t: float, c: Vector2, s: float) -> void:
-	match imp.type:
-		"tranchant":
-			var longueur := 175 * s
-			for e in imp.forme["entailles"]:
-				var angle: float = e[0]
-				var decal: float = e[1]
-				var t0: float = e[2]
-				var courbure: float = e[3]
-				var avance := _borne((t - t0) / 0.09)
-				if avance <= 0:
-					continue
-				var fondu := 1 - _borne((t - t0 - 0.09) / 0.25)
-				if fondu <= 0:
-					continue
-				var d := Vector2(cos(angle), sin(angle))
-				var n := Vector2(-d.y, d.x)
-				var depart := c - d * longueur / 2 + n * decal * s
-				var arrivee := c + d * longueur / 2 + n * decal * s
-				var controle := c + n * (decal + courbure * longueur * 0.5) * s
-				var debut_trace := maxf(0.0, avance - 0.75) if fondu >= 1 else (1 - fondu) * avance
-				var gauche := []
-				var droite := []
-				var centre := []
-				for k in 17:
-					var u := debut_trace + (avance - debut_trace) * k / 16.0
-					var q := (1 - u) * (1 - u) * depart + 2 * (1 - u) * u * controle + u * u * arrivee
-					var largeur := sin(PI * k / 16.0) * 6.5 * s * (0.4 + 0.6 * fondu)
-					gauche.append(q + n * largeur)
-					droite.append(q - n * largeur)
-					centre.append(q)
-				var halo := []
-				for k in 17:
-					halo.append(centre[k] + (gauche[k] - centre[k]) * 2.2)
-				for k in range(16, -1, -1):
-					halo.append(centre[k] + (droite[k] - centre[k]) * 2.2)
-				p.polygone(halo, Color8(170, 195, 255), 80 * fondu)
-				var lame := gauche.duplicate()
-				for k in range(16, -1, -1):
-					lame.append(droite[k])
-				p.polygone(lame, Color8(255, 255, 255), 240 * fondu)
-				for k in range(0, 17, 3):
-					p.lueur(centre[k].x, centre[k].y, 3.5 * s, Color8(190, 210, 255), 0.55 * fondu)
-		"perforant":
-			var angle: float = imp.forme["angle"]
-			var d := Vector2(cos(angle), sin(angle))
-			var n := Vector2(-d.y, d.x)
-			var distance := -220 * (1 - t / 0.1) if t < 0.1 else 30 * _sortie((t - 0.1) / 0.08)
-			var fondu := 1 - _borne((t - 0.16) / 0.14)
-			if fondu > 0:
-				var pointe := c + d * distance * s
-				var queue := pointe - d * 120 * s
-				var epaisseur := 5 * s
-				p.polygone([pointe, queue + n * epaisseur, queue - n * epaisseur], Color8(255, 235, 170), 220 * fondu)
-				p.lignes([pointe, queue], Color8(255, 255, 240), 255 * fondu, 2)
-				p.lueur(pointe.x, pointe.y, 6 * s, Color8(255, 230, 160), fondu)
-			if t >= 0.1:
-				var u := _borne((t - 0.1) / 0.3)
-				p.cercle(c.x, c.y, (6 + 48 * _sortie(u)) * s, Color8(255, 235, 180), 230 * (1 - u), 3 * s * (1 - u) + 1)
-				p.lueur(c.x, c.y, 14 * s, Color8(255, 220, 150), 1 - u * 2.5)
-		"contondant":
-			var rayon := 58 * s * _sortie(t / 0.06) * (1.25 if imp.critique else 1.0)
-			var fondu := 1 - _borne((t - 0.06) / 0.2)
-			if fondu > 0:
-				var rotation: float = imp.forme["rotation"]
-				var points := []
-				for k in 16:
-					var r := rayon if k % 2 == 0 else rayon * 0.38
-					var angle := rotation + k * PI / 8
-					points.append(c + Vector2(cos(angle), sin(angle)) * r)
-				p.polygone(points, Color8(255, 225, 160), 230 * fondu)
-				p.lueur(c.x, c.y, 20 * s, Color8(255, 210, 140), fondu)
-			for ra in [[0.0, 100.0], [0.08, 65.0]]:
-				var u := _borne((t - ra[0]) / 0.45)
-				if 0 < u and u < 1:
-					p.cercle(c.x, c.y, (14 + ra[1] * _sortie(u)) * s, Color8(235, 195, 135), 210 * (1 - u), 7 * s * (1 - u) + 1)
-		"feu":
-			var u := _borne(t / 0.32)
-			if u < 1:
-				p.lueur(c.x, c.y, (14 + 22 * _sortie(u)) * s, Color8(255, 150, 45), 1 - u)
-				p.lueur(c.x, c.y, 9 * s, Color8(255, 240, 200), 1 - u * 1.4)
-				p.cercle(c.x, c.y, (12 + 55 * _sortie(u)) * s, Color8(255, 175, 70), 190 * (1 - u), 4 * s * (1 - u) + 1)
-		"froid":
-			p.disque(c.x, c.y, 48 * s * _sortie(t / 0.15), Color8(170, 220, 255), 70 * (1 - _borne((t - 0.3) / 0.5)))
-			var fondu := 1 - _borne((t - 0.5) / 0.22)
-			if fondu > 0:
-				var eloignement := 14 * _borne((t - 0.5) / 0.22)
-				for pic in imp.forme["pics"]:
-					var g := _sortie((t - pic[3]) / 0.12)
-					if g <= 0:
-						continue
-					var d := Vector2(cos(pic[0]), sin(pic[0]))
-					var n := Vector2(-d.y, d.x)
-					var base := 8 + eloignement
-					var pointe: Vector2 = c + d * (base + pic[1] * g) * s
-					var milieu: float = base + pic[1] * g * 0.35
-					var cote1: Vector2 = c + (d * milieu + n * pic[2] / 2) * s
-					var cote2: Vector2 = c + (d * milieu - n * pic[2] / 2) * s
-					var racine := c + d * base * s
-					var forme := [racine, cote1, pointe, cote2]
-					p.polygone(forme, Color8(165, 220, 255), 215 * fondu)
-					p.lignes(forme, Color8(245, 252, 255), 255 * fondu, 1, true)
-					p.lignes([racine, pointe], Color8(255, 255, 255), 200 * fondu, 1)
-			p.lueur(c.x, c.y, 16 * s, Color8(150, 220, 255), 1 - t / 0.35)
-		"foudre":
-			for f in imp.forme["frappes"]:
-				var age: float = t - f[0]
-				if not (0 <= age and age < 0.13):
-					continue
-				var scintille := 1.0 if int(age * 60) % 2 == 0 else 0.55
-				var depart := Vector2(c.x + f[1] * s, -10)
-				var image := int(age * 22)
-				var chemin := _chemin_eclair(depart, c, f[2] + image)
-				for l in [[16 * s, Color8(255, 230, 110), 55], [7 * s, Color8(255, 245, 170), 120], [3 * s, Color8(255, 255, 255), 255]]:
-					p.lignes(chemin, l[1], l[2] * scintille, l[0])
-				var branches := RandomNumberGenerator.new()
-				branches.seed = f[2] + 7 + image
-				for _b in 2:
-					var origine: Vector2 = chemin[branches.randi_range(chemin.size() / 4, chemin.size() * 3 / 4 - 1)]
-					var fin := origine + Vector2(branches.randf_range(-90, 90) * s, branches.randf_range(30, 90) * s)
-					var branche := _chemin_eclair(origine, fin, branches.randi_range(0, 999999), 0.22, 3)
-					p.lignes(branche, Color8(255, 245, 180), 90 * scintille, 5 * s)
-					p.lignes(branche, Color8(255, 255, 230), 200 * scintille, 2)
-				p.lueur(c.x, c.y, 18 * s, Color8(255, 245, 150), scintille)
-		"arcane":
-			if t < 0.55:
-				var u := t / 0.55
-				var apparition := _borne(t / 0.1)
-				var rayon := (72 - 52 * pow(_sortie(u), 1.5)) * s
-				var theta: float = t * 4 * imp.forme["sens"]
-				var violet := Color8(200, 140, 255)
-				p.cercle(c.x, c.y, rayon, violet, 220 * apparition, 2)
-				p.cercle(c.x, c.y, rayon * 0.78, violet, 150 * apparition, 1)
-				for decal in [0.0, PI / 3]:
-					var triangle := []
-					for k in 3:
-						var an: float = theta + decal + k * TAU / 3
-						triangle.append(c + Vector2(cos(an), sin(an)) * rayon * 0.78)
-					p.lignes(triangle, Color8(225, 180, 255), 200 * apparition, 1, true)
-				for k in 12:
-					var an := -theta * 1.3 + k * PI / 6
-					p.lignes([c + Vector2(cos(an), sin(an)) * rayon, c + Vector2(cos(an), sin(an)) * (rayon + 7 * s)], violet, 200 * apparition, 2)
-				for k in 6:
-					var an := -theta * 1.6 + k * PI / 3
-					p.lueur(c.x + cos(an) * rayon * 1.12, c.y + sin(an) * rayon * 1.12, 3 * s, Color8(210, 160, 255), apparition)
-				p.lueur(c.x, c.y, 8 * s, Color8(190, 120, 255), 0.4 + 0.6 * u)
-			else:
-				var u := _borne((t - 0.55) / 0.3)
-				p.lueur(c.x, c.y, (12 + 14 * u) * s, Color8(230, 185, 255), 1 - u)
-				p.cercle(c.x, c.y, (15 + 60 * _sortie(u)) * s, Color8(215, 160, 255), 220 * (1 - u), 3)
-		"chaos":
-			if t < 0.5:
-				var u := t / 0.5
-				var apparition := _borne(t / 0.1)
-				p.disque(c.x, c.y, (12 + 22 * u) * s, Color8(30, 0, 15), 210 * apparition)
-				for bras in 3:
-					var points := []
-					for k in 22:
-						var v := k / 21.0
-						var rayon := (85 * (1 - v) + 6) * s * (1 - 0.45 * _sortie(u))
-						var an := bras * TAU / 3 + v * 4.5 + t * 10
-						points.append(c + Vector2(cos(an), sin(an)) * rayon)
-					var rouge := (int(t * 30) + bras) % 2 == 0
-					p.lignes(points, Color8(230, 30, 75) if rouge else Color8(90, 0, 40), 220 * apparition, 3 * s)
-				p.lueur(c.x, c.y, 7 * s, Color8(255, 40, 110), 0.5 + 0.5 * u)
-			else:
-				var u := _borne((t - 0.5) / 0.3)
-				p.lueur(c.x, c.y, (14 + 12 * u) * s, Color8(255, 50, 110), 1 - u)
-				p.cercle(c.x, c.y, (10 + 70 * _sortie(u)) * s, Color8(120, 0, 45), 220 * (1 - u), 6 * s * (1 - u) + 1)
-		"ombre":
-			var fondu := 1 - _borne((t - 0.5) / 0.4)
-			var croissance := _sortie(t / 0.35)
-			for nappe in imp.forme["nappes"]:
-				p.disque(c.x + nappe[0] * s * croissance, c.y + nappe[1] * s * croissance, nappe[2] * s * croissance, Color8(14, 0, 24), 165 * fondu)
-			var avance := _sortie(t / 0.45)
-			if fondu > 0:
-				for tentacule in imp.forme["tentacules"]:
-					var points := []
-					for k in 15:
-						var v := avance * k / 14.0
-						var rayon := (125 * (1 - v) + 8) * s
-						var an: float = tentacule[0] + sin(v * 6 + t * 8 + tentacule[1]) * 0.35
-						points.append(c + Vector2(cos(an), sin(an)) * rayon)
-					p.lignes(points, Color8(30, 5, 48), 230 * fondu, 8 * s)
-					p.lignes(points, Color8(165, 95, 225), 190 * fondu, 2)
-			if t >= 0.45:
-				var u := _borne((t - 0.45) / 0.35)
-				p.lueur(c.x, c.y, 18 * s, Color8(150, 70, 220), 1 - u)
-		"lumière":
-			var enveloppe := sin(PI * _borne(t / 0.85))
-			var haut := c.y - 300 * s
-			for k in 4:
-				var largeur := (64 - 14 * k) * s
-				p.polygone([Vector2(c.x - largeur * 0.6, haut), Vector2(c.x + largeur * 0.6, haut),
-					Vector2(c.x + largeur / 2, c.y + 30 * s), Vector2(c.x - largeur / 2, c.y + 30 * s)],
-					Color8(255, 238, 160), (35 + 30 * k) * enveloppe)
-			p.cercle(c.x, c.y + 20 * s, (30 + 25 * _sortie(t / 0.5)) * s, Color8(255, 235, 150), 200 * enveloppe, 2)
-			p.lueur(c.x, c.y, 16 * s, Color8(255, 235, 150), enveloppe)
-		"saignement":
-			p.lueur(c.x, c.y, 14 * s, Color8(210, 20, 30), 0.7 * (1 - t / 0.35))
-		"poison":
-			p.lueur(c.x, c.y, 14 * s, Color8(110, 220, 60), 0.6 * (1 - t / 0.4))
-		"rate":
-			var avance := _sortie(t / 0.2)
-			var fondu := 1 - _borne((t - 0.15) / 0.25)
-			if fondu <= 0:
-				return
-			var cote: int = imp.forme["cote"]
-			var points := []
-			for k in 12:
-				var v := maxf(0.0, avance - 0.6) + (avance - maxf(0.0, avance - 0.6)) * k / 11.0
-				var an := -2.4 + 1.8 * v
-				points.append(Vector2(c.x + cote * (40 + cos(an) * 75) * s, c.y + sin(an) * 75 * s + 40 * s))
-			p.lignes(points, Color8(225, 225, 235), 170 * fondu, 3 * s)
-			return
-	_particules(p, imp, t, c, s)
 
 
 static func _particules_mort(p: Pinceau, imp, t: float, r) -> void:
@@ -536,7 +272,6 @@ static func calculer(rect_de: Callable) -> Dictionary:
 			restants.append(imp)
 	EffetsCombat.file = restants
 	var p := Pinceau.new()
-	var centre_joueur := Vector2(Ui.LARGEUR / 2.0, Ui.HAUTEUR * 0.47)
 	var mourants := []
 	var silhouettes := []
 	var chiffres := []
@@ -553,23 +288,138 @@ static func calculer(rect_de: Callable) -> Dictionary:
 		var echelle := 1.0
 		var r = null
 		if imp.est_joueur:
-			centre = centre_joueur
+			centre = CENTRE_HEROS
 			echelle = EffetsCombat.ECHELLE_JOUEUR
 		else:
 			r = rect_de.call(imp.cible)
 			if r == null:
 				continue
 			centre = Vector2(r.get_center().x, r.position.y + r.size.y * 0.45)
-			if not (imp.type in ["rate", "etat"]) and t < 0.3 and (imp.cible.est_vivant() or imp.mortel):
+			if not (imp.type in ["rate", "etat"]) and not MATIERES.has(imp.type) and t < 0.3 and (imp.cible.est_vivant() or imp.mortel):
 				var couleur: Color = EffetsCombat.COULEURS.get(imp.type, Color8(255, 255, 255))
 				var intensite := 0.42 * pow(1 - t / 0.3, 1.5)
 				silhouettes.append([imp.cible, r, Color(couleur.r * intensite, couleur.g * intensite, couleur.b * intensite, 1)])
 			chiffres.append([imp, t, Vector2(r.get_center().x, r.position.y + 55)])
 		if imp.type != "etat" and t < EffetsCombat.DUREES.get(imp.type, 0.8):
-			_dessiner_type(p, imp, t, centre, echelle)
+			_particules(p, imp, t, centre, echelle)
 		if imp.mortel and t >= EffetsCombat.DEBUT_MORT:
 			_particules_mort(p, imp, t, rect_de.call(imp.cible))
 	return {"pinceau": p, "mourants": mourants, "silhouettes": silhouettes, "chiffres": chiffres}
+
+
+## Pose les effets en cours (demande de l'utilisateur, 2026-12-28 : ils entourent la cible au lieu de la recouvrir). Chacun a un plan
+## derrière elle, un plan devant et une matière sur son corps. ``couches`` : « derriere », « matiere » et « devant » pour les ennemis, les
+## mêmes avec « _heros » ; ``poses`` : coup -> ses nœuds, gardé par l'écran ; ``dessiner(ci, imp)`` : redessine la cible.
+static func placer_effets(couches: Dictionary, poses: Dictionary, rect_de: Callable, dessiner: Callable) -> void:
+	var maintenant := EffetsCombat.maintenant()
+	var vus := {}
+	for imp in EffetsCombat.file:
+		if not EFFETS.has(imp.type) or imp.debut == null or maintenant < imp.debut or maintenant > imp.debut + EffetsCombat.DUREES[imp.type]:
+			continue
+		var centre := CENTRE_HEROS
+		var demi := DEMI_HEROS
+		if not imp.est_joueur:
+			var r = rect_de.call(imp.cible)
+			if r == null:
+				continue
+			demi = r.size.y * 0.47
+			centre = r.get_center() + Vector2(0, r.size.y * 0.04)
+		vus[imp] = true
+		if not poses.has(imp):
+			poses[imp] = _poser(couches, imp, dessiner)
+		var t: float = maintenant - imp.debut
+		var reglage: Array = EFFETS[imp.type]
+		var e: float = reglage[1]
+		var cadre := Vector4(-e, -centre.y / demi - 0.05 if reglage[2] else -e, e, minf(e, 1.7))
+		for carre in poses[imp]["carres"]:
+			carre.position = centre + Vector2(cadre.x, cadre.y) * demi
+			carre.size = Vector2(cadre.z - cadre.x, cadre.w - cadre.y) * demi
+			carre.material.set_shader_parameter("cadre", cadre)
+			carre.material.set_shader_parameter("t", t)
+		var corps: Control = poses[imp]["corps"]
+		if corps != null:
+			# Un ennemi vaincu qui se dissout perd sa matière avant ; s'il joue sa mort (images animées), il la garde
+			var se_dissout: bool = imp.mortel and not imp.est_joueur and not (CombatAnime.type_gobelin(imp.cible) != "" and CombatAnime.a_l_anim(imp.cible, "mort"))
+			corps.visible = imp.mortel or imp.est_joueur or imp.cible.est_vivant()
+			corps.material.set_shader_parameter("t", t)
+			corps.material.set_shader_parameter("centre", centre)
+			corps.material.set_shader_parameter("demi", demi)
+			corps.material.set_shader_parameter("presence", 1.0 - _borne((t - EffetsCombat.DEBUT_MORT + 0.12) / 0.12) if se_dissout else 1.0)
+			corps.queue_redraw()
+	for imp in poses.keys():
+		if not vus.has(imp):
+			for n in poses[imp]["carres"] + [poses[imp]["corps"]]:
+				if n != null:
+					n.queue_free()
+			poses.erase(imp)
+
+
+static func _materiau(fichier: String, imp) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/interface/degats/%s.gdshader" % fichier)
+	m.set_shader_parameter("fumee", load("res://images/effets/fumee.png"))
+	if imp != null:
+		m.set_shader_parameter("graine", float(imp.graine % 997))
+		m.set_shader_parameter("force", 1.3 if imp.critique else 1.0)
+		m.set_shader_parameter("sens", 1.0 if imp.graine % 2 == 0 else -1.0)
+	return m
+
+
+static func _poser(couches: Dictionary, imp, dessiner: Callable) -> Dictionary:
+	var suite := "_heros" if imp.est_joueur else ""
+	var carres := []
+	for plan in 2:
+		var carre := ColorRect.new()
+		carre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		carre.material = _materiau(EFFETS[imp.type][0], imp)
+		carre.material.set_shader_parameter("plan", plan)
+		match imp.type:
+			"perforant":  # d'un côté ou de l'autre, un peu vers le haut
+				var a: float = -0.35 + 0.30 * float((imp.graine >> 3) % 100) / 100.0
+				carre.material.set_shader_parameter("angle", a if imp.graine % 2 == 0 else PI - a)
+			"tranchant":
+				carre.material.set_shader_parameter("teinte", Color(0.72, 0.82, 1.0, 1.0))
+			"rate":
+				carre.material.set_shader_parameter("teinte", Color(0.62, 0.64, 0.70, 0.55))
+				carre.material.set_shader_parameter("coupe", false)
+		couches[("derriere" if plan == 0 else "devant") + suite].add_child(carre)
+		carres.append(carre)
+	var corps: Control = null
+	if MATIERES.has(imp.type):
+		corps = Control.new()
+		corps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corps.material = _materiau("matiere", imp)
+		corps.material.set_shader_parameter("mode", MATIERES[imp.type])
+		corps.draw.connect(func(): dessiner.call(corps, imp))
+		couches["matiere" + suite].add_child(corps)
+	return {"carres": carres, "corps": corps}
+
+
+## Prépare la carte graphique à l'ouverture du combat (un pixel par effet, une fraction de seconde) : sinon, le premier coup de chaque
+## type ferait saccader l'image.
+static func prechauffer(couche: Control) -> void:
+	var faits := {}
+	for type in EFFETS:
+		if faits.has(EFFETS[type][0]):
+			continue
+		faits[EFFETS[type][0]] = true
+		var carre := ColorRect.new()
+		carre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		carre.size = Vector2.ONE
+		carre.material = _materiau(EFFETS[type][0], null)
+		couche.add_child(carre)
+	var image := TextureRect.new()
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	image.texture = load("res://images/effets/fumee.png")
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.size = Vector2.ONE
+	image.material = _materiau("matiere", null)
+	couche.add_child(image)
+	couche.get_tree().create_timer(0.25).timeout.connect(func():
+		if is_instance_valid(couche):
+			for n in couche.get_children():
+				if n is Control and n.size == Vector2.ONE:
+					n.queue_free())
 
 
 ## Formes semi-transparentes (couche du contenu).
@@ -667,14 +517,14 @@ static func post_traitement(ci: CanvasItem, centre_sphere: Vector2) -> Vector2:
 		if imp.type == "foudre":
 			for f in imp.forme.get("frappes", []):
 				if 0 <= t - f[0] and t - f[0] < 0.06:
-					ci.draw_rect(Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), Color8(255, 255, 235, 70 if imp.est_joueur else 22))
+					ci.draw_rect(Ui.plein(ci), Color8(255, 255, 235, 70 if imp.est_joueur else 22))
 					break
 		if not imp.est_joueur:
 			continue
 		if not (imp.type in ["rate", "etat"]) and t < 0.6:
 			var couleur: Color = Color8(200, 0, 0) if imp.type in TYPES_PHYSIQUES else EffetsCombat.COULEURS.get(imp.type, Color8(200, 0, 0))
 			var force := (0.4 if imp.montant < 0 else 0.85) * (1 - t / 0.6)
-			ci.draw_texture_rect(vignette(), Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false, Color(couleur, force))
+			ci.draw_texture_rect(vignette(), Ui.plein(ci), false, Color(couleur, force))
 		if t < 0.35:
 			var amplitude: float = EffetsCombat.SECOUSSES.get(imp.type, 4) * (1.6 if imp.critique else 1.0) * (1 - t / 0.35)
 			secousse.x += sin(t * 80 + imp.groupe) * amplitude

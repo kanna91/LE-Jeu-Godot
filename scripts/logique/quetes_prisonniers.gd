@@ -203,7 +203,7 @@ static func _actions(donjon, p: Dictionary, actions: Array, res: Dictionary) -> 
 			var c := chevalier_ici(donjon)
 			res["suites"].append({"combat" if String(a["chevalier"]) == "combat" else "faire_entrer": c})
 		if a.has("donner_bijou"):
-			var rang := clampi(etage + 1 + int(a.get("rang_bonus", 0)), 1, RANG_MAX)
+			var rang := clampi(Donjon.niveau_butin(etage) + 1 + int(a.get("rang_bonus", 0)), 1, RANG_MAX)
 			var bijou = GenerationObjets.generer_objet(String(a["donner_bijou"]), rang)
 			var equipe = joueur.recevoir_objet(bijou)
 			res["lignes"].append("Vous recevez %s%s." % [bijou.nom, " (équipé)" if equipe else ""])
@@ -219,7 +219,7 @@ static func _actions(donjon, p: Dictionary, actions: Array, res: Dictionary) -> 
 static func apprendre_sort(joueur, etage: int) -> String:
 	var candidats := []
 	for m in joueur.magies_disponibles:
-		if Aventure._palier(m) <= clampi(etage, 1, 5):
+		if Aventure._palier(m) <= clampi(Donjon.niveau_butin(etage), 1, 5) and not Sorts.est_niveau_2(m):
 			candidats.append(m)
 	if candidats.is_empty():
 		return "Il vous montre un sort... que vous connaissez déjà."
@@ -293,7 +293,7 @@ static func confier_a_elite(donjon, nom: String, lieu: String) -> void:
 		porteur = sans_elite.pick_random()  # l'élite de la zone est déjà vaincue : un ennemi ordinaire le porte
 	else:
 		var salle: Dictionary = salles[choix.pick_random()]
-		var zone := Zones.zone_salle(salle)
+		var zone := Zones.zone_ennemis(salle)
 		porteur = {"id": Aventure._nouvel_id(Aventure.meta(donjon, etage)), "genre": "groupe", "etat": "actif",
 			"nombre": 1, "elite": not Zones.elites_fixes(zone), "pacifique": false}
 		if zone != "":
@@ -304,6 +304,7 @@ static func confier_a_elite(donjon, nom: String, lieu: String) -> void:
 	if not (porteur.get("objets_quete") is Array):
 		porteur["objets_quete"] = []
 	porteur["objets_quete"].append(nom)
+	Aventure.ranger_ennemis(donjon, etage)  # une élite n'est jamais sur un passage obligé (2026-12-28)
 	memoire(donjon)["porteurs"][nom] = [etage, int(porteur["id"])]
 
 

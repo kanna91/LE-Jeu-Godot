@@ -133,7 +133,8 @@ func lancer() -> void:
 	await attendre(30)
 	var image_b := salle.sprite_fond.texture.get_image()
 	verifier(image_a != null and image_b != null and image_a.get_data() != image_b.get_data(), "la vidéo du décor avance")
-	# Marche : flèche haut maintenue
+	# Marche : flèche haut maintenue (commande réservée aux bancs d'essai depuis le 2026-12-27)
+	salle.commande_manuelle = true
 	var avant: Vector2 = salle.heros.position
 	var touche := InputEventKey.new()
 	touche.keycode = KEY_UP
@@ -145,6 +146,7 @@ func lancer() -> void:
 	touche.pressed = false
 	Input.parse_input_event(touche)
 	await attendre(2)
+	salle.commande_manuelle = false
 	verifier(salle.heros.position != avant, "le héros marche (%s → %s)" % [avant, salle.heros.position])
 	# Franchir des portes : chaque sortie menant à une salle, jusqu'à 4 passages
 	var franchies := 0

@@ -20,9 +20,9 @@ const AGE_MAX_ATTENTE := 3.0
 ## cible finit de réagir (touché) avant de riposter.
 const PAUSE_RIPOSTE := 1.5
 const DUREES := {
-	"tranchant": 0.55, "perforant": 0.55, "contondant": 0.7, "feu": 0.9, "froid": 0.9,
-	"foudre": 0.7, "arcane": 0.9, "chaos": 0.9, "ombre": 0.9, "lumière": 1.0,
-	"saignement": 0.8, "poison": 0.9, "rate": 0.5, "etat": 0.0,
+	"tranchant": 0.7, "perforant": 0.6, "contondant": 1.0, "feu": 1.3, "froid": 1.3,
+	"foudre": 0.9, "arcane": 1.1, "chaos": 1.15, "ombre": 1.3, "lumière": 1.3,
+	"saignement": 1.1, "poison": 1.3, "rate": 0.5, "etat": 0.0,
 }
 const COULEURS := {
 	"tranchant": Color8(235, 235, 245), "perforant": Color8(255, 225, 160), "contondant": Color8(225, 175, 115),

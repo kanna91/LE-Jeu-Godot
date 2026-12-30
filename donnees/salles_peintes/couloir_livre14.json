@@ -191,25 +191,69 @@
     91,
     257
    ]
+  ],
+  [
+   [
+    336,
+    232
+   ],
+   [
+    330,
+    274
+   ],
+   [
+    380,
+    272
+   ],
+   [
+    382,
+    227
+   ]
+  ],
+  [
+   [
+    767,
+    368
+   ],
+   [
+    705,
+    367
+   ],
+   [
+    715,
+    485
+   ],
+   [
+    764,
+    484
+   ]
   ]
  ],
  "noms_sorties": [
   "passage du fond",
   "retour",
-  "passage 3"
+  "passage 3",
+  "passage 4",
+  "passage 5"
  ],
  "directions_sorties": [
   "devant",
   "bas",
-  "gauche"
+  "gauche",
+  "devant",
+  "droite"
  ],
  "types_sorties": [
+  "passage",
+  "passage",
   "passage",
   "passage",
   "passage"
  ],
  "sorties_potentielles": [
   true,
+  false,
+  false,
   false,
   false
  ],
@@ -243,5 +287,7 @@
  "feux": [],
  "eaux": [],
  "butins": [],
- "ennemis_interdits": []
+ "ennemis_interdits": [],
+ "coffres": [],
+ "fouilles": []
 }

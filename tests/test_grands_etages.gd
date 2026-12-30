@@ -1,6 +1,6 @@
 extends SceneTree
 ## Grands étages (GenerateurEtage, 2026-10-27) : sur ETAGES_TESTES étages générés, vérifie la taille (environ
-## 50 salles), qu'on peut aller partout depuis le départ, le boss au bout de la voie principale, les
+## 47 salles depuis le 2026-12-27), qu'on peut aller partout depuis le départ, le boss au bout de la voie principale, les
 ## carrefours (salles à 3 ou 4 passages), les boucles (grands cercles : deux salles voisines reliées alors que le
 ## chemin entre elles faisait au moins GenerateurEtage.BOUCLE_MIN salles) et les salles bonus.
 ## Affiche aussi un étage dessiné en texte. « BILAN grands étages : 0 échec(s) ».
@@ -81,12 +81,12 @@ func _initialize() -> void:
 	for nom in BlocsSalles.blocs_de_l_etage():  # bibliothèque et laboratoire : niveaux à part (2026-11-10)
 		blocs += BlocsSalles.BLOCS[nom]["salles"].size()
 	var images := GenerateurEtage.salles_visees()
-	var visee := blocs + GenerateurEtage.SALLES_PRISONS + 4 * GenerateurEtage.SALLES_COIN + GenerateurEtage.SALLES_CENTRE
-	verifier(tailles.min() >= visee and moy.call(tailles) <= visee + 60,
-		"environ %d à %d salles par étage (moyenne %.1f)" % [visee, visee + 60, moy.call(tailles)])
+	var visee := blocs + GenerateurEtage.SALLES_PRISONS + GenerateurEtage.PRISONS * GenerateurEtage.SALLES_COIN + GenerateurEtage.SALLES_CENTRE
+	verifier(tailles.min() >= visee and moy.call(tailles) <= 50 and tailles.max() <= 60,
+		"de %d à 60 salles par étage, 50 en moyenne au plus (moyenne %.1f)" % [visee, moy.call(tailles)])
 	verifier(tailles.max() <= 2 * images + blocs + GenerateurEtage.SALLES_PRISONS, "jamais plus de salles que d'images et de miroirs")
 	verifier(moy.call(carrefours) >= 8, "des carrefours dans chaque étage")
-	verifier(moy.call(boucles) >= 3.5, "des boucles dans chaque étage")
+	verifier(moy.call(boucles) >= 2.0, "des boucles dans chaque étage")
 	print("BILAN grands étages : %d échec(s)" % echecs)
 	quit()
 

@@ -11,11 +11,36 @@ var donjon = null
 var partie_en_cours := false
 
 
+## Tous les scripts du jeu, gardés en mémoire dès le lancement (2026-12-29) : modifiés pendant une partie, les fichiers ouverts plus tard
+## (boutique, inventaire...) étaient lus dans leur nouvelle version avec le reste dans l'ancienne, et l'écran cassait.
+static var _scripts := []
+
+
+static func charger_scripts(dossier := "res://scripts/") -> void:
+	for nom in ResourceLoader.list_directory(dossier):
+		if nom.ends_with("/") and nom != "outils/":
+			charger_scripts(dossier + nom)
+		elif nom.ends_with(".gd"):
+			_scripts.append(load(dossier + nom))
+
+
 func _ready() -> void:
+	charger_scripts()
 	get_tree().set_auto_accept_quit(false)
 	RenderingServer.set_default_clear_color(Color8(20, 18, 26))
 	Ecrans.racine = self
+	get_viewport().size_changed.connect(_centrer)
+	_centrer()
 	lancer_jeu()
+
+
+## Fenêtre d'une autre forme que le jeu (agrandie, par exemple) : le jeu reste au milieu et son image de fond la remplit
+## (Ui.plein, SallePeinte.cadrer).
+func _centrer() -> void:
+	var fenetre := get_viewport().get_visible_rect().size
+	var jeu := Vector2(Ui.LARGEUR, Ui.HAUTEUR)
+	position = ((fenetre - jeu) / 2.0).max(Vector2.ZERO)
+	size = jeu
 
 
 func _notification(quoi: int) -> void:

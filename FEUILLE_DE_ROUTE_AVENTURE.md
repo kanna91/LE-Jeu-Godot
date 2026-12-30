@@ -52,3 +52,34 @@ Toutes les étapes sont codées et testées (`tests/test_aventure.gd`, `tests/ca
 - Conséquences de la clémence et de la cruauté (`donjon.moralite`, comptées mais sans effet).
 - Plusieurs bibliothèques par étage, salles cachées sur la carte (aujourd'hui : cachettes dans les salles).
 - Les potions ne viennent plus des ennemis : sources de soin, marchand, coffres, squelettes (à surveiller).
+
+## À faire : récompenses des livres rares (idée de l'utilisateur, 2026-12-29)
+
+La bibliothécaire demande 20 livres rares uniques (codé, README suite 38). **Le but** : chaque livre donne une récompense différente, qui change un peu
+le gameplay. En attendant, tous donnent un cristal d'âme mineure (1 âme). La récompense se règle livre par livre : champ « recompense » de
+`donnees/objets_divers.json`.
+
+Voulu par l'utilisateur :
+
+- [x] Objet contenant une âme, à briser pour l'absorber (cristal d'âme mineure).
+- [ ] Objet qui **capture les âmes**, qui serviront ensuite à enchanter des objets ou à poser des altérations sur des armes.
+- [ ] Objet qui donne une **chance d'appliquer une altération** avec son arme.
+
+Premières propositions de Claude refusées par l'utilisateur (2026-12-29 : « trop cliché », « n'ont pas vraiment de sens »). Règle pour les suivantes : la
+récompense vient de **ce que raconte le livre**, et sert dans ce qu'on fait déjà en jeu.
+
+Les 20 livres s'appellent tous « Codex… » depuis le 2026-12-29 (demande de l'utilisateur), et aucun autre livre ne commence par ce mot.
+
+Retenu par l'utilisateur (2026-12-29) :
+
+- [x] **Codex qui respire** (chiffres de l'utilisateur, qui pourra changer d'avis) : la bibliothécaire le rend, réveillé. Hors combat, il mange un livre ordinaire
+  du sac : 1 mana par tranche de 10 po, puis par tranche de 20 po au-delà de 100 (120 po : 11) ; rien sous 10 po. Jamais un codex.
+- [x] **Codex de chair** (paliers de l'utilisateur) : à 4, 9, 15 et 22 victoires contre une même sorte d'ennemi, +1d2 dégâts contre elle et −1 dégât reçu d'elle par
+  palier, une fois par attaque ou par sort. Les victoires comptent à partir du réveil.
+- [ ] **Codex des âmes captives** : un **cristal** qui capture les âmes (idée de l'utilisateur ; pas une fiole).
+  Proposition de Claude du 2026-12-30, **en attente de sa réponse, rien dans le jeu** : devant un corps, « Capturer » au lieu de « Siphonner » (l'âme ne compte
+  plus pour les points de caractéristique) ; le cristal tient 3 âmes ; 3 âmes de la même famille versées par l'enchanteresse dans une arme lui donnent 10 % de
+  chance par attaque de poser l'altération de cette famille (loup : saignement ; gobelin : poison ; squelette : usure ; lanceurs de sorts : brûlure de mana). Une
+  seule empreinte par arme, la nouvelle remplace l'ancienne. L'âme d'une élite ne se capture pas (elle donne le point de magie).
+
+Les autres propositions n'ont pas été retenues ; les 17 autres codex donnent toujours un cristal d'âme mineure.

@@ -15,9 +15,14 @@ extends RefCounted
 const CLASSES_GOBELINS := {"archer": "guerrier", "combattant": "guerrier", "lancier": "guerrier",
 	"defenseur": "guerrier", "sorcier": "mage", "feticheur": "mage", "chaman": "soutien"}
 ## Valeurs de secours si zones.json manque (= le jeu d'avant le 2026-11-02).
-const DEFAUT := {"nom": "Reste de l'étage", "ennemis": {"gobelin": 75, "squelette": 25}, "elites": {"gobelin": 1},
+const DEFAUT := {"nom": "Reste de l'étage", "ennemis": {"gobelin": 1}, "elites": {"gobelin": 1},
 	"suite_elite": {"gobelin": 1}, "nombre_elites": null, "chance_elite": 0.12, "chance_pacifique": 0.15, "chance_loup": 0.5, "chance_feticheur": 0.2,
 	"chance_mage_squelette": 0.0, "chance_elementaliste_squelette": 0.0, "sans_ennemis": false}
+
+## Entrée de « zones » (zones.json) des grands espaces ; elle n'a pas d'« images » à elle.
+const ESPACE_OUVERT := "espace_ouvert"
+## Celle des salles de prison et de leurs couloirs (« prisons ») : les seules à avoir des squelettes simples (2026-12-29).
+const PRISON := "prison"
 
 static var _donnees := {}
 
@@ -61,6 +66,25 @@ static func zone_salle(salle: Dictionary) -> String:
 	return zone_image(String(salle.get("salle_peinte", {}).get("image", "")))
 
 
+## Réglages des ennemis d'une salle (2026-12-28, demande de l'utilisateur : plus de loups que de gobelins dans les grands espaces) :
+## ceux de l'« espace ouvert » si son image en est un (« espaces_ouverts » de zones.json), sinon ceux de sa zone. Ce n'est pas une
+## zone de plus : les geôliers et le Chevalier de la mort y vont comme avant.
+static func zone_ennemis(salle: Dictionary) -> String:
+	var image := String(salle.get("salle_peinte", {}).get("image", ""))
+	if est_prison(salle):
+		return PRISON
+	for debut in donnees().get("espaces_ouverts", []):
+		if image.begins_with(String(debut)):
+			return ESPACE_OUVERT
+	return zone_image(image)
+
+
+## Salle de prison ou couloir de la prison (« prisons » de zones.json).
+static func est_prison(salle: Dictionary) -> bool:
+	var image := String(salle.get("salle_peinte", {}).get("image", ""))
+	return donnees().get("prisons", []).any(func(debut): return image.begins_with(String(debut)))
+
+
 ## Refuge (« sans_ennemis » : la cuisine, décision de l'utilisateur du 2026-11-02) : aucun ennemi n'y est posé ni n'y
 ## entre ; seuls les personnages neutres y vont.
 static func refuge(salle: Dictionary) -> bool:
@@ -94,14 +118,25 @@ static func tirer(table: Dictionary) -> String:
 
 
 ## Un membre de groupe ({classe, sous_classe, image}) de la sorte ``sorte`` (« gobelin » : classe au hasard).
+## ``sorte`` peut aussi être une variante (« sorcier_arcane ») ; sinon elle est tirée au hasard.
 static func membre(sorte: String) -> Dictionary:
-	if Creatures.est_creature(sorte):
-		return Creatures.membre(sorte)
-	var cs: Array = [CLASSES_GOBELINS[sorte], sorte] if CLASSES_GOBELINS.has(sorte) else Gobelin.definir_classe_gobelin()
-	return {"classe": cs[0], "sous_classe": cs[1],
+	var base := DonneesEnnemis.sous_classe_de(sorte)
+	if Creatures.est_creature(base):
+		var m := Creatures.membre(base)
+		if base != sorte:
+			m["variante"] = sorte
+		return m
+	var cs: Array = [CLASSES_GOBELINS[base], base, sorte if base != sorte else DonneesEnnemis.variante_au_hasard(base)] \
+		if CLASSES_GOBELINS.has(base) else Gobelin.definir_classe_gobelin()
+	return {"classe": cs[0], "sous_classe": cs[1], "variante": cs[2],
 		"image": Ennemis.IMAGES_GOBELINS_PAR_SOUS_CLASSE.get(cs[1], ["gobelin_defaut.png"]).pick_random()}
 
 
 ## Vrai si la sorte est un gobelin (« gobelin » ou une classe de gobelin).
 static func est_gobelin(sorte: String) -> bool:
-	return sorte == "gobelin" or CLASSES_GOBELINS.has(sorte)
+	return sorte == "gobelin" or CLASSES_GOBELINS.has(DonneesEnnemis.sous_classe_de(sorte))
+
+
+## Gobelin retiré du jeu pour le moment (« retires » de zones.json) : plus jamais tiré au hasard.
+static func retire(sorte: String) -> bool:
+	return sorte in donnees().get("retires", [])

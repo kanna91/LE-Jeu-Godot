@@ -1,24 +1,20 @@
 extends Ecran
 ## Boutique du marchand : onglets Acheter / Vendre / Rachat,
-## huit catégories (« Divers » 2026-10-31, « Nourriture » et « Ingrédients » 2026-11-03), tri, vente en lot (onglet « Vendre », second clic pour
-## confirmer), bouton « Inventaire ». Un clic (A) sur un article l'achète, le
+## huit catégories (« Divers » 2026-10-31, « Nourriture » et « Ingrédients » 2026-11-03), tri, bouton
+## « Inventaire ». La vente en lot par rang a été retirée le 2026-12-29 (demande de l'utilisateur). Un clic (A) sur un article l'achète, le
 ## vend ou le rachète.
 
 const ZONE_LISTE := Rect2(20, 106, 470, 372)
 const HAUTEUR_LIGNE := 46
 const AIDES := {"Acheter": "Clic / A : acheter", "Vendre": "Clic / A : vendre", "Rachat": "Clic / A : racheter"}
-const PANNEAU_LOT := Rect2(720, 70, 220, 262)
-const DELAI_CONFIRMATION := 3.0
 const TROP_CHER := Color8(230, 90, 80)
-const LIGNE := Color8(40, 36, 52)
-const LIGNE_SURVOL := Color8(70, 62, 92)
+const LIGNE := Ui.LIGNE
+const LIGNE_SURVOL := Ui.LIGNE_SURVOL
 const BORDURE := Color8(150, 110, 60)
 const JAUNE := Color8(255, 255, 0)
 const ONGLETS := {"Acheter": Rect2(20, 20, 110, 34), "Vendre": Rect2(138, 20, 110, 34), "Rachat": Rect2(256, 20, 110, 34)}
 ## Catégories (« Nourriture » et « Ingrédients » ajoutées le 2026-11-03).
-const SOUS_ONGLETS := {"Général": Rect2(20, 62, 72, 30), "Armes": Rect2(96, 62, 62, 30), "Armures": Rect2(162, 62, 74, 30),
-	"Bijoux": Rect2(240, 62, 62, 30), "Consommables": Rect2(306, 62, 110, 30), "Nourriture": Rect2(420, 62, 96, 30),
-	"Ingrédients": Rect2(520, 62, 96, 30), "Divers": Rect2(620, 62, 64, 30)}
+const SOUS_ONGLETS := ["Général", "Armes", "Armures", "Bijoux", "Consommables", "Nourriture", "Ingrédients", "Outils", "Divers"]
 const BOUTON_INVENTAIRE := Rect2(Ui.LARGEUR - 380, Ui.HAUTEUR - 50, 170, 34)
 const BOUTON_QUITTER := Rect2(Ui.LARGEUR - 195, Ui.HAUTEUR - 50, 170, 34)
 const BOURSE := Rect2(Ui.LARGEUR - 200, 20, 180, 34)
@@ -35,25 +31,51 @@ var defilement := 0.0
 var message := ""
 var couleur_message := Ui.OR
 var message_fin := 0.0
-var boutons_tri := {}
-var boutons_lot := {}
-var confirmation = null
-var confirmation_fin := 0.0
+var choix_categorie := Deroulant.nouveau("categorie", Rect2(20, 62, 252, 30))
+var choix_tri := Deroulant.nouveau("tri", Rect2(280, 62, 210, 30))
+## Boutique d'un apprenti (2026-12-28) : la salle derrière, et seulement ses catégories.
+var fond_salle: Texture2D = null
 var objets := []
 var _survol = null
 
 
-func preparer(m, j) -> Ecran:
+func preparer(m, j, fond: Texture2D = null) -> Ecran:
 	fond_ecran = "salles/menu_marchand.png"
 	marchand = m
 	joueur = j
-	var modes := DescriptionObjet.MODES_TRI.keys()
-	for i in modes.size():
-		boutons_tri[modes[i]] = Rect2(436 + i * 86, 20, 80, 34)
-	for rang in range(1, Marchand.RANG_MAX_LOT + 1):
-		boutons_lot[rang] = Rect2(PANNEAU_LOT.position.x + 10, PANNEAU_LOT.position.y + 52 + (rang - 1) * 41, PANNEAU_LOT.size.x - 20, 35)
+	for mode in DescriptionObjet.MODES_TRI:
+		choix_tri.choix.append([mode, DescriptionObjet.MODES_TRI[mode]])
+	if marchand.possede("categories"):
+		fond_salle = fond if fond != null else Ecrans.capture()
+		particules_fond = false
 	couche_decoupee(ZONE_LISTE, _dessiner_articles)
 	return self
+
+
+func _dessiner_fond(ci: Control) -> void:
+	if fond_salle != null:
+		ci.draw_texture_rect(fond_salle, Ui.plein(ci), false)
+		Ui.voile(ci, 205)
+	else:
+		super(ci)
+
+
+func categories_boutique() -> Array:
+	return ["Général"] + (categories_achetees() if onglet == "Vendre" else _avec_outils(marchand._d["categories"])) if marchand.possede("categories") else SOUS_ONGLETS
+
+
+## Ce qu'un apprenti achète au héros : sa spécialité et, comme tous les marchands, la camelote (« Divers » ; demande de
+## l'utilisateur, 2026-12-28).
+func categories_achetees() -> Array:
+	return _avec_outils(marchand._d["categories"] + ([] if "Divers" in marchand._d["categories"] else ["Divers"]))
+
+
+## « Outils » (2026-12-29), pris dans « Divers », se montre juste avant lui ; les boutiques des anciennes parties ne le connaissent pas.
+static func _avec_outils(liste: Array) -> Array:
+	if "Outils" in liste or not "Divers" in liste:
+		return liste
+	var k := liste.find("Divers")
+	return liste.slice(0, k) + ["Outils"] + liste.slice(k)
 
 
 static func filtrer_objets(liste: Array, categorie: String) -> Array:
@@ -77,6 +99,8 @@ func source_onglet() -> Array:
 		source = U.ga(marchand, "inventaire", null) if U.ga(marchand, "inventaire", null) != null else []
 	elif onglet == "Vendre":
 		source = joueur.inventaire
+		if marchand.possede("categories"):  # un apprenti n'achète que ce qu'il connaît, et la camelote
+			source = source.filter(func(o): return categories_achetees().any(func(c): return not MenuInventaire.de_categorie([o], c).is_empty()))
 	else:
 		source = U.ga(marchand, "objets_a_racheter", [])
 	return filtrer_objets(source, categories[onglet])
@@ -94,6 +118,8 @@ func transaction(obj) -> Array:
 		return ["%s n'est plus dans votre inventaire." % obj.nom, TROP_CHER]
 	if joueur.piece_or < prix:
 		return ["Pas assez d'or pour %s : il manque %d PO." % [obj.nom, int(prix - joueur.piece_or)], TROP_CHER]
+	if onglet == "Acheter" and U.ga(obj, "sorte", "") == "recette":
+		return [marchand.acheter_recette(obj, joueur), Ui.OR]
 	var reussi: bool = marchand.acheter(obj, joueur) if onglet == "Acheter" else marchand.racheter(obj, joueur)
 	if reussi:
 		var equipe: bool = obj in joueur.equipements.values()
@@ -117,8 +143,6 @@ func _mise_a_jour(_delta: float) -> void:
 	for i in liste.size():
 		var r := Rect2(ZONE_LISTE.position.x + 4, ZONE_LISTE.position.y + 4 + i * HAUTEUR_LIGNE - defilement, ZONE_LISTE.size.x - 18, HAUTEUR_LIGNE - 6)
 		objets.append([liste[i][0], r, liste[i][2], liste[i][1]])
-	if confirmation != null and Animations.temps() >= confirmation_fin:
-		confirmation = null
 
 
 func _dessiner_articles(ci: Control) -> void:
@@ -147,39 +171,14 @@ func _dessiner(ci: Control) -> void:
 	var s := souris()
 	for nom in ONGLETS:
 		var choisi: bool = nom == onglet
-		Ui.rect(ci, ONGLETS[nom], BORDURE if choisi else LIGNE, 0, 6)
-		Ui.rect(ci, ONGLETS[nom], BORDURE, 1, 6)
-		Ui.texte(ci, nom, ONGLETS[nom].get_center(), Ui.BLANC, 16, choisi, null, "center")
-	for nom in SOUS_ONGLETS:
-		var choisi: bool = nom == categories[onglet]
-		Ui.rect(ci, SOUS_ONGLETS[nom], Color8(95, 75, 45) if choisi else Color8(32, 29, 40), 0, 5)
-		Ui.rect(ci, SOUS_ONGLETS[nom], BORDURE if choisi else Color8(70, 62, 80), 1, 5)
-		Ui.texte(ci, nom, SOUS_ONGLETS[nom].get_center(), Ui.BLANC, 13, choisi, null, "center")
-	Ui.texte(ci, "Trier :", Vector2(boutons_tri["arrivee"].position.x - 6, 29), DescriptionObjet.COULEUR_DETAIL, 14, true, null, "topright")
-	for mode in boutons_tri:
-		Ui.onglet(ci, boutons_tri[mode], DescriptionObjet.MODES_TRI[mode], mode == tri_actif, boutons_tri[mode].has_point(s), 14)
-	if onglet == "Vendre":
-		Ui.rect(ci, PANNEAU_LOT, Color8(12, 10, 16, 205), 0, 8)
-		Ui.rect(ci, PANNEAU_LOT, BORDURE, 1, 8)
-		Ui.texte(ci, "Vente en lot", PANNEAU_LOT.position + Vector2(12, 8), DescriptionObjet.COULEUR_TITRE, 16, true)
-		Ui.texte(ci, "%s · légendaires à la main" % categories[onglet], PANNEAU_LOT.position + Vector2(12, 29), DescriptionObjet.COULEUR_DETAIL, 12, false, PANNEAU_LOT.size.x - 24)
-		for rang in boutons_lot:
-			var r: Rect2 = boutons_lot[rang]
-			var a_vendre := Marchand.objets_en_lot(source_onglet(), rang)
-			var nom_rang: String = DescriptionObjet.RANGS[rang][0]
-			var couleur_rang: Color = DescriptionObjet.RANGS[rang][1]
-			Ui.rect(ci, r, LIGNE_SURVOL if r.has_point(s) and not a_vendre.is_empty() else LIGNE, 0, 5)
-			Ui.rect(ci, Rect2(r.position, Vector2(5, r.size.y)), couleur_rang, 0, 2)
-			if confirmation == rang:
-				Ui.rect(ci, r, Ui.OR, 2, 5)
-				Ui.texte(ci, "Confirmer ? %d objet(s)" % a_vendre.size(), r.position + Vector2(12, 9), Ui.OR, 14, true)
-			else:
-				Ui.texte(ci, "≤ " + nom_rang, r.position + Vector2(12, 2), couleur_rang if not a_vendre.is_empty() else Color8(110, 110, 120), 14, true)
-				Ui.texte(ci, "%d objet(s)" % a_vendre.size(), r.position + Vector2(12, 18), DescriptionObjet.COULEUR_DETAIL, 12)
-			var gain := 0
-			for o in a_vendre:
-				gain += Marchand.prix_vente(o, joueur)
-			Ui.texte(ci, "+%d PO" % gain, Vector2(r.end.x - 10, r.position.y + 9), Ui.OR if not a_vendre.is_empty() else Color8(110, 110, 120), 15, true, null, "topright")
+		Ui.onglet(ci, ONGLETS[nom], nom, choisi, ONGLETS[nom].has_point(s), 16)
+	Ui.texte(ci, String(marchand.nom).left(1).to_upper() + String(marchand.nom).substr(1), Vector2(500, 26), Ui.OR, 17, true, 256)
+	Ui.texte(ci, "Nouveau stock dans " + Marchand.attente(joueur), Vector2(500, 46), DescriptionObjet.COULEUR_DETAIL, 12, false, 256)
+	choix_categorie.choix = categories_boutique().map(func(nom): return [nom, "Tout" if nom == "Général" else nom])
+	choix_categorie.valeur = categories[onglet]
+	choix_tri.valeur = tri_actif
+	choix_categorie.dessiner_barre(ci, s)
+	choix_tri.dessiner_barre(ci, s, "Tri : ")
 	Ui.rect(ci, ZONE_LISTE.grow(4), Color8(12, 10, 16, 205), 0, 8)
 	Ui.rect(ci, ZONE_LISTE.grow(4), BORDURE, 1, 8)
 	_survol = null
@@ -187,7 +186,7 @@ func _dessiner(ci: Control) -> void:
 		if o[1].has_point(s) and ZONE_LISTE.has_point(s):
 			_survol = [o[0], o[1]]
 	if objets.is_empty():
-		var vide: String = {"Acheter": "Le marchand n'a rien de ce genre.", "Vendre": "Vous n'avez rien de ce genre à vendre.",
+		var vide: String = {"Acheter": "Rien de ce genre à vendre ici.", "Vendre": "Vous n'avez rien de ce genre à vendre.",
 			"Rachat": "Aucun objet vendu à racheter."}[onglet]
 		Ui.texte(ci, vide, ZONE_LISTE.position + Vector2(14, 14), DescriptionObjet.COULEUR_DETAIL, 15)
 	Ui.ascenseur(ci, ZONE_LISTE, defilement, maxf(0, objets.size() * HAUTEUR_LIGNE - ZONE_LISTE.size.y + 8), ZONE_LISTE.end.x - 8)
@@ -197,27 +196,27 @@ func _dessiner(ci: Control) -> void:
 	Ui.texte(ci, AIDES[onglet] + " · molette : défiler", Vector2(24, Ui.HAUTEUR - 46), DescriptionObjet.COULEUR_DETAIL, 13)
 	if message != "" and Animations.temps() < message_fin:
 		Ui.texte(ci, message, Vector2(24, Ui.HAUTEUR - 28), couleur_message, 14, true, BOUTON_INVENTAIRE.position.x - 40)
-	Ui.rect(ci, BOUTON_INVENTAIRE, Color8(60, 70, 140), 0, 6)
-	Ui.texte(ci, "Inventaire", BOUTON_INVENTAIRE.get_center(), Ui.BLANC, 16, true, null, "center")
-	Ui.rect(ci, BOUTON_QUITTER, Color8(200, 50, 50), 0, 6)
-	Ui.texte(ci, "Quitter", BOUTON_QUITTER.get_center(), Ui.BLANC, 16, true, null, "center")
+	Ui.bouton(ci, BOUTON_INVENTAIRE, "Inventaire", Ui.BOUTON_BLEU, BOUTON_INVENTAIRE.has_point(souris()))
+	Ui.bouton(ci, BOUTON_QUITTER, "Quitter", Ui.BOUTON_ROUGE, BOUTON_QUITTER.has_point(souris()))
 	var z := []
 	for nom in ONGLETS:
 		z.append([["onglet", nom], ONGLETS[nom]])
-	for nom in SOUS_ONGLETS:
-		z.append([["categorie", nom], SOUS_ONGLETS[nom]])
-	for mode in boutons_tri:
-		z.append([["tri", mode], boutons_tri[mode]])
+	for d in [choix_categorie, choix_tri]:
+		if d.ouvert:
+			definir_zones(d.zones(), [d.nom, d.valeur])
+			return
+		z += d.zones()
 	for o in objets:
 		z.append([["article", o[2]], o[1]])
-	if onglet == "Vendre":
-		for rang in boutons_lot:
-			z.append([["lot", rang], boutons_lot[rang]])
 	z += [[["inventaire"], BOUTON_INVENTAIRE], [["quitter"], BOUTON_QUITTER]]
 	definir_zones(z, ["article", objets[0][2]] if not objets.is_empty() else ["onglet", onglet])
 
 
 func _dessiner_dessus(ci: Control) -> void:
+	if choix_categorie.ouvert or choix_tri.ouvert:
+		choix_categorie.dessiner_liste(ci, souris())
+		choix_tri.dessiner_liste(ci, souris())
+		return
 	if _survol == null:
 		return
 	var prix := prix_affiche(_survol[0])
@@ -234,37 +233,17 @@ func _evenement(ev: Dictionary) -> void:
 		defilement -= ev["sens"] * 30
 	elif ev["type"] == "clic" and ev["bouton"] == 1:
 		var pos: Vector2 = ev["pos"]
+		if choix_categorie.ouvert and choix_categorie.clic(pos) or choix_tri.ouvert and choix_tri.clic(pos) \
+				or choix_categorie.clic(pos) or choix_tri.clic(pos):
+			if choix_categorie.valeur != categories[onglet]:
+				categories[onglet] = choix_categorie.valeur
+				defilement = 0
+			tri_actif = choix_tri.valeur
+			return
 		for nom in ONGLETS:
 			if ONGLETS[nom].has_point(pos) and nom != onglet:
 				onglet = nom
 				defilement = 0
-		for nom in SOUS_ONGLETS:
-			if SOUS_ONGLETS[nom].has_point(pos) and nom != categories[onglet]:
-				categories[onglet] = nom
-				defilement = 0
-				confirmation = null
-		for mode in boutons_tri:
-			if boutons_tri[mode].has_point(pos):
-				tri_actif = mode
-		if onglet == "Vendre":
-			for rang in boutons_lot:
-				if not boutons_lot[rang].has_point(pos):
-					continue
-				var a_vendre := Marchand.objets_en_lot(source_onglet(), rang)
-				if a_vendre.is_empty():
-					message = "Aucun objet à vendre jusqu'à ce rang."
-					couleur_message = TROP_CHER
-				elif confirmation == rang and Animations.temps() < confirmation_fin:
-					var resultat: Array = marchand.vendre_lot(a_vendre, joueur)
-					confirmation = null
-					message = "Vente en lot : %d objet(s) vendu(s) (+%d PO)." % [resultat[0], resultat[1]]
-					couleur_message = Ui.OR
-				else:
-					confirmation = rang
-					confirmation_fin = Animations.temps() + DELAI_CONFIRMATION
-					message = "Cliquez à nouveau pour confirmer la vente en lot."
-					couleur_message = Ui.OR
-				message_fin = Animations.temps() + 2.5
 		if ZONE_LISTE.has_point(pos):
 			for o in objets:
 				if o[1].has_point(pos):

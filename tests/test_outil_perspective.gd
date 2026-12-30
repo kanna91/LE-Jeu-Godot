@@ -99,7 +99,7 @@ func _initialize() -> void:
 	verifier(heros.inventaire.size() == potions + 2, "par membre : une potion par squelette")
 	DonneesEnnemis.donnees()["sortes"]["archer"]["pacifique_epargne"] = {"or_min": 7, "or_max": 7, "potion": 0, "equipement": 0}
 	heros.piece_or = 0
-	var groupe := {"genre": "groupe", "etat": "actif", "nombre": 1, "membres": [{"classe": "guerrier", "sous_classe": "archer", "image": ""}]}
+	var groupe := {"genre": "groupe", "etat": "actif", "nombre": 1, "membres": [{"classe": "guerrier", "sous_classe": "archer", "variante": "archer", "image": ""}]}
 	Rencontres.epargner_pacifiques(donjon, groupe)
 	verifier(heros.piece_or == roundi(7 * Karma.facteur_or(heros)), "pacifiques épargnés : 7 pièces réglées")
 	DonneesEnnemis.recharger()

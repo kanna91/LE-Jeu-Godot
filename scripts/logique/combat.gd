@@ -10,13 +10,14 @@ extends Dyn
 ## Le silence bloque les sorts offensifs et les soins magiques.
 static func est_bloquee_par_silence(competence, lanceur) -> bool:
 	return (not U.ga(lanceur, "magie", true) and competence.type_attaque == "magique"
-		and competence.type_competence in ["offensif", "heal", "invocation"])
+		and (competence.type_competence in ["offensif", "heal", "invocation"] or Sorts.est_niveau_2(competence)))
 
 
 ## Invocations (2026-11-06, demande de l'utilisateur) : compétence -> sorte appelée (Creatures). Au plus
 ## INVOCATIONS_MAX en vie par invocateur ; elles tombent en poussière quand leur invocateur meurt.
 const INVOCATIONS := {"Invocation_squelette": "squelette_invoque"}
-const INVOCATIONS_MAX := 2
+## 0 depuis le 2026-12-28 (2 avant) : combats en 1 contre 1, le mage squelette n'appelle personne « pour le moment ».
+static var INVOCATIONS_MAX := 0
 
 
 ## Sorte qu'appelle une compétence (« » : ce n'est pas une invocation). Une copie faite dans l'éditeur compte aussi.
@@ -34,6 +35,7 @@ static func invocations_de(invocateur, ennemis: Array) -> int:
 
 static func nouveau(personnage, fenetre, ennemis: Array, donjon) -> Combat:
 	var c := Combat.new()
+	Alterations.acteur = null
 	c._d["personnage"] = personnage
 	c._d["fenetre"] = fenetre
 	c._d["ennemis"] = ennemis
@@ -43,14 +45,13 @@ static func nouveau(personnage, fenetre, ennemis: Array, donjon) -> Combat:
 	c._d["tour"] = 0
 	## Issue du combat : « » (en cours), « victoire », « fuite » ou « defaite ».
 	c._d["issue"] = ""
+	c._d["initiative_ennemis"] = false  # héros repéré en se cachant (2026-12-28) : les ennemis jouent en premier
+	c._d["une_action"] = false  # geôlier (2026-12-28) : après le tour du héros, issue « capture »
 	c._d["joueur_passe"] = false
 	c._d["ennemis_passe"] = true
-	var bonus_butin := U.num(personnage, "talent_butin")
 	for ennemi in ennemis:
 		if ennemi.has_method("preparer_competences"):
 			ennemi.preparer_competences()
-		if ennemi.has_method("preparer_potion"):
-			ennemi.preparer_potion(bonus_butin)
 	return c
 
 
@@ -137,6 +138,8 @@ func passer_son_tour() -> void:
 
 
 func epuise() -> void:
+	if _d["une_action"]:
+		_d["personnage"].points_d_action = 0  # une seule action, quels que soient ses PA
 	if _d["personnage"].points_d_action <= 0:
 		print("%s est épuisé et passe son tour." % _d["personnage"].nom)
 		passer_son_tour()
@@ -287,7 +290,7 @@ func mener_combat() -> void:
 	Talents.debut_combat(personnage, self)
 	var priorite := tour_de_combat()
 	print("Priorité définie pour le combat : %s\n" % priorite)
-	while personnage.est_vivant() and not _d["ennemis"].is_empty() and not Statistiques.mort and _d["issue"] != "fuite":
+	while personnage.est_vivant() and not _d["ennemis"].is_empty() and not Statistiques.mort and not _d["issue"] in ["fuite", "capture"]:
 		_d["joueur_passe"] = false
 		_d["ennemis_passe"] = false
 		if priorite == "joueur":
@@ -304,7 +307,10 @@ func mener_combat() -> void:
 				if not _d["joueur_passe"] and not Statistiques.mort:
 					await Ecrans.menu_combat(_d["fenetre"], personnage, self)
 					await tour_joueur()
-		if Statistiques.mort or _d["issue"] == "fuite":
+		maj_liste_ennemis()
+		if _d["une_action"] and _d["issue"] == "" and not _d["ennemis"].is_empty() and not Statistiques.mort:
+			_d["issue"] = "capture"
+		if Statistiques.mort or _d["issue"] in ["fuite", "capture"]:
 			break
 		personnage.restaurer_points_d_action()
 		for ennemi in _d["ennemis"]:
@@ -312,7 +318,7 @@ func mener_combat() -> void:
 		if _d["joueur_passe"] or _d["ennemis_passe"]:
 			tour += 1
 		verification_des_vivants()
-	if _d["issue"] == "fuite":
+	if _d["issue"] in ["fuite", "capture"]:
 		personnage.restaurer_points_d_action()
 		personnage.fin_alteration()
 		personnage.magie = true
@@ -346,7 +352,7 @@ func _signaler_tour_perdu(combattant) -> void:
 ## Tour du joueur : l'écran de combat s'affiche tant qu'il n'a pas passé.
 func tour_joueur() -> void:
 	verification_des_vivants()
-	while not _d["joueur_passe"] and not _d["ennemis"].is_empty() and not Statistiques.mort and _d["issue"] != "fuite":
+	while not _d["joueur_passe"] and not _d["ennemis"].is_empty() and not Statistiques.mort and not _d["issue"] in ["fuite", "capture"]:
 		await Ecrans.menu_combat(_d["fenetre"], _d["personnage"], self)
 		maj_liste_ennemis()
 		verification_des_vivants()
@@ -355,6 +361,10 @@ func tour_joueur() -> void:
 ## Chaque ennemi vivant ayant des PA joue (altérations, effets de ses objets, IA).
 func tour_ennemis() -> void:
 	var personnage = _d["personnage"]
+	Alterations.fin_de_tour(personnage)
+	if _d["une_action"]:
+		_d["ennemis_passe"] = true
+		return
 	for ennemi in _d["ennemis"].duplicate():
 		if not ennemi.est_vivant() or not personnage.est_vivant() or Statistiques.mort:
 			continue
@@ -363,19 +373,22 @@ func tour_ennemis() -> void:
 			Alterations.mise_a_jour(ennemi, self)
 			_signaler_tour_perdu(ennemi)
 			if ennemi.est_vivant():
+				Alterations.acteur = null  # un bonus de début de tour profite déjà à ce tour : il compte dans sa durée
 				Talents.debut_tour(ennemi, self)
+				Alterations.acteur = ennemi
 			verification_des_vivants()
 			if ennemi.est_vivant():
 				ennemi.mecanique_ennemis(personnage, _d["donjon"], self)
 				verification_des_vivants()
+			Alterations.fin_de_tour(ennemi)
 			fin_de_tour()
 	_d["ennemis_passe"] = true
 
 
-## Le héros, qui entre dans la salle, joue toujours en premier : les ennemis ne peuvent pas le tuer
-## avant qu'il ait agi. (L'ancienne règle, 25 % + talents d'initiative, est dans Talents.chance_initiative.)
+## Le héros, qui entre dans la salle, joue en premier : les ennemis ne peuvent pas le tuer avant qu'il ait agi. Sauf s'il a
+## voulu se cacher ou passer discrètement et qu'il a été repéré (demande de l'utilisateur, 2026-12-28). (L'ancienne règle, 25 % + talents d'initiative, est dans Talents.chance_initiative.)
 func tour_de_combat() -> String:
-	return "joueur"
+	return "ennemis" if _d["initiative_ennemis"] else "joueur"
 
 
 func fin_de_tour() -> void:
@@ -401,6 +414,16 @@ func tenter_fuite() -> bool:
 	print("La fuite échoue !")
 	EffetsCombat.signaler_texte(_d["personnage"], "Fuite ratée !")
 	return false
+
+
+## Détruit jusqu'à ``montant`` points de mana de la cible ; renvoie ce qu'elle a perdu.
+func bruler_mana(cible, montant: int) -> int:
+	var perte := mini(int(cible.mana), montant)
+	if perte > 0:
+		cible.mana -= perte
+		print("%s perd %d points de mana." % [cible.nom, perte])
+		EffetsCombat.signaler_texte(cible, "−%d mana" % perte, Color8(120, 170, 255), cible == _d["personnage"])
+	return perte
 
 
 ## Lance une compétence : coûts, cibles, attaques, frappe supplémentaire, paiement.
@@ -457,12 +480,59 @@ func lancer(competence, lanceur, donjon, personnage, cibles_gui = null) -> void:
 		if not autres.is_empty():
 			cibles_attaque.append(autres.pick_random())
 			print("%s touche aussi %s !" % [lanceur.nom, cibles_attaque[-1].nom])
-	for i in int(nb_attaque):
+	var decharges := []  # Surtension : cibles déjà électrisées par le lanceur, avec leurs PV avant l'attaque
+	if competence.type_competence == "offensif":
+		for cible in cibles_attaque:
+			var decharge := Alterations.decharge_de(cible, lanceur)
+			if not decharge.is_empty():
+				decharges.append([cible, decharge, cible.points_de_vie])
+	var marquees := []  # Marque arcanique, Lame du chaos : PV des cibles avant une attaque physique
+	if competence.type_competence == "offensif" and competence.type_attaque == "physique":
+		for cible in cibles_attaque:
+			marquees.append([cible, cible.points_de_vie])
+	var mana_en_plus := Talents.mana_en_plus(lanceur, competence)
+	if mana_en_plus > 0:
+		competence.set("mana_en_plus", mana_en_plus)
+		print("%s surcharge le sort de %d mana." % [lanceur.nom, mana_en_plus])
+	var plus = U.ga(competence, "coups_en_plus", null)
+	_d["_codex_reste"] = Codex.palier(personnage, lanceur)  # Codex de chair : dégâts retirés, une fois par utilisation
+	var i := 0
+	while i < int(nb_attaque):
 		for cible in cibles_attaque:
 			if Statistiques.mort:
 				break
+			competence.set("coup_en_cours", i)  # les bonus ne comptent qu'une fois par utilisation (Formules.part_par_coup)
 			print("%s lance %s (%d/%d) sur %s" % [lanceur.nom, competence.nom, i + 1, nb_attaque, cible.nom])
 			infliger_degats(lanceur, competence, cible, personnage)
+		i += 1
+		if plus is Dictionary:
+			if not cibles_attaque.any(func(c): return c.est_vivant()):
+				break
+			if nb_attaque < plus["max"] and randf() < plus["chance"]:
+				nb_attaque += 1
+				print("L'orage gronde : un éclair de plus !")
+	for x in marquees:
+		if not x[0].est_vivant() or x[0].points_de_vie >= x[1]:
+			continue
+		var marque := Alterations.depenser_marque(x[0], lanceur)
+		if not marque.is_empty():
+			print("La marque arcanique de %s éclate !" % x[0].nom)
+			bruler_mana(x[0], marque[1])
+			Degats.recevoir("arcane", x[0], Formules.base_de_bonus(lanceur, "arcane", Formules.jet([marque[0]])), 0, 0, self, lanceur)
+	var lame := Alterations.arme_enchantee_de(lanceur) if not marquees.is_empty() else []
+	for x in marquees:
+		if lame.is_empty() or not x[0].est_vivant() or x[0].points_de_vie >= x[1]:
+			continue
+		print("Le chaos mord %s !" % x[0].nom)
+		Degats.recevoir(lame[0], x[0], Formules.base_de_bonus(lanceur, lame[0], Formules.jet([lame[1]])), 0, 0, self, lanceur)
+		if x[0].est_vivant():
+			Alterations.appliquer_alterations(x[0], Alterations.VULNERABILITES_ELEMENTS[lame[0]][0], lanceur, lame[2])
+			Alterations.appliquer_alterations(x[0], "affaiblissement", lanceur, lame[3])
+	for x in decharges:
+		if x[0].est_vivant() and x[0].points_de_vie < x[2] and randf() < x[1][0]:
+			print("Une décharge frappe %s !" % x[0].nom)
+			EffetsCombat.signaler_texte(x[0], "Décharge !", Color8(150, 200, 255))
+			Degats.recevoir("foudre", x[0], Formules.base_de_bonus(lanceur, "foudre", Formules.jet([x[1][1]])), 0, 0, self, lanceur)
 	var chance_frappe := U.num(competence, "chance_frappe_bonus") + U.num(lanceur, "talent_frappe_supplementaire")
 	if randf() < chance_frappe:
 		var vivantes := []
@@ -471,13 +541,27 @@ func lancer(competence, lanceur, donjon, personnage, cibles_gui = null) -> void:
 				vivantes.append(c)
 		if not vivantes.is_empty():
 			print("%s frappe une fois de plus !" % lanceur.nom)
+			competence.set("coup_en_cours", i)
 			infliger_degats(lanceur, competence, vivantes[0], personnage)
+	competence.set("coup_en_cours", 0)
 	Statistiques.noter(lanceur, "competences_utilisees")
 	if _d["_cout_rembourse"]:
 		print("Coût de %s remboursé par un critique magique !" % competence.nom)
-	else:
-		Talents.payer(lanceur, competence)
+	elif not Talents.payer(lanceur, competence) and mana_en_plus > 0:
+		lanceur.mana = maxf(0, lanceur.mana - mana_en_plus)
+	if mana_en_plus > 0:
+		competence.set("mana_en_plus", 0)
+	if _d.get("_mana_vole", 0) > 0:
+		lanceur.mana = minf(lanceur.mana_max, lanceur.mana + _d["_mana_vole"])
+	_d["_mana_vole"] = 0
 	_d["_cout_rembourse"] = false
+	var contrecoup = U.ga(competence, "contrecoup", null)
+	if contrecoup is Dictionary and lanceur.est_vivant() and randf() < contrecoup["chance"]:  # chaos : jamais mortel
+		var perdus := mini(int(contrecoup["pv"]), int(lanceur.points_de_vie) - 1)
+		if perdus > 0:
+			lanceur.points_de_vie -= perdus
+			print("Le chaos coûte %d PV à %s." % [perdus, lanceur.nom])
+			EffetsCombat.signaler_texte(lanceur, "−%d PV" % perdus, Color8(235, 45, 95), lanceur == personnage)
 	lanceur.points_d_action -= competence.cout_action
 	competence.gagner_experience(Talents.experience_competence(lanceur))
 	if lanceur == personnage:
@@ -537,6 +621,10 @@ func _appliquer_pipeline_degats(lanceur, cible, type_degats: String, degats_base
 			degats *= 0.5
 		if U.ga(self, "_coup_partiel", false):
 			degats *= Formules.DEGATS_MAGIE_ESQUIVEE
+		if cible == _d["personnage"] and _d.get("_codex_reste", 0) > 0:
+			var retires := minf(degats, _d["_codex_reste"])
+			degats -= retires
+			_d["_codex_reste"] -= retires
 		degats = Alterations.absorber(cible, degats)
 	if type_degats in Talents.PHYSIQUES and penetration_armure != null:
 		penetration_armure += Talents.ignore_armure(lanceur, cible)
@@ -627,14 +715,14 @@ func _infliger_degats(lanceur, competence, cible, personnage) -> void:
 	for t in Formules.TYPES_PHYSIQUES + Formules.TYPES_MAGIQUES + Formules.TYPES_SPECIAUX:
 		if t in types:
 			coups.append([t, Formules.degats_competence(lanceur, competence, t, Formules.valeur_jet(lanceur, competence, t))
-				+ Formules.bonus_pv_cible(lanceur, competence, cible, t)])
+				+ Formules.bonus_pv_cible(lanceur, competence, cible, t, false)])
 	var bonus := Formules.de_bonus_autre_type(lanceur, types, competence)
 	if not bonus.is_empty():
-		coups.append([bonus[0], Formules.base_de_bonus(lanceur, bonus[0], randi_range(1, bonus[1]))])
+		coups.append([bonus[0], Formules.base_de_bonus(lanceur, bonus[0], randi_range(1, bonus[1])) * Formules.part_par_coup(competence)])
 	# Types ajoutés par les améliorations de l'arme que la compétence ne fait pas (feu de l'alchimiste sur Coup d'épée,
 	# ombre de l'enchanteur sur Boule de feu) : un coup de ce type, jet × % du type (2026-11-09)
 	for ep in AmeliorationsArmes.types_en_plus(lanceur, competence):
-		coups.append([ep[0], Formules.base_de_bonus(lanceur, ep[0], Formules.jet(ep[1]))])
+		coups.append([ep[0], Formules.base_de_bonus(lanceur, ep[0], Formules.jet(ep[1])) * Formules.part_par_coup(competence)])
 	# Conversion des objets (2026-11-15) : calculée comme avant, une part du coup change de type avant d'être envoyée
 	coups = Formules.convertir_coups(lanceur, competence, coups, types)
 	for coup in coups:
@@ -645,6 +733,8 @@ func _infliger_degats(lanceur, competence, cible, personnage) -> void:
 			pen_arm if t in Formules.TYPES_PHYSIQUES else null, pen_res)
 		if t == "lumière":
 			print(" %s reçoit %s de dégats de lumière" % [cible.nom, U.g(base)])
+	if U.ga(competence, "degats_par_frisson", null) is Array and Alterations.crans_de_froid(cible) > 0:
+		Alterations.retirer(cible, "frisson")
 	var bases = _d["_bases_coup"]
 	_d["_bases_coup"] = null
 	if offensive:
@@ -664,6 +754,16 @@ func _infliger_degats(lanceur, competence, cible, personnage) -> void:
 			if ombre > 0 and cible.est_vivant():
 				Degats.recevoir("ombre", cible, ombre, 0, pen_res, self, lanceur)
 	if attaque_reussie and not coup_partiel:
+		if U.num(competence, "brule_mana") > 0 and cible.est_vivant():
+			bruler_mana(cible, int(competence.brule_mana))
+		var vol = U.ga(competence, "vol_de_mana", null)
+		if vol is Dictionary and randf() < vol["chance"]:
+			_d["_mana_vole"] = _d.get("_mana_vole", 0) + bruler_mana(cible, int(vol["mana"]))  # rendu une fois le sort payé (lancer)
+		var crans = U.ga(competence, "crans_alterations", null)
+		if crans is Dictionary:  # premiers crans posés sans annonce ; le dernier s'annonce avec les autres altérations
+			for nom in crans:
+				for _k in int(crans[nom]) - 1:
+					Alterations._appliquer_alterations(cible, nom, lanceur, competence.type_alteration.get(nom, 0), null, competence.duree_bonus)
 		for nom in competence.type_alteration:
 			Alterations.appliquer_alterations(cible, nom, lanceur, competence.type_alteration[nom],
 				competence.puissance_alterations.get(nom), competence.duree_bonus + Talents.duree_bonus(lanceur, nom))
@@ -673,4 +773,6 @@ func _infliger_degats(lanceur, competence, cible, personnage) -> void:
 				competence.puissance_alterations.get(nom), competence.duree_bonus + Talents.duree_bonus(lanceur, nom))
 		if U.vrai(U.ga(competence, "purification", 0)) and not offensive:
 			Alterations.purifier(cible, competence.purification)
+	if offensive and lanceur != cible and cible.est_vivant():
+		Alterations.riposter(cible, lanceur)
 	_d["_coup_partiel"] = false

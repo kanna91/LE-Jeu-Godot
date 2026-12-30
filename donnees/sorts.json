@@ -5,7 +5,7 @@
   "palier": 0,
   "fiche": {
    "nom": "Givre",
-   "description": "Un souffle de givre qui engourdit la cible.",
+   "description": "Un souffle de givre : 1 cran de Frisson. Au 3e cran, la cible gèle.",
    "mana": 2,
    "types": [
     "froid"
@@ -14,8 +14,8 @@
     "froid": 9
    },
    "alterations": {
-    "lenteur": 15,
-    "réduction de dextérité": 20
+    "frisson": 100,
+    "vulnérabilité au froid": 10
    }
   }
  },
@@ -25,7 +25,7 @@
   "palier": 0,
   "fiche": {
    "nom": "Trait arcanique",
-   "description": "Un trait d'énergie pure qui use les protections magiques.",
+   "description": "Un trait d'énergie pure : 30 % de chance de voler 1 mana.",
    "mana": 2,
    "types": [
     "arcane"
@@ -34,8 +34,11 @@
     "arcane": 10
    },
    "alterations": {
-    "usure magique": 15,
-    "réduction d'intelligence": 15
+    "vulnérabilité à l'arcane": 10
+   },
+   "vol_de_mana": {
+    "chance": 0.3,
+    "mana": 1
    }
   }
  },
@@ -59,8 +62,8 @@
     "feu": 0.4
    },
    "alterations": {
-    "corruption": 15,
-    "brulure": 10
+    "vulnérabilité au chaos": 10,
+    "vulnérabilité au feu": 10
    }
   }
  },
@@ -104,5 +107,52 @@
    }
   },
   "copie_de": "Givre"
+ },
+ {
+  "classe": "Trait_arcanique_mineur",
+  "element": "arcane",
+  "palier": 0,
+  "fiche": {
+   "nom": "Trait arcanique mineur",
+   "description": "Un trait d'énergie pure qui use les protections magiques.",
+   "mana": 2,
+   "types": [
+    "arcane"
+   ],
+   "degats": {
+    "arcane": 10
+   },
+   "alterations": {
+    "usure magique": 15,
+    "réduction d'intelligence": 15
+   }
+  },
+  "copie_de": "Trait_arcanique"
+ },
+ {
+  "classe": "Souffle_du_chaos_mineur",
+  "element": "chaos",
+  "palier": 0,
+  "fiche": {
+   "nom": "Souffle du chaos mineur",
+   "description": "Un souffle instable de chaos et de flammes.",
+   "mana": 2,
+   "types": [
+    "chaos",
+    "feu"
+   ],
+   "degats": {
+    "chaos": 7,
+    "feu": 3
+   },
+   "facteurs_types": {
+    "feu": 0.4
+   },
+   "alterations": {
+    "corruption": 15,
+    "brulure": 10
+   }
+  },
+  "copie_de": "Souffle_du_chaos"
  }
 ]

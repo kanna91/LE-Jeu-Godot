@@ -8,6 +8,8 @@ extends RefCounted
 ## ``donnees/ennemis.json`` : pour chaque sorte d'ennemi (SORTES) :
 ## - « pv » : [min, max] au premier étage (par pas de 10 : Gobelin.bornes_endurance) ;
 ## - « taille » : 1 = normale (taille_de, 2026-11-15) ;
+## - « degats » : 1 = normaux, multiplie tous ses dégâts (variantes, 2026-12-28) ;
+## - « vue », « ouie » : 1 = normales (Perceptions, 2026-12-28) ;
 ## - butin du jeu, réglable depuis le 2026-11-15 (demande de l'utilisateur ; avant, en dur dans Fouille, Rencontres et
 ##   Aventure) : « fouille » (corps fouillé après le combat, un seul tirage pour le groupe, avec la table de son premier
 ##   membre : poids « rien » / « or » / « objet », or « or_min » à « or_max »), « fouille_par_membre » (butins, même
@@ -30,14 +32,69 @@ extends RefCounted
 
 const FICHIER := "res://donnees/ennemis.json"
 const FICHIER_COMPETENCES := "res://donnees/competences_editees.json"
-## Sortes réglables : les 7 classes de gobelins, le loup et le squelette.
-const SORTES := ["combattant", "lancier", "archer", "defenseur", "sorcier", "feticheur", "chaman", "loup", "squelette",
-	"guerrier_squelette", "mage_squelette", "elementaliste_squelette", "squelette_invoque"]
-const NOMS := {"combattant": "Gobelin combattant", "lancier": "Gobelin lancier", "archer": "Gobelin archer",
-	"defenseur": "Gobelin défenseur", "sorcier": "Gobelin sorcier", "feticheur": "Gobelin féticheur",
-	"chaman": "Gobelin chaman", "loup": "Loup", "squelette": "Squelette", "guerrier_squelette": "Guerrier squelette",
-	"mage_squelette": "Mage squelette", "elementaliste_squelette": "Élémentaliste squelette",
-	"squelette_invoque": "Squelette invoqué"}
+## Variantes d'une classe (2026-12-28, demande de l'utilisateur) : sous-classe (image, animations, faiblesses) → sortes qui ont leurs PV,
+## dégâts, compétences et IA. Une présence ou un ennemi garde les deux : « sous_classe » et « variante » (sorte_de). La première sert
+## quand aucune n'est précisée. Guerriers : équilibré, enragé (frappe fort, fragile), cuirassé (solide, frappe moins fort).
+const VARIANTES := {
+	"lancier": ["lancier", "lancier_agressif", "lancier_solide"],
+	"archer": ["archer", "archer_agressif", "archer_solide"],
+	"sorcier": ["sorcier_ombre", "sorcier_arcane", "sorcier_chaos"],
+	"feticheur": ["feticheur_maudisseur", "feticheur_envouteur", "feticheur_pestifere"],
+	"chaman": ["chaman_feu", "chaman_foudre", "chaman_froid"],
+	"guerrier_squelette": ["guerrier_squelette", "guerrier_squelette_agressif", "guerrier_squelette_solide"],
+	"mage_squelette": ["mage_squelette_ombre", "mage_squelette_arcane", "mage_squelette_chaos"],
+	"elementaliste_squelette": ["elementaliste_squelette_feu", "elementaliste_squelette_foudre", "elementaliste_squelette_froid"],
+}
+## Dégâts des variantes de guerriers (1 = normaux), réglables dans l'éditeur (« degats » de la sorte).
+## Écarts légers (demande de l'utilisateur : « ce sont les mêmes monstres avec de légères variantes », combats pas plus longs).
+const DEGATS_VARIANTES := {"lancier_agressif": 1.2, "lancier_solide": 1.15, "archer_agressif": 1.05}
+## Force de chaque sorte (0 sinon), réglable dans l'éditeur (« force ») : +1d2 aux coups physiques tous les 2 points, comme pour le héros
+## (demande de l'utilisateur, 2026-12-29 : une seule attaque aux dés les plus faibles, la Force fait la différence entre les ennemis).
+const FORCES := {"combattant": 2, "squelette": 2, "guerrier_squelette": 6, "guerrier_squelette_agressif": 6, "guerrier_squelette_solide": 6}
+const PV_VARIANTES := {
+	"lancier": [60, 70],
+	"archer": [60, 70],
+	"lancier_agressif": [55, 65],
+	"archer_agressif": [55, 65],
+	"lancier_solide": [65, 75],
+	"archer_solide": [65, 75],
+	"guerrier_squelette": [80, 80],
+	"guerrier_squelette_agressif": [70, 70],
+	"guerrier_squelette_solide": [90, 90],
+}
+## Sortes réglables. Combattant : retiré du hasard (zones.json, « retires ») mais son IA sert au geôlier.
+const SORTES := ["lancier", "lancier_agressif", "lancier_solide", "archer", "archer_agressif", "archer_solide", "sorcier_ombre", "sorcier_arcane", "sorcier_chaos", "feticheur_maudisseur", "feticheur_envouteur", "feticheur_pestifere", "chaman_feu", "chaman_foudre", "chaman_froid", "loup", "squelette", "guerrier_squelette", "guerrier_squelette_agressif", "guerrier_squelette_solide", "mage_squelette_ombre", "mage_squelette_arcane", "mage_squelette_chaos", "elementaliste_squelette_feu", "elementaliste_squelette_foudre", "elementaliste_squelette_froid", "squelette_invoque", "combattant", "defenseur"]
+const NOMS := {
+	"lancier": "Gobelin lancier",
+	"lancier_agressif": "Gobelin lancier enragé",
+	"lancier_solide": "Gobelin lancier cuirassé",
+	"archer": "Gobelin archer",
+	"archer_agressif": "Gobelin archer enragé",
+	"archer_solide": "Gobelin archer cuirassé",
+	"sorcier_ombre": "Gobelin sorcier de l'ombre",
+	"sorcier_arcane": "Gobelin sorcier des arcanes",
+	"sorcier_chaos": "Gobelin sorcier du chaos",
+	"feticheur_maudisseur": "Gobelin féticheur maudisseur",
+	"feticheur_envouteur": "Gobelin féticheur envoûteur",
+	"feticheur_pestifere": "Gobelin féticheur pestiféré",
+	"chaman_feu": "Gobelin chaman du feu",
+	"chaman_foudre": "Gobelin chaman de la foudre",
+	"chaman_froid": "Gobelin chaman du froid",
+	"loup": "Loup",
+	"squelette": "Squelette",
+	"guerrier_squelette": "Guerrier squelette",
+	"guerrier_squelette_agressif": "Guerrier squelette enragé",
+	"guerrier_squelette_solide": "Guerrier squelette cuirassé",
+	"mage_squelette_ombre": "Mage squelette de l'ombre",
+	"mage_squelette_arcane": "Mage squelette des arcanes",
+	"mage_squelette_chaos": "Mage squelette du chaos",
+	"elementaliste_squelette_feu": "Élémentaliste squelette du feu",
+	"elementaliste_squelette_foudre": "Élémentaliste squelette de la foudre",
+	"elementaliste_squelette_froid": "Élémentaliste squelette du froid",
+	"squelette_invoque": "Squelette invoqué",
+	"combattant": "Gobelin combattant (retiré, sert au geôlier)",
+	"defenseur": "Gobelin défenseur (retiré)",
+}
 ## Conditions des règles d'IA : nom → texte (… : une valeur à choisir).
 const CONDITIONS := {
 	"toujours": "Toujours",
@@ -68,15 +125,31 @@ const COMPETENCES_DEFAUT := {
 	"lancier": ["Coup_d_epee_mineur", "Botte_secrete", "Cri_de_guerre", "Coup_de_lance_mineur", "Rafale_de_lance", "Perforation"],
 	"archer": ["Coup_d_epee_mineur", "Botte_secrete", "Cri_de_guerre", "Tir", "Tir_precis", "Tir_empoisonne", "Précision"],
 	"defenseur": ["Coup_d_epee_mineur", "Botte_secrete", "Cri_de_guerre", "Coup_de_gourdin", "Grand_coup_de_gourdin", "Protection"],
-	"sorcier": ["Coup_de_baton", "Boule_de_feu_mineure", "Trait_des_Ombres", "Projectile_des_ombres"],
-	"feticheur": ["Coup_de_baton", "Boule_de_feu_mineure", "Projectile_des_ombres", "Caresse_des_ombres", "Enflammer", "Silence", "Soin_mineur"],
-	"chaman": ["Coup_de_baton", "Boule_de_feu_mineure", "Projectile_des_ombres", "Silence", "Soin_mineur", "Recupe"],
 	"loup": ["Morsure"],
-	"squelette": ["Epee_rouillee"],
-	"guerrier_squelette": ["Epee_longue_rouillee"],
-	"mage_squelette": ["Coup_de_baton", "Invocation_squelette", "Trait_des_Ombres", "Projectile_des_ombres"],
-	"elementaliste_squelette": ["Coup_de_baton", "Boule_de_feu_mineure", "Givre_mineur", "Eclair_mineur"],
-	"squelette_invoque": ["Lame_ebrechee"],
+	"squelette": ["Coup_d_epee_mineur"],
+	"guerrier_squelette": ["Coup_d_epee_mineur"],
+	"lancier_agressif": ["Assaut_sauvage", "Coup_de_lance_mineur", "Perforation", "Rafale_de_lance"],
+	"lancier_solide": ["Coup_de_bouclier", "Coup_de_lance_mineur", "Perforation", "Rafale_de_lance"],
+	"archer_agressif": ["Double_tir", "Précision", "Tir", "Tir_precis", "Tir_empoisonne"],
+	"archer_solide": ["Tir_precis", "Précision", "Tir", "Tir_empoisonne"],
+	"sorcier_ombre": ["Voile_de_tenebres", "Trait_des_Ombres", "Projectile_des_ombres", "Coup_de_baton"],
+	"sorcier_arcane": ["Brulure_de_mana", "Deflagration_arcanique", "Trait_arcanique_mineur", "Coup_de_baton"],
+	"sorcier_chaos": ["Fletrissure_du_chaos", "Eruption_du_chaos", "Souffle_du_chaos_mineur", "Coup_de_baton"],
+	"feticheur_maudisseur": ["Malediction_du_fetiche", "Caresse_des_ombres", "Projectile_des_ombres", "Coup_de_baton"],
+	"feticheur_envouteur": ["Envoutement", "Silence", "Trait_arcanique_mineur", "Coup_de_baton"],
+	"feticheur_pestifere": ["Nuee_pestilentielle", "Fletrissure_du_chaos", "Poupee_d_epingles"],
+	"chaman_feu": ["Soin_mineur", "Recupe", "Enflammer", "Boule_de_feu_mineure", "Coup_de_baton"],
+	"chaman_foudre": ["Soin_mineur", "Recupe", "Decharge", "Eclair_mineur", "Coup_de_baton"],
+	"chaman_froid": ["Soin_mineur", "Recupe", "Pic_de_glace", "Givre_mineur", "Coup_de_baton"],
+	"guerrier_squelette_agressif": ["Double_coup_d_epee", "Coup_d_epee_mineur"],
+	"guerrier_squelette_solide": ["Coup_de_bouclier", "Coup_d_epee_mineur"],
+	"mage_squelette_ombre": ["Invocation_squelette", "Voile_de_tenebres", "Trait_des_Ombres", "Projectile_des_ombres", "Coup_de_baton"],
+	"mage_squelette_arcane": ["Invocation_squelette", "Brulure_de_mana", "Deflagration_arcanique", "Trait_arcanique_mineur", "Coup_de_baton"],
+	"mage_squelette_chaos": ["Invocation_squelette", "Fletrissure_du_chaos", "Eruption_du_chaos", "Souffle_du_chaos_mineur", "Coup_de_baton"],
+	"elementaliste_squelette_feu": ["Enflammer", "Boule_de_feu_mineure", "Coup_de_baton"],
+	"elementaliste_squelette_foudre": ["Decharge", "Eclair_mineur", "Coup_de_baton"],
+	"elementaliste_squelette_froid": ["Pic_de_glace", "Givre_mineur", "Coup_de_baton"],
+	"squelette_invoque": ["Coup_d_epee_mineur"],
 }
 ## IA par défaut : l'ancienne IA codée en dur, traduite en règles (mêmes chances).
 const IA_DEFAUT := {
@@ -97,37 +170,116 @@ const IA_DEFAUT := {
 		{"competence": "Coup_de_gourdin", "chance": 67},
 		{"competence": "Grand_coup_de_gourdin", "chance": 100, "si": [["groupe_avec", "résistance physique"]]},
 		{"competence": "Protection", "chance": 100}],
-	"sorcier": [
-		{"competence": "Boule_de_feu_mineure", "chance": 33, "si": [["mana_au_moins", "6"]]},
-		{"competence": "Trait_des_Ombres", "chance": 50, "si": [["mana_au_moins", "6"]]},
-		{"competence": "Projectile_des_ombres", "chance": 100, "si": [["heros_sans", "brulure"]]},
-		{"competence": "Boule_de_feu_mineure", "chance": 50},
-		{"competence": "Trait_des_Ombres", "chance": 100},
+	"loup": [{"competence": "Morsure", "chance": 100}],
+	"squelette": [{"competence": "Coup_d_epee_mineur", "chance": 100}],
+	"guerrier_squelette": [{"competence": "Coup_d_epee_mineur", "chance": 100}],
+	# Variantes de guerriers (2026-12-28) : les coups de l'ennemi de base, et un seul geste en plus
+	"lancier_agressif": [
+		{"competence": "Assaut_sauvage", "chance": 30},
+		{"competence": "Coup_de_lance_mineur", "chance": 67},
+		{"competence": "Perforation", "chance": 100, "si": [["heros_sans", "saignement"]]},
+		{"competence": "Rafale_de_lance", "chance": 100}],
+	"lancier_solide": [
+		{"competence": "Coup_de_bouclier", "chance": 15},
+		{"competence": "Coup_de_lance_mineur", "chance": 67},
+		{"competence": "Perforation", "chance": 100, "si": [["heros_sans", "saignement"]]},
+		{"competence": "Rafale_de_lance", "chance": 100}],
+	"archer_agressif": [
+		{"competence": "Double_tir", "chance": 30},
+		{"competence": "Précision", "chance": 100, "si": [["soi_sans", "bonus de chance de toucher"]]},
+		{"competence": "Tir", "chance": 67},
+		{"competence": "Tir_precis", "chance": 50},
+		{"competence": "Tir_empoisonne", "chance": 100}],
+	"archer_solide": [
+		{"competence": "Tir_precis", "chance": 20},
+		{"competence": "Précision", "chance": 100, "si": [["soi_sans", "bonus de chance de toucher"]]},
+		{"competence": "Tir", "chance": 67},
+		{"competence": "Tir_precis", "chance": 50},
+		{"competence": "Tir_empoisonne", "chance": 100}],
+	"sorcier_ombre": [
+		{"competence": "Voile_de_tenebres", "chance": 35, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Trait_des_Ombres", "chance": 35},
+		{"competence": "Projectile_des_ombres", "chance": 100},
 		{"competence": "Coup_de_baton", "chance": 100}],
-	"feticheur": [
-		{"competence": "Soin_mineur", "chance": 33, "si": [["soi_blesse", ""]]},
-		{"competence": "Caresse_des_ombres", "chance": 25, "si": [["heros_sans_ses_alterations", ""]]},
-		{"competence": "Enflammer", "chance": 33, "si": [["heros_sans_ses_alterations", ""]]},
-		{"competence": "Silence", "chance": 50, "si": [["heros_sans_ses_alterations", ""]]},
-		{"competence": "Projectile_des_ombres", "chance": 100}],
-	"chaman": [
+	"sorcier_arcane": [
+		{"competence": "Brulure_de_mana", "chance": 40, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Deflagration_arcanique", "chance": 35},
+		{"competence": "Trait_arcanique_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"sorcier_chaos": [
+		{"competence": "Fletrissure_du_chaos", "chance": 40, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Eruption_du_chaos", "chance": 35},
+		{"competence": "Souffle_du_chaos_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"feticheur_maudisseur": [
+		{"competence": "Malediction_du_fetiche", "chance": 50, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Caresse_des_ombres", "chance": 35, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Projectile_des_ombres", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"feticheur_envouteur": [
+		{"competence": "Envoutement", "chance": 45, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Silence", "chance": 45, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Trait_arcanique_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"feticheur_pestifere": [
+		{"competence": "Nuee_pestilentielle", "chance": 55, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Fletrissure_du_chaos", "chance": 30, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Poupee_d_epingles", "chance": 100}],
+	"chaman_feu": [
 		{"competence": "Soin_mineur", "chance": 17, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
 		{"competence": "Recupe", "chance": 20, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
-		{"competence": "Boule_de_feu_mineure", "chance": 100}],
-	"loup": [{"competence": "Morsure", "chance": 100}],
-	"squelette": [{"competence": "Epee_rouillee", "chance": 100}],
-	"guerrier_squelette": [{"competence": "Epee_longue_rouillee", "chance": 100}],
-	# Proposé par Claude (2026-11-06), à régler dans l'éditeur
-	"mage_squelette": [
-		{"competence": "Invocation_squelette", "chance": 60, "si": [["invocations_moins_de", "2"], ["mana_au_moins", "6"]]},
-		{"competence": "Trait_des_Ombres", "chance": 50, "si": [["mana_au_moins", "8"]]},
-		{"competence": "Projectile_des_ombres", "chance": 100}],
-	"elementaliste_squelette": [
-		{"competence": "Eclair_mineur", "chance": 33, "si": [["mana_au_moins", "2"]]},
-		{"competence": "Givre_mineur", "chance": 50, "si": [["mana_au_moins", "2"], ["heros_sans", "lenteur"]]},
-		{"competence": "Boule_de_feu_mineure", "chance": 100, "si": [["mana_au_moins", "2"]]},
+		{"competence": "Enflammer", "chance": 25, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Boule_de_feu_mineure", "chance": 100},
 		{"competence": "Coup_de_baton", "chance": 100}],
-	"squelette_invoque": [{"competence": "Lame_ebrechee", "chance": 100}],
+	"chaman_foudre": [
+		{"competence": "Soin_mineur", "chance": 17, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
+		{"competence": "Recupe", "chance": 20, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
+		{"competence": "Decharge", "chance": 25, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Eclair_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"chaman_froid": [
+		{"competence": "Soin_mineur", "chance": 17, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
+		{"competence": "Recupe", "chance": 20, "si": [["allie_blesse", ""]], "cible": "allie_blesse"},
+		{"competence": "Pic_de_glace", "chance": 25, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Givre_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"guerrier_squelette_agressif": [
+		{"competence": "Double_coup_d_epee", "chance": 30},
+		{"competence": "Coup_d_epee_mineur", "chance": 100}],
+	"guerrier_squelette_solide": [
+		{"competence": "Coup_de_bouclier", "chance": 20},
+		{"competence": "Coup_d_epee_mineur", "chance": 100}],
+	"mage_squelette_ombre": [
+		{"competence": "Invocation_squelette", "chance": 60, "si": [["invocations_moins_de", "2"], ["mana_au_moins", "6"]]},
+		{"competence": "Voile_de_tenebres", "chance": 30, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Trait_des_Ombres", "chance": 50, "si": [["mana_au_moins", "8"]]},
+		{"competence": "Projectile_des_ombres", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"mage_squelette_arcane": [
+		{"competence": "Invocation_squelette", "chance": 60, "si": [["invocations_moins_de", "2"], ["mana_au_moins", "6"]]},
+		{"competence": "Brulure_de_mana", "chance": 40, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Deflagration_arcanique", "chance": 35},
+		{"competence": "Trait_arcanique_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"mage_squelette_chaos": [
+		{"competence": "Invocation_squelette", "chance": 60, "si": [["invocations_moins_de", "2"], ["mana_au_moins", "6"]]},
+		{"competence": "Fletrissure_du_chaos", "chance": 40, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Eruption_du_chaos", "chance": 35},
+		{"competence": "Souffle_du_chaos_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"elementaliste_squelette_feu": [
+		{"competence": "Enflammer", "chance": 50, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Boule_de_feu_mineure", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"elementaliste_squelette_foudre": [
+		{"competence": "Decharge", "chance": 50, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Eclair_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"elementaliste_squelette_froid": [
+		{"competence": "Pic_de_glace", "chance": 50, "si": [["heros_sans_ses_alterations", ""]]},
+		{"competence": "Givre_mineur", "chance": 100},
+		{"competence": "Coup_de_baton", "chance": 100}],
+	"squelette_invoque": [{"competence": "Coup_d_epee_mineur", "chance": 100}],
 }
 
 ## Butin du jeu par défaut (valeurs d'avant le 2026-11-15, quand il était en dur) : voir l'en-tête.
@@ -148,11 +300,13 @@ static func defaut() -> Dictionary:
 	var sortes := {}
 	for s in SORTES:
 		var bornes: Array
-		if Creatures.SORTES.has(s):
-			bornes = Creatures.SORTES[s]["endurance"]
+		var base := sous_classe_de(s)
+		if Creatures.SORTES.has(base):
+			bornes = Creatures.SORTES[base]["endurance"]
 		else:
-			bornes = Gobelin.ENDURANCE_PAR_SOUS_CLASSE.get(s, [5, 6])
-		sortes[s] = {"pv": [int(bornes[0]) * 10, int(bornes[1]) * 10], "competences": COMPETENCES_DEFAUT[s].duplicate(),
+			bornes = Gobelin.ENDURANCE_PAR_SOUS_CLASSE.get(base, [5, 6])
+		sortes[s] = {"pv": PV_VARIANTES.get(s, [int(bornes[0]) * 10, int(bornes[1]) * 10]).duplicate(),
+			"degats": DEGATS_VARIANTES.get(s, 1.0), "force": FORCES.get(s, 0), "competences": COMPETENCES_DEFAUT[s].duplicate(),
 			"ia": IA_DEFAUT[s].duplicate(true), "butin": []}
 		for cle in BUTIN_DU_JEU_DEFAUT:
 			sortes[s][cle] = BUTIN_DU_JEU_DEFAUT[cle].duplicate(true) if BUTIN_DU_JEU_DEFAUT[cle] is Dictionary 				or BUTIN_DU_JEU_DEFAUT[cle] is Array else BUTIN_DU_JEU_DEFAUT[cle]
@@ -193,11 +347,46 @@ static func recharger() -> void:
 
 
 static func sorte(s: String) -> Dictionary:
-	return donnees()["sortes"].get(s, {})
+	return donnees()["sortes"].get(cle(s), {})
+
+
+## Sorte exacte d'un ennemi ou d'un membre de présence : sa variante, sinon sa sous-classe.
+static func sorte_de(x) -> String:
+	var v := str(U.ga(x, "variante", ""))
+	return v if v != "" else str(U.ga(x, "sous_classe", ""))
+
+
+## Sorte réglable d'un nom : lui-même, ou la première variante d'une sous-classe.
+static func cle(s: String) -> String:
+	return s if s in SORTES else String(VARIANTES.get(s, [s])[0])
+
+
+static func variante_au_hasard(sous_classe: String) -> String:
+	return String(VARIANTES.get(sous_classe, [sous_classe]).pick_random())
+
+
+## Sous-classe (image, animations, faiblesses) d'une sorte : « sorcier » pour « sorcier_arcane ».
+static func sous_classe_de(s: String) -> String:
+	for base in VARIANTES:
+		if s in VARIANTES[base]:
+			return base
+	return s
+
+
+## Donne à un ennemi qui vient d'être créé la Force de sa sorte, et multiplie ses dégâts par le réglage « degats ».
+static func appliquer_degats(ennemi, s: String) -> void:
+	var k := clampf(float(sorte(s).get("degats", 1.0)), 0.1, 5.0)
+	for groupe in ["physique", "magique", "elementaire"]:
+		ennemi._d["pourcentage_degats_" + groupe] *= k
+	ennemi._d["force"] = U.num(ennemi, "force") + force_de(s)
+
+
+static func force_de(s: String) -> int:
+	return clampi(int(sorte(s).get("force", 0)), 0, 100)
 
 
 static func competences_de(s: String) -> Array:
-	return sorte(s).get("competences", COMPETENCES_DEFAUT.get(s, []))
+	return sorte(s).get("competences", COMPETENCES_DEFAUT.get(cle(s), []))
 
 
 static func ia_de(s: String) -> Array:
@@ -220,14 +409,14 @@ static func butin_du_jeu(s: String, cle: String):
 static func sorte_du_groupe(membres: Array) -> String:
 	for m in membres:
 		if m is Dictionary:
-			return String(m.get("sous_classe", ""))
+			return sorte_de(m)
 	return ""
 
 
 ## Taille de la sorte (1 = taille normale), réglée dans l'éditeur (2026-11-15, demande de l'utilisateur) : multiplie sa
 ## hauteur dans les salles (PresencesSalle) et son image en combat (MenuCombat). 1 pour une sorte inconnue.
 static func taille_de(s: String) -> float:
-	return clampf(float(sorte(s).get("taille", 1.0)), 0.2, 4.0) if SORTES.has(s) else 1.0
+	return clampf(float(sorte(s).get("taille", 1.0)), 0.2, 4.0)
 
 
 ## PV [min, max] de la sorte au premier étage.

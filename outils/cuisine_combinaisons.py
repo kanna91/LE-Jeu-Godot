@@ -29,9 +29,10 @@ def accepte(motif, ident):
     return motif == ident
 
 
-def recette(melange):
-    """Première recette (ordre du fichier) dont les ingrédients sont exactement ``melange``, ou None."""
-    for r in D["recettes"]:
+def recette(melange, prep):
+    """Première recette (celles qui se font avec ``prep`` d'abord : œuf + œuf bouillis = œufs durs, grillés = omelette) dont les
+    ingrédients sont exactement ``melange``, ou None."""
+    for r in sorted(D["recettes"], key=lambda r: r["preparation"] != prep):
         motifs = r["ingredients"]
         if len(motifs) != len(melange):
             continue
@@ -78,7 +79,7 @@ def evaluer(melange, prep):
     mana = sum(ING[i]["mana"] for i in melange)
     if len(melange) == 1 and prep == "sans_feu" and ING[melange[0]]["famille"] != "viande":
         return ["pas un plat", "", pv, mana, "un seul ingrédient sans feu : on ne cuisine rien (les fruits se mangent tels quels)"]
-    r = recette(melange)
+    r = recette(melange, prep)
     regle = immonde(melange, prep)
     if r is not None and r["preparation"] == prep and regle in (None, "perime", "cru", "viande_crue"):
         k = D["preparations"][prep]["multiplicateur"] + D["bonus_par_ingredient_au_dela_de_2"] * max(0, len(melange) - 2)

@@ -31,15 +31,15 @@ const NOMS_SOIN := {"pv": "des PV max", "mana": "du mana max", "tout": "des PV e
 ## décision de l'utilisateur), potion (60 %).
 ## Karma du héros ``joueur`` (KARMA.md) : rang de l'objet plus ou moins haut, palier positif : chance
 ## d'un objet en plus (« objet_en_plus », donné en prenant le contenu).
-static func contenu_coffre(salle: Dictionary, joueur = null) -> Dictionary:
+static func contenu_coffre(salle: Dictionary, joueur = null, etage := Objet.compteur_etage_objet) -> Dictionary:
 	if not salle.has("contenu"):
 		# Salle verrouillée (donjon d'aventure, Aventure) : « qualite » rangs de plus et 50 % d'or en plus par rang
 		var qualite := int(salle.get("qualite", 0))
 		var or_gagne := int(randi_range(200, 500) * (1.0 + 0.5 * qualite))  # sans × étage (2026-11-15)
-		var rang := mini(Objet.compteur_etage_objet + 1 + qualite, 6)
+		var rang := mini(etage + 1 + qualite, 6)
 		var objet = Karma.objet_butin(joueur, func(r): return GenerationObjets.generer_objet(null, r), rang)
 		var en_plus = Karma.objet_butin(joueur, func(r): return GenerationObjets.generer_objet(null, r), rang) 			if randf() < Karma.chance_objet_en_plus(joueur) else null
-		var potion = Consommable.creer_potion("pv", Consommable.niveau_potion_etage()) if randf() < CHANCE_POTION_COFFRE else null
+		var potion = Consommable.creer_potion("pv", Consommable.niveau_potion_etage(etage)) if randf() < CHANCE_POTION_COFFRE else null
 		salle["contenu"] = {"or": or_gagne, "objet": objet, "potion": potion, "objet_en_plus": en_plus}
 		salle["coffre_ouvert"] = false
 	return salle["contenu"]

@@ -1,0 +1,18 @@
+[
+ {
+  "couleur": "#000080",
+  "pilier": "objets_0",
+  "base": {
+   "x": 384,
+   "y": 336.0
+  }
+ },
+ {
+  "couleur": "#0000FF",
+  "pilier": "objets_1",
+  "base": {
+   "x": 384,
+   "y": 552.0
+  }
+ }
+]

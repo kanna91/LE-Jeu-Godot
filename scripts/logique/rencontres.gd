@@ -210,6 +210,64 @@ static func noter_journal(donjon, sujet: String, texte: String, mensonge := fals
 	joueur._d["journal"].append({"etage": int(donjon.salle_actuelle[0]), "sujet": sujet, "texte": texte, "mensonge": mensonge})
 
 
+## Présences que désigne une information de diablotin (celles qui se trouvent dans une salle).
+static var REPERES := {
+	"geolier": func(p): return p["genre"] == "geolier",
+	"pupitre": func(p): return p.get("sous") == "pupitre",
+	"cachette": func(p): return p.get("sous") == "cachette",
+	"chevalier": func(p): return p["genre"] == "imbattable",
+	"succube": func(p): return p.get("sous") == "succube",
+	"cle_boss": func(p): return p.has("cle_boss") and p["genre"] == "groupe" and p.get("etat") == "actif",
+	"cle_boss_corps": func(p): return p.has("cle_boss") and p.get("sous") == "cadavre" and not p.get("cle_prise", false),
+	"affaires": func(p): return p.get("sous") == "coffre_confisque",
+	"porteur": func(p): return p.get("genre") == "porteur" and not p.get("objets", []).is_empty(),
+}
+
+
+## Ce que les diablotins ont montré sur la carte de l'étage (2026-12-29, demande de l'utilisateur) : [[genre, salle], ...], dans la sauvegarde.
+## Une marque dit où c'était au moment de la réponse. Dans la salle du héros, elle s'efface si la chose n'y est pas (déjà prise, partie, ou
+## mensonge) : c'est là qu'il l'apprend.
+static func marques(donjon, etage: int) -> Array:
+	var tout = U.ga(donjon, "aventure", null)
+	if not (tout is Dictionary) or not tout.get(etage, {}).has("marques"):
+		return []
+	var liste: Array = tout[etage]["marques"]
+	if int(donjon.salle_actuelle[0]) == etage:
+		var ici := str(donjon.salle_actuelle[1])
+		for q in liste.duplicate():
+			if q[1] == ici and not _marque_vraie(donjon.plan_donjon[etage].get(ici, {}), q[0]):
+				liste.erase(q)
+	return liste
+
+
+static func _marque_vraie(salle: Dictionary, genre: String) -> bool:
+	if genre == "verrou":
+		return salle.get("verrouillee", false)
+	return REPERES.has(genre) and salle.get("presences", []).any(func(p): return p.get("etat") == "actif" and REPERES[genre].call(p))
+
+
+## ``quoi`` : [genre, salle] ; sans salle (force et faiblesse du boss), le texte va sur la carte complète.
+static func _marquer(donjon, quoi: Array) -> void:
+	var m := Aventure.meta(donjon, int(donjon.salle_actuelle[0]))
+	if quoi[0] in ["gardien_faible", "gardien_fort"]:
+		m["su_" + quoi[0]] = true
+	elif quoi[1] != "":
+		if not m.has("marques"):
+			m["marques"] = []
+		for q in m["marques"].duplicate():  # il ne se trouve qu'à un endroit : la dernière nouvelle compte
+			if q[0] == quoi[0] and quoi[0] in ["geolier", "chevalier", "cle_boss", "cle_boss_corps"]:
+				m["marques"].erase(q)
+		m["marques"].append(quoi)
+
+
+## Fausse salle d'un mensonge : pas ``vraie`` ni celle du héros, jamais visitée si possible (il ne doit pas le savoir tout de suite).
+static func _salle_fausse(donjon, vraie: String) -> String:
+	var salles: Dictionary = donjon.plan_donjon[int(donjon.salle_actuelle[0])]
+	var choix := salles.keys().filter(func(i): return i != vraie and i != str(donjon.salle_actuelle[1]) and not salles[i].get("boss", false))
+	var neuves := choix.filter(func(i): return not salles[i].get("visitee", false))
+	return (neuves if not neuves.is_empty() else choix).pick_random() if not choix.is_empty() else ""
+
+
 ## Ce que les diablotins ont déjà dit dans la partie : {clé : vrai}.
 static func _dits(donjon) -> Dictionary:
 	if not (U.ga(donjon, "diablotins_dits", null) is Dictionary):
@@ -217,7 +275,7 @@ static func _dits(donjon) -> Dictionary:
 	return donjon._d["diablotins_dits"]
 
 
-## Informations encore à dire sur ``sujet`` : [[clé, texte, rubrique du journal], ...] (vrai, jamais déjà dit).
+## Informations encore à dire sur ``sujet`` : [[clé, texte, rubrique du journal, [genre, salle] pour la carte si elle parle d'un lieu], ...] (vrai, jamais déjà dit).
 static func infos_diablotin(donjon, sujet: String) -> Array:
 	var dits := _dits(donjon)
 	var etage := int(donjon.salle_actuelle[0])
@@ -245,9 +303,9 @@ static func infos_diablotin(donjon, sujet: String) -> Array:
 						continue
 					var cle := "affaires/%d/%s" % [etage, p.get("id")]
 					if p.get("sous") == "coffre_confisque" and not dits.has(cle):
-						liste.append([cle, Dialogues.texte("diablotin/affaires/coffre", {"direction": direction(donjon, i)}), "Tes affaires"])
+						liste.append([cle, Dialogues.texte("diablotin/affaires/coffre", {"direction": direction(donjon, i)}), "Tes affaires", ["affaires", i]])
 					elif p.get("genre") == "porteur" and not p.get("objets", []).is_empty() and not dits.has(cle):
-						liste.append([cle, Dialogues.texte("diablotin/affaires/porteur", {"direction": direction(donjon, i)}), "Tes affaires"])
+						liste.append([cle, Dialogues.texte("diablotin/affaires/porteur", {"direction": direction(donjon, i)}), "Tes affaires", ["porteur", i]])
 		"etage":
 			var m := Aventure.meta(donjon, etage)
 			var rubrique := "Étage %d" % etage
@@ -255,32 +313,23 @@ static func infos_diablotin(donjon, sujet: String) -> Array:
 			if m.has("boss_faiblesse"):
 				faits.append(["gardien_faible", Dialogues.texte("diablotin/etage/gardien_faible", {"element": Aventure.NOMS_ELEMENTS[m["boss_faiblesse"]]})])
 				faits.append(["gardien_fort", Dialogues.texte("diablotin/etage/gardien_fort", {"element": Aventure.NOMS_ELEMENTS_DE[m["boss_force"]]})])
-			var reperes := [
-				["geolier", func(p): return p["genre"] == "geolier"],
-				["pupitre", func(p): return p.get("sous") == "pupitre"],
-				["cachette", func(p): return p.get("sous") == "cachette"],
-				["chevalier", func(p): return p["genre"] == "imbattable"],
-				["succube", func(p): return p.get("sous") == "succube"],
-				["cle_boss", func(p): return p.has("cle_boss") and p["genre"] == "groupe" and p.get("etat") == "actif"],
-				["cle_boss_corps", func(p): return p.has("cle_boss") and p.get("sous") == "cadavre" and not p.get("cle_prise", false)],
-			]
-			for r in reperes:
-				var salle := _salle_avec(donjon, r[1])
+			for r in ["geolier", "pupitre", "cachette", "chevalier", "succube", "cle_boss", "cle_boss_corps"]:
+				var salle := _salle_avec(donjon, REPERES[r])
 				if salle != "":
-					faits.append([r[0], Dialogues.texte("diablotin/etage/" + r[0], {"direction": direction(donjon, salle)})])
+					faits.append([r, Dialogues.texte("diablotin/etage/" + r, {"direction": direction(donjon, salle)}), salle])
 			for i in donjon.plan_donjon[etage]:
 				if donjon.plan_donjon[etage][i].get("verrouillee", false) and not donjon.plan_donjon[etage][i].get("cle_boss", false):
-					faits.append(["verrou", Dialogues.texte("diablotin/etage/verrou", {"direction": direction(donjon, i)})])
+					faits.append(["verrou", Dialogues.texte("diablotin/etage/verrou", {"direction": direction(donjon, i)}), i])
 					break
 			for f in faits:
 				var cle := "etage/%d/%s" % [etage, f[0]]
 				if not dits.has(cle):
-					liste.append([cle, f[1], rubrique])
+					liste.append([cle, f[1], rubrique, [f[0], f[2] if f.size() > 2 else ""]])
 	return liste
 
 
-## Mensonges encore possibles sur le donjon (jamais sur les ennemis) : [[clé, texte, rubrique, clés vraies
-## qu'il rend caduques], ...]. Une fausse direction pour la cachette ou le pupitre remplace l'information vraie,
+## Mensonges encore possibles sur le donjon (jamais sur les ennemis) : [[clé, texte, rubrique, [genre, salle] pour la carte,
+## clés vraies qu'il rend caduques], ...]. Une fausse direction pour la cachette ou le pupitre remplace l'information vraie,
 ## qui ne sera plus jamais donnée (le diablotin ne se contredit pas).
 static func mensonges_diablotin(donjon) -> Array:
 	var dits := _dits(donjon)
@@ -291,15 +340,17 @@ static func mensonges_diablotin(donjon) -> Array:
 			["cachette", func(p): return p.get("sous") == "cachette"]]:
 		var cle := "etage/%d/%s" % [etage, r[0]]
 		var salle := _salle_avec(donjon, r[1])
-		if salle != "" and not dits.has(cle):
+		var fausse := _salle_fausse(donjon, salle)
+		if salle != "" and fausse != "" and not dits.has(cle):
 			liste.append(["mensonge/%d/%s" % [etage, r[0]], Dialogues.texte("diablotin/etage/" + r[0],
-				{"direction": _direction_fausse(donjon, direction(donjon, salle))}), rubrique, [cle]])
+				{"direction": direction(donjon, fausse)}), rubrique, [r[0], fausse], [cle]])
 	for r in ["salle_secrete", "coffre"]:
 		var cle := "mensonge/%d/%s" % [etage, r]
-		if not dits.has(cle):
-			liste.append([cle, Dialogues.texte("diablotin/mensonges/" + r, {"direction": _direction_fausse(donjon, "")}), rubrique, []])
+		var fausse := _salle_fausse(donjon, "")
+		if not dits.has(cle) and fausse != "":
+			liste.append([cle, Dialogues.texte("diablotin/mensonges/" + r, {"direction": direction(donjon, fausse)}), rubrique, [r, fausse], []])
 	if not dits.has("mensonge/arme_chevalier"):
-		liste.append(["mensonge/arme_chevalier", Dialogues.texte("diablotin/mensonges/arme_chevalier"), rubrique, []])
+		liste.append(["mensonge/arme_chevalier", Dialogues.texte("diablotin/mensonges/arme_chevalier"), rubrique, ["", ""], []])
 	return liste
 
 
@@ -311,11 +362,13 @@ static func repondre(donjon, sujet: String) -> Array:
 	var info: Array
 	if not mensonges.is_empty() and (infos.is_empty() or randf() < Karma.chance_mensonge(donjon.personnage, CHANCE_MENSONGE)):
 		info = mensonges.pick_random()
-		for cle in info[3]:
+		for cle in info[4]:
 			_dits(donjon)[cle] = true
 	else:
 		info = infos.pick_random() if sujet != "chevalier" else infos[0]
 	_dits(donjon)[info[0]] = true
+	if info.size() > 3:
+		_marquer(donjon, info[3])
 	noter_journal(donjon, info[2], info[1], str(info[0]).begins_with("mensonge/"))
 	var ennemi := ennemi_de(info[0])
 	if ennemi != "":
@@ -456,16 +509,17 @@ static func _cle_ou_livre(joueur, etage := 1) -> String:
 static func gobelin_blesse(donjon, p: Dictionary) -> String:
 	var joueur = donjon.personnage
 	var potion = _potion(joueur)
-	var choix := await Ecrans.dialogue("Gobelin blessé", Dialogues.texte("gobelin_blesse/presentation"),
-		["Le soigner (une potion)" if potion != null else "Le soigner (aucune potion)", "L'épargner et partir", "L'achever"])
-	if choix == 0 and potion != null:
+	# Sans potion dans le sac, le soigner n'est pas proposé (2026-12-29, demande de l'utilisateur)
+	var actes := (["soigner"] if potion != null else []) + ["epargner", "achever"]
+	var noms := {"soigner": "Le soigner (%s)" % potion.nom if potion != null else "", "epargner": "L'épargner et partir", "achever": "L'achever"}
+	var acte: String = actes[clampi(await Ecrans.dialogue("Gobelin blessé", Dialogues.texte("gobelin_blesse/presentation"), actes.map(func(a): return noms[a])),
+		0, actes.size() - 1)]
+	if acte == "soigner":
 		joueur.retirer_objet_inventaire(potion)
 		p["etat"] = "utilise"
 		Karma.acte(donjon, "soigner_gobelin_blesse")
 		return Dialogues.texte("gobelin_blesse/soigne", {"cadeau": _cle_ou_livre(joueur, int(donjon.salle_actuelle[0]))})
-	if choix == 0:
-		return Dialogues.texte("gobelin_blesse/sans_potion")
-	if choix == 1:
+	if acte == "epargner":
 		p["etat"] = "utilise"
 		Karma.acte(donjon, "epargner_gobelin_blesse")
 		return Dialogues.texte("gobelin_blesse/epargne", {"rumeur": phrase(donjon, "etage", true)})
@@ -503,9 +557,7 @@ static func textes_prisonniers() -> Dictionary:
 ## ne change pas), ou partir. Un prisonnier à quête (« quete ») joue sa quête : ``prisonnier_a_quete``.
 ## Renvoie [message, bruit] (ou [message, bruit, suites] pour une quête).
 static func prisonnier_cellule(donjon, p: Dictionary) -> Array:
-	if p.has("quete"):
-		return await prisonnier_a_quete(donjon, p)
-	return [await _prisonnier_ordinaire(donjon, p), false]
+	return await prisonnier_a_quete(donjon, p) if p.has("quete") else ["", false]
 
 
 ## Prisonnier à quête (QuetesPrisonniers, textes de donnees/prisonniers.json) : sa présentation, puis Parler (l'étape
@@ -537,26 +589,6 @@ static func prisonnier_a_quete(donjon, p: Dictionary) -> Array:
 		res = QuetesPrisonniers.donner(donjon, p)
 		suites.append_array(res["suites"])
 	return ["", false, suites]
-
-
-static func _prisonnier_ordinaire(donjon, p: Dictionary) -> String:
-	var t := textes_prisonniers()
-	var accueil: Array = t.get("accueil", [])
-	var texte: String = accueil.pick_random() if not accueil.is_empty() else Dialogues.texte("prisonnier_cellule/presentation")
-	var choix := await Ecrans.dialogue("Prisonnier", texte, ["Parler", "Le tuer", "Partir"], Color8(170, 160, 140))
-	if choix == 0:
-		var dits := _dits(donjon)
-		for k in t.get("informations", []).size():
-			var cle := "prisonnier/info/%d" % k
-			if not dits.has(cle):
-				dits[cle] = true
-				var info := String(t["informations"][k])
-				noter_journal(donjon, "Prisonniers", info)
-				return "« %s »" % info
-		return Dialogues.texte("prisonnier_cellule/rien_a_dire")
-	if choix == 1:
-		return _tuer_prisonnier(donjon, p)
-	return Dialogues.texte("prisonnier_cellule/laisse")
 
 
 ## Le héros tue le prisonnier entre ses barreaux (karma −1) : il devient un corps dont l'âme se siphonne.
@@ -635,7 +667,7 @@ static func epargner_pacifiques(donjon, p: Dictionary) -> String:
 	Statistiques.noter(joueur, "pacifiques_epargnes", n)
 	# Cadeau (règles de l'utilisateur, 2026-10-31) : un peu d'or, parfois une potion, plus rarement un équipement ;
 	# réglé dans l'éditeur des ennemis depuis le 2026-11-15 (« pacifique_epargne » du premier membre)
-	var cadeaux := Fouille.cadeau(joueur, etage, DonneesEnnemis.butin_du_jeu(
+	var cadeaux := Fouille.cadeau(joueur, Donjon.niveau_butin(etage), DonneesEnnemis.butin_du_jeu(
 		DonneesEnnemis.sorte_du_groupe(Aventure.membres(p)), "pacifique_epargne"))
 	if cadeaux.is_empty():
 		cadeaux = ["rien d'autre que leur gratitude"]
@@ -761,12 +793,97 @@ static func commis(donjon, p: Dictionary) -> String:
 	var boutons := Dialogues.liste(role + "/boutons")
 	if boutons.size() < 2:
 		boutons = ["Parler", "Partir"]
-	var choix := await Ecrans.dialogue(nom, Dialogues.texte(role + "/presentation"), boutons, COULEUR_COMMIS)
-	if choix != 0:
+	var vend: bool = Marchand.APPRENTIS.has(String(p.get("role", "")))  # apprentis (2026-12-28) : ils achètent et vendent
+	if vend and Aventure.a_la_reserve(p):  # il fait ses provisions : boutique fermée jusqu'à son retour
+		await Ecrans.dialogue(nom, Dialogues.texte(role + "/reserve", {"attente": Marchand.attente(donjon.personnage)}), ["Partir"], COULEUR_COMMIS)
 		return ""
+	if vend:
+		boutons = ["Acheter ou vendre"] + boutons
+	if p.get("role", "") == "bibliothecaire":
+		return await bibliothecaire(donjon, nom, role, boutons)
+	var salle: Texture2D = Ecrans.capture() if vend and not Ecrans.auto else null  # avant le dialogue, qui restait visible derrière la boutique
+	var choix := await Ecrans.dialogue(nom, Dialogues.texte(role + "/presentation"), boutons, COULEUR_COMMIS)
+	if vend and choix == 0:  # quitter la boutique quitte aussi le dialogue (2026-12-29, demande de l'utilisateur)
+		await Ecrans.menu_marchand(null, Marchand.boutique(p, donjon.personnage), donjon.personnage, salle)
+		return ""
+	if choix != (1 if vend else 0):
+		return ""
+	return await _explications(nom, role)
+
+
+## Ce qu'un commis explique, une bulle par ligne ; renvoie son message de fin.
+static func _explications(nom: String, role: String) -> String:
 	var lignes := Dialogues.liste(role + "/explications")
 	for k in lignes.size():
 		var r := await Ecrans.dialogue(nom, String(lignes[k]), ["…" if k < lignes.size() - 1 else "Merci", "Partir"], COULEUR_COMMIS)
 		if r != 0 or Ecrans.auto:
 			break
 	return Dialogues.texte(role + "/fin")
+
+
+## Bibliothécaire (2026-12-29, demande de l'utilisateur) : elle cherche les 20 livres rares ; un livre donné, une récompense
+## (« recompense » du livre dans objets_divers.json). La liste reste ouverte tant qu'il y a des livres à rendre, et la quitter quitte
+## aussi le dialogue. Renvoie le message de fin.
+static func bibliothecaire(donjon, nom: String, role: String, boutons: Array) -> String:
+	var joueur = donjon.personnage
+	var livres := ObjetsDivers.livres_rares()
+	var a_donner := _livres_a_rendre(joueur)
+	var rendus := _livres_rendus(joueur)
+	var texte := Dialogues.texte(role + ("/demande" if rendus < livres.size() else "/fini"), {"rendus": rendus, "total": livres.size()})
+	if not a_donner.is_empty():
+		texte = Dialogues.texte(role + "/en_a")
+	var choix := await Ecrans.dialogue(nom, texte, ["Livres rares (%d)" % a_donner.size() if not a_donner.is_empty() else "Livres rares"] + boutons, COULEUR_COMMIS)
+	if choix == 1:
+		return await _explications(nom, role)
+	if choix != 0 or Ecrans.auto:
+		return ""
+	var recu := ""
+	while true:
+		a_donner = _livres_a_rendre(joueur)
+		# Ceux du sac d'abord, puis ceux qui restent à trouver, puis les rendus
+		var rang := func(l) -> int: return 0 if l in a_donner else (2 if ObjetsDivers.etat_livre(joueur, l["nom"]) == "rendu" else 1)
+		var tries: Array = range(3).reduce(func(t, r): return t + livres.filter(func(l): return rang.call(l) == r), [])
+		var lignes := tries.map(func(l): return {"texte": l["nom"], "actif": l in a_donner,
+			"detail": ("Lui confier : elle vous le rendra" if l["nom"] in Codex.REVEILLES else "Donner → %s" % l.get("recompense", "")) if l in a_donner else ("Rendu" if rang.call(l) == 2 else
+				("Trouvé, mais vous ne l'avez plus" if ObjetsDivers.etat_livre(joueur, l["nom"]) != "" else "À trouver"))})
+		var tout := 1 if a_donner.size() > 1 else 0  # une ligne de plus en tête : « Tout rendre »
+		if tout:
+			lignes.push_front({"texte": "Tout rendre", "actif": true, "detail": "Vos %d livres rares d'un coup" % a_donner.size()})
+		var sous_titre := "Rendus : %d sur %d. Un seul exemplaire de chacun existe." % [_livres_rendus(joueur), livres.size()]
+		var k: int = await Ecrans.choisir_liste("Livres rares", sous_titre if recu == "" else recu, lignes, COULEUR_COMMIS)
+		if k < 0:
+			return ""
+		var donnes: Array = a_donner if tout and k == 0 else [tries[k - tout]]
+		var cadeaux := {}
+		var reveilles := []
+		for l in donnes:
+			var gain = ObjetsDivers.rendre_livre(joueur, l["nom"])
+			if gain == null:
+				continue
+			if Codex.est_reveille(gain):
+				reveilles.append(gain.nom)
+			else:
+				cadeaux[gain.nom] = cadeaux.get(gain.nom, 0) + 1
+		var liste_cadeaux := ", ".join(cadeaux.keys().map(func(c): return c if cadeaux[c] == 1 else "%s ×%d" % [c, cadeaux[c]]))
+		var reste := not _livres_a_rendre(joueur).is_empty()
+		if not cadeaux.is_empty():
+			if reste:  # la liste le dit, sans dialogue de plus
+				recu = "« %s » rendu. Reçu : %s." % [donnes[0]["nom"], liste_cadeaux]
+			else:
+				var merci: String = role + ("/merci" if donnes.size() == 1 else "/merci_tout")
+				await Ecrans.dialogue(nom, Dialogues.texte(merci, {"livre": donnes[0]["nom"], "cadeau": liste_cadeaux}), ["Merci"], COULEUR_COMMIS)
+		for livre in reveilles:
+			recu = "« %s » réveillé : ouvrez-le depuis votre sac." % livre
+			await Ecrans.dialogue(nom, Dialogues.texte(role + "/reveil", {"livre": livre}), ["Merci"], COULEUR_COMMIS)
+		if not reste:
+			return ""
+	return ""
+
+
+## Livres rares du sac que la bibliothécaire attend (pas ceux qu'elle a déjà réveillés).
+static func _livres_a_rendre(joueur) -> Array:
+	return ObjetsDivers.livres_rares().filter(func(l): return joueur.inventaire.any(func(o): return o.nom == l["nom"] and not Codex.est_reveille(o)))
+
+
+static func _livres_rendus(joueur) -> int:
+	return ObjetsDivers.livres_rares().filter(func(l): return ObjetsDivers.etat_livre(joueur, l["nom"]) == "rendu").size()

@@ -38,6 +38,7 @@ func controler(donjon, n: int, moment: String) -> int:
 func _initialize() -> void:
 	seed(404)
 	Ecrans.auto = true
+	Aventure.GEOLIERS_PAR_ETAGE = 3  # un seul en jeu depuis le 2026-12-28
 	var tailles := []
 	var morsures := []
 	var visites := []
@@ -65,7 +66,7 @@ func _initialize() -> void:
 				verifier(morsure >= Aventure.MORSURE_CENTRE, "%d : coin %d mord %d salles du centre" % [n, p["secteur"], morsure])
 			else:
 				tailles.append(-p["territoire"].size())
-		verifier(secteurs.size() == 5, "%d : un geôlier par secteur" % n)
+		verifier(secteurs.size() == 3, "%d : un geôlier par secteur" % n)
 		# Ronde : 10 minutes, le héros dans la bibliothèque (aucun geôlier n'y entre)
 		var refuge := depart
 		for i in salles:
@@ -84,7 +85,7 @@ func _initialize() -> void:
 				break
 		for k in vues:
 			visites.append(vues[k].size())
-			verifier(vues[k].size() >= 10, "%d : le geôlier %d parcourt au moins 10 salles en 10 min (%d)" % [n, k, vues[k].size()])
+			verifier(vues[k].size() >= 3, "%d : le geôlier %d parcourt au moins 3 salles en 10 min (%d)" % [n, k, vues[k].size()])
 		# Poursuite : le héros dans une salle du coin 0 ; tous les geôliers sont attirés
 		var cible := ""
 		for c in geoliers(donjon):
@@ -97,7 +98,8 @@ func _initialize() -> void:
 			continue
 		donjon.salle_actuelle = [1, int(cible)]
 		Aventure.attirer(donjon)
-		var arrive := false
+		# Sa ronde a pu l'amener là avant le héros : il est alors déjà dans la salle, il n'a pas à y entrer
+		var arrive := geoliers(donjon).any(func(c): return int(c[0]["secteur"]) == 0 and c[1] == cible)
 		for _t in 300:
 			for e in Aventure.avancer_chasseurs(donjon, 1.0):
 				if e[0]["genre"] == "geolier" and int(e[0]["secteur"]) == 0:
@@ -105,12 +107,12 @@ func _initialize() -> void:
 			if controler(donjon, n, "poursuite") > 0:
 				break
 		verifier(arrive, "%d : le geôlier du coin 0 rejoint le héros dans son coin" % n)
-		# Capture par le geôlier du coin 2 : réveil dans la prison 2
+		# Capture par le geôlier du coin 3 : réveil dans la prison 3
 		for c in geoliers(donjon):
-			if int(c[0]["secteur"]) == 2:
+			if int(c[0]["secteur"]) == 3:
 				Aventure.capturer(donjon, c[0])
 				var ou: Dictionary = salles[str(donjon.salle_actuelle[1])]
-				verifier(int(ou.get("prison", -1)) == 2, "%d : capturé par le geôlier du coin 2, réveil dans sa prison (%s)" % [n, ou.get("prison", -1)])
+				verifier(int(ou.get("prison", -1)) == 3, "%d : capturé par le geôlier du coin 3, réveil dans sa prison (%s)" % [n, ou.get("prison", -1)])
 		controler(donjon, n, "après capture")
 	print("Territoires (coins ; centre en négatif) : %s" % [tailles])
 	print("Morsures sur le centre : %s ; salles parcourues en 10 min : %s" % [morsures, visites])

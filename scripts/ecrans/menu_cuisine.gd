@@ -3,12 +3,14 @@ extends Ecran
 ## À gauche les ingrédients du sac (clic : dans la marmite, 4 au plus ; le bouillon s'ajoute en plus) ; au milieu la
 ## marmite, la préparation (sans feu, grillé, bouilli, mijoté / four : grisée avec sa raison si impossible ici),
 ## « Cuisiner », et le feu (brandon pris à une torche, feu de camp, seau rempli à la cuisine ou à un point d'eau) ; à droite les recettes
-## connues. Les valeurs des ingrédients restent cachées.
+## connues : un clic les cuisine avec ce qu'il y a dans le sac (2026-12-28, demande de l'utilisateur) ; celles qu'on peut faire ici d'abord. Les valeurs des ingrédients restent cachées.
 
 const ZONE_INGREDIENTS := Rect2(20, 84, 300, 380)
 const ZONE_MARMITE := Rect2(336, 84, 300, 176)
 const ZONE_RECETTES := Rect2(652, 84, 288, 380)
+const LISTE_RECETTES := Rect2(660, 114, 274, 342)
 const HAUTEUR_LIGNE := 34
+const HAUTEUR_RECETTE := 42
 const BOUTON_CUISINER := Rect2(336, 314, 300, 38)
 const BOUTON_QUITTER := Rect2(Ui.LARGEUR - 140, Ui.HAUTEUR - 50, 120, 34)
 const BOUTONS_FEU := {"brandon": Rect2(336, 362, 300, 30), "feu": Rect2(336, 398, 300, 30), "seau": Rect2(336, 434, 300, 30)}
@@ -21,6 +23,9 @@ var preparation := "grille"
 var boutons_prep := {}
 var lignes: Array = []
 var defilement_recettes := 0.0
+## Recettes connues, faisables d'abord : [nom, recette, objets du sac (vide s'il en manque), raison (« » si faisable ici)].
+var recettes: Array = []
+var _etat_recettes := []
 var message := ""
 var couleur_message := Ui.OR
 var message_fin := 0.0
@@ -37,6 +42,7 @@ func preparer(j, contexte: Dictionary) -> Ecran:
 		if possibles[p] == "":
 			preparation = p
 			break
+	couche_decoupee(LISTE_RECETTES, _dessiner_recettes)
 	return self
 
 
@@ -65,6 +71,66 @@ func _mise_a_jour(_delta: float) -> void:
 	for i in groupes.size():
 		lignes.append([groupes[i], Rect2(ZONE_INGREDIENTS.position.x + 6, ZONE_INGREDIENTS.position.y + 32 + i * HAUTEUR_LIGNE,
 			ZONE_INGREDIENTS.size.x - 12, HAUTEUR_LIGNE - 4)])
+	_lire_recettes()
+	defilement_recettes = clampf(defilement_recettes, 0, maxf(0, recettes.size() * HAUTEUR_RECETTE - LISTE_RECETTES.size.y))
+	# La liste défile pour garder la sélection de la manette visible
+	var cle = Manette.cle_selectionnee(self)
+	if cle is Array and cle.size() == 2 and cle[0] == "recette":
+		for i in recettes.size():
+			if recettes[i][0] == cle[1]:
+				defilement_recettes = clampf(defilement_recettes, (i + 1) * HAUTEUR_RECETTE - LISTE_RECETTES.size.y, i * HAUTEUR_RECETTE)
+
+
+## Refait la liste des recettes quand le sac, le feu ou les recettes connues changent.
+func _lire_recettes() -> void:
+	var possibles := Cuisine.possibilites(joueur, ctx)
+	var connues := Cuisine.connues(joueur)
+	var etat := [joueur.inventaire.map(func(o): return String(o.nom)), possibles, connues.size()]
+	if etat == _etat_recettes:
+		return
+	_etat_recettes = etat
+	recettes = []
+	for nom in connues:
+		var r := Cuisine.recette_nommee(nom)
+		if not r.is_empty():
+			recettes.append([nom, r, Cuisine.ingredients_pour(joueur, r), possibles[r["preparation"]]])
+	var rang := func(l) -> int:
+		return (0 if not l[2].is_empty() else 2) + (0 if l[3] == "" else 1)
+	recettes = U.trie_par(recettes, rang)
+
+
+func _rect_recette(i: int) -> Rect2:
+	return Rect2(LISTE_RECETTES.position.x, LISTE_RECETTES.position.y + i * HAUTEUR_RECETTE - defilement_recettes, LISTE_RECETTES.size.x - 18, HAUTEUR_RECETTE - 4)
+
+
+## Clic sur une recette connue : la cuisine tout de suite, ou dit ce qui manque.
+func cuisiner_recette(nom: String) -> void:
+	for l in recettes:
+		if l[0] != nom:
+			continue
+		if l[2].is_empty():
+			_dire("%s : il vous manque des ingrédients (%s)." % [nom, Cuisine.texte_recette(l[1]).to_lower()], Ui.ROUGE)
+		elif l[3] != "":
+			_dire("%s : %s." % [nom, l[3]], Ui.ROUGE)
+		else:
+			marmite = l[2].duplicate()
+			preparation = l[1]["preparation"]
+			lancer_cuisson()
+		return
+
+
+func _dessiner_recettes(ci: Control) -> void:
+	var s := souris()
+	for i in recettes.size():
+		var r := _rect_recette(i)
+		if not r.intersects(LISTE_RECETTES):
+			continue
+		var l: Array = recettes[i]
+		var pret: bool = not l[2].is_empty() and l[3] == ""
+		Ui.rect(ci, r, Ui.LIGNE_SURVOL if r.has_point(s) and LISTE_RECETTES.has_point(s) else (Ui.LIGNE if pret else Ui.LIGNE_INDISPONIBLE), 0, 5)
+		Ui.rect(ci, Rect2(r.position, Vector2(4, r.size.y)), Ui.VERT if pret else Ui.GRISE, 0, 2)
+		Ui.texte(ci, "%s — %s" % [l[0], Cuisine.nom_preparation(l[1]["preparation"]).to_lower()], r.position + Vector2(12, 3), Ui.OR if pret else Ui.ENCRE_INDISPONIBLE, 14, true, r.size.x - 18)
+		Ui.texte(ci, Cuisine.texte_recette(l[1]) if l[2].is_empty() or pret else l[3], r.position + Vector2(12, 20), Ui.DETAIL if pret or l[2].is_empty() else Ui.ROUGE, 12, false, r.size.x - 18)
 
 
 func _rect_marmite(k: int) -> Rect2:
@@ -74,24 +140,23 @@ func _rect_marmite(k: int) -> Rect2:
 func _texte_feu() -> String:
 	var morceaux := []
 	if bool(ctx.get("cuisine", false)):
-		morceaux.append("foyer de la cuisine (eau à volonté)")
+		morceaux.append("foyer de la cuisine")
 	var f := Cuisine.feu(joueur, ctx.get("salle", {}))
 	if not f.is_empty():
 		morceaux.append("feu de camp (%d plat(s), %s)" % [int(Cuisine.donnees()["feu_de_camp"]["plats"]) - int(f.get("plats", 0)),
 			Maux.duree_lisible(Cuisine.feu_restant(joueur, f))])
-	if bool(ctx.get("torche", false)):
-		morceaux.append("torche à portée (allumer du bois)")
+	if bool(ctx.get("torche", false)) and f.is_empty() and not bool(ctx.get("cuisine", false)):
+		morceaux.append("dans la salle, de quoi allumer du bois")
 	return "Feu : " + (", ".join(morceaux) if not morceaux.is_empty() else "aucun")
 
 
 func _actions_feu() -> Dictionary:
 	var a := {}
 	if bool(ctx.get("torche", false)) and Cuisine.combustible(joueur) != null:
-		a["brandon"] = "Allumer du bois à la torche"
-	if Cuisine.feu(joueur, ctx.get("salle", {})).is_empty() and not bool(ctx.get("cuisine", false)) and (Cuisine.objet(joueur, "Brandon allumé") != null \
-			or (Cuisine.combustible(joueur) != null and Cuisine.objet(joueur, "Amadou") != null and Cuisine.objet(joueur, "Silex") != null)):
+		a["brandon"] = "Allumer du bois et l'emporter"
+	if Cuisine.peut_faire_feu(joueur, ctx):
 		a["feu"] = "Faire un feu de camp ici"
-	if (bool(ctx.get("cuisine", false)) or bool(ctx.get("eau", false))) and Cuisine.seau(joueur) != null and Cuisine.eau(joueur) < 10:
+	if Cuisine.eau_utile() and (bool(ctx.get("cuisine", false)) or bool(ctx.get("eau", false))) and Cuisine.seau(joueur) != null and Cuisine.eau(joueur) < 10:
 		a["seau"] = "Remplir le seau"
 	return a
 
@@ -102,11 +167,11 @@ func _dessiner(ci: Control) -> void:
 	var s_eau := ("%d L" % Cuisine.eau(joueur)) if Cuisine.seau(joueur) != null else "pas de seau"
 	if bool(ctx.get("eau", false)):
 		s_eau += " (point d'eau à portée)"
-	Ui.texte(ci, "%s   ·   Eau : %s   ·   Marmite : %s" % [_texte_feu(), s_eau, "oui" if Cuisine.objet(joueur, "Marmite") != null else "non"],
+	Ui.texte(ci, "%s%s   ·   Marmite : %s" % [_texte_feu(), "   ·   Eau : " + s_eau if Cuisine.eau_utile() else "", "oui" if Cuisine.objet(joueur, "Marmite") != null else "non"],
 		Vector2(20, 50), Ui.TEXTE, 14, false, Ui.LARGEUR - 40)
 	# Ingrédients
 	Ui.panneau(ci, ZONE_INGREDIENTS)
-	Ui.texte(ci, "Ingrédients (clic : dans la marmite)", ZONE_INGREDIENTS.position + Vector2(10, 6), DescriptionObjet.COULEUR_TITRE, 15, true)
+	Ui.texte(ci, "Ingrédients (clic : dans la marmite)", ZONE_INGREDIENTS.position + Vector2(14, 8), DescriptionObjet.COULEUR_TITRE, 15, true)
 	if lignes.is_empty():
 		Ui.texte(ci, "Rien à cuisiner dans votre sac.", ZONE_INGREDIENTS.position + Vector2(10, 36), Ui.DETAIL, 14)
 	for l in lignes:
@@ -118,7 +183,7 @@ func _dessiner(ci: Control) -> void:
 		Ui.texte(ci, "×%d" % l[0][1].size(), Vector2(r.end.x - 8, r.position.y + 6), Color8(255, 255, 0), 15, true, null, "topright")
 	# Marmite
 	Ui.panneau(ci, ZONE_MARMITE)
-	Ui.texte(ci, "Dans la marmite (clic : retirer)", ZONE_MARMITE.position + Vector2(10, 6), DescriptionObjet.COULEUR_TITRE, 15, true)
+	Ui.texte(ci, "Dans la marmite (clic : retirer)", ZONE_MARMITE.position + Vector2(14, 8), DescriptionObjet.COULEUR_TITRE, 15, true)
 	for k in Cuisine.MAX_INGREDIENTS:
 		var r := _rect_marmite(k)
 		Ui.rect(ci, r, Ui.LIGNE_SURVOL if r.has_point(s) and k < marmite.size() else Ui.LIGNE, 0, 5)
@@ -154,22 +219,11 @@ func _dessiner(ci: Control) -> void:
 		k += 1
 	# Recettes connues
 	Ui.panneau(ci, ZONE_RECETTES)
-	var connues := Cuisine.connues(joueur)
-	Ui.texte(ci, "Recettes connues (%d)" % connues.size(), ZONE_RECETTES.position + Vector2(10, 6), DescriptionObjet.COULEUR_TITRE, 15, true)
-	var y := ZONE_RECETTES.position.y + 32 - defilement_recettes
-	for nom in connues:
-		var r := Cuisine.recette_nommee(nom)
-		if r.is_empty():
-			continue
-		if y > ZONE_RECETTES.position.y + 24 and y < ZONE_RECETTES.end.y - 30:
-			Ui.texte(ci, "%s — %s" % [nom, Cuisine.nom_preparation(r["preparation"]).to_lower()], Vector2(ZONE_RECETTES.position.x + 10, y), Ui.OR, 14, true, ZONE_RECETTES.size.x - 20)
-			Ui.texte(ci, Cuisine.texte_recette(r), Vector2(ZONE_RECETTES.position.x + 18, y + 17), Ui.DETAIL, 12, false, ZONE_RECETTES.size.x - 28)
-		y += 38
-	Ui.texte(ci, "Molette : faire défiler", Vector2(ZONE_RECETTES.position.x + 10, ZONE_RECETTES.end.y - 20), Ui.GRISE, 11)
+	Ui.texte(ci, "Recettes connues (clic : cuisiner)", ZONE_RECETTES.position + Vector2(14, 8), DescriptionObjet.COULEUR_TITRE, 15, true)
+	Ui.ascenseur(ci, LISTE_RECETTES, defilement_recettes, maxf(0, recettes.size() * HAUTEUR_RECETTE - LISTE_RECETTES.size.y), LISTE_RECETTES.end.x - 5)
 	if message != "" and Animations.temps() < message_fin:
 		Ui.texte(ci, message, Vector2(24, Ui.HAUTEUR - 44), couleur_message, 14, true, BOUTON_QUITTER.position.x - 40)
-	Ui.rect(ci, BOUTON_QUITTER, Color8(200, 50, 50), 0, 6)
-	Ui.texte(ci, "Quitter", BOUTON_QUITTER.get_center(), Ui.BLANC, 16, true, null, "center")
+	Ui.bouton(ci, BOUTON_QUITTER, "Quitter", Ui.BOUTON_ROUGE, BOUTON_QUITTER.has_point(souris()))
 	var z := []
 	for l in lignes:
 		z.append([["ingredient", l[0][0]], l[1]])
@@ -179,6 +233,8 @@ func _dessiner(ci: Control) -> void:
 		z.append([["prep", p], boutons_prep[p]])
 	z.append([["cuisiner"], BOUTON_CUISINER])
 	z += zones_feu
+	for i in recettes.size():
+		z.append([["recette", recettes[i][0]], _rect_recette(i)])
 	z.append([["quitter"], BOUTON_QUITTER])
 	definir_zones(z, ["ingredient", lignes[0][0][0]] if not lignes.is_empty() else ["quitter"])
 
@@ -221,9 +277,14 @@ func _evenement(ev: Dictionary) -> void:
 	if ev["type"] == "touche" and ev["touche"] in [KEY_ESCAPE, KEY_K]:
 		fermer()
 	elif ev["type"] == "molette":
-		defilement_recettes = clampf(defilement_recettes - ev["sens"] * 30, 0, maxf(0, Cuisine.connues(joueur).size() * 38 - 320))
+		defilement_recettes -= ev["sens"] * 30
 	elif ev["type"] == "clic" and ev["bouton"] == 1:
 		var pos: Vector2 = ev["pos"]
+		if LISTE_RECETTES.has_point(pos):
+			for i in recettes.size():
+				if _rect_recette(i).has_point(pos):
+					cuisiner_recette(recettes[i][0])
+			return
 		for l in lignes:
 			if l[1].has_point(pos):
 				ajouter(l[0][0])

@@ -147,8 +147,8 @@ static func contenu_fiche(ennemi, joueur) -> Array:
 	l.append(["    ".join(carac), "normal"])
 	l.append(["", "normal"])
 	l.append(["ATTAQUE", "titre"])
-	l.append(["Dégâts de base %s (+ force × 0,5 = %s pour les coups physiques)    Dégâts physiques %s" % [U.g(ennemi.degats_base),
-		U.g(ennemi.force * 0.5), U.g(ennemi.degats_physique)], "normal"])
+	l.append(["Dégâts de base %s (+ %sd2 de force pour les coups physiques)    Dégâts physiques %s" % [U.g(ennemi.degats_base),
+		floori(maxf(0, ennemi.force) / Caracteristiques.POINTS_PAR_DE), U.g(ennemi.degats_physique)], "normal"])
 	var plats := []
 	for t in TOUS_LES_TYPES:
 		if U.vrai(U.ga(ennemi, "degats_" + t, 0)):
@@ -197,6 +197,8 @@ static func contenu_fiche(ennemi, joueur) -> Array:
 	l.append(["ALTÉRATIONS EN COURS", "titre"])
 	if U.vrai(ennemi.alteration):
 		for nom in ennemi.alteration:
+			if Alterations.est_masquee(ennemi, nom):
+				continue
 			var info = ennemi.alteration[nom]
 			var duree = info.get("duree", "?") if info is Dictionary else "?"
 			l.append(["%s — encore %s tour(s) : %s" % [Alterations.libelle(nom), str(duree), Alterations.description(nom, info.get("puissance") if info is Dictionary else null)],
@@ -280,6 +282,8 @@ static func _lignes_infobulle(lignes: Array, ennemi, joueur) -> void:
 	lignes.append(["Vous touche à %s%s" % [_pourcent(chance_de_toucher(ennemi, joueur)), critique], COULEURS["normal"], 14])
 	lignes.append(["Armure %s · rés. magique %s · rés. élém. %s · esquive %s" % [U.g(ennemi.armure), U.g(ennemi.resistance_magique),
 		U.g(U.num(ennemi, "resistance_elementaire")), _pourcent(ennemi.chance_esquive)], COULEURS["normal"], 14])
+	if Codex.palier(joueur, ennemi) > 0:
+		lignes.append(["Codex de chair : %s" % Codex.effet(Codex.palier(joueur, ennemi)), COULEURS["soin"], 14])
 	var p := Degats.pourcentages(ennemi)
 	var faiblesses := []
 	var resistances := []
@@ -297,6 +301,8 @@ static func _lignes_infobulle(lignes: Array, ennemi, joueur) -> void:
 	if U.vrai(ennemi.alteration):
 		var etats := []
 		for n in ennemi.alteration:
+			if Alterations.est_masquee(ennemi, n):
+				continue
 			var i = ennemi.alteration[n]
 			etats.append("%s (%s t.)" % [Alterations.libelle(n), str(i.get("duree", "?"))] if i is Dictionary else Alterations.libelle(n))
 		lignes.append(["État : " + ", ".join(etats), COULEURS["danger"], 14])

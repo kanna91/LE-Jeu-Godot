@@ -78,7 +78,7 @@ func _salles_paisibles() -> void:
 		if m.is_empty():
 			pass
 	print("  salles paisibles : %d sur 20 étages, intrus %d, groupes perdus %d" % [paisibles, intrus, perdus])
-	verifier(paisibles >= 20 * 7 and intrus == 0, "diablotin ou succube : aucun autre ennemi dans leur salle")
+	verifier(paisibles >= 20 * 3 and intrus == 0, "diablotin ou succube : aucun autre ennemi dans leur salle")
 	verifier(perdus == 0, "les groupes écartés vont dans d'autres salles (aucun perdu)")
 
 
@@ -121,7 +121,7 @@ func _peuplement() -> void:
 				if db.get(i, 0) < db.get(String(m["cachot"]), 0):
 					plus_pres += 1
 			verifier(plus_pres >= salles.size() / 2, "cachot loin du boss (%d salles plus près du boss sur %d)" % [plus_pres, salles.size()])
-			verifier(c.get("pnj/diablotin", 0) == 7, "7 diablotins à l'étage %d (%d)" % [etage, c.get("pnj/diablotin", 0)])
+			verifier(c.get("pnj/diablotin", 0) == 3, "3 diablotins à l'étage %d (%d)" % [etage, c.get("pnj/diablotin", 0)])
 			var verrous := 0
 			for i in salles:
 				if salles[i].get("verrouillee", false) and salles[i].get("cle_boss", false):
@@ -243,7 +243,7 @@ func _imbattable_et_fuite() -> void:
 	if coffres.size() == 1 and gardiens.size() == 1:
 		var mb: Dictionary = gardiens[0]["membres"][0]
 		var t: String = coffres[0]["type_degats"]
-		verifier(t == Gobelin.type_degats_principal(mb["classe"], mb["sous_classe"]), "le coffre suit le type de dégâts du boss (%s, %s)" % [mb["sous_classe"], t])
+		verifier(t == Gobelin.type_degats_principal(mb["classe"], DonneesEnnemis.sorte_de(mb)), "le coffre suit le type de dégâts du boss (%s, %s)" % [mb["sous_classe"], t])
 		var anti = GenerationObjets.generer_anti_boss(t, 2)
 		verifier(U.num(anti, "resistance_" + t) == 6 and is_equal_approx(U.num(anti, "resistance_pct_" + t), 0.20)
 			and String(anti.nom).ends_with("anti-" + t), "armure anti-boss : +6 et 20 %% contre %s (%s)" % [t, anti.nom])
@@ -721,7 +721,7 @@ func _nouveautes_31_octobre() -> void:
 	verifier(MI.objets_de_categorie(joueur, "Divers") == [babiole], "objet divers rangé dans « Divers »")
 	verifier(MI.objets_de_categorie(joueur, "Consommables").find(babiole) == -1, "objet divers hors des consommables")
 	joueur._d["cles"] = 2
-	verifier(MI.compte_categorie(joueur, "Divers") == 3, "les clés comptent dans « Divers »")
+	verifier(MI.compte_categorie(joueur, "Divers") == 1 and MI.compte_categorie(joueur, "Outils") == 4, "avec le silex et l'amadou du départ, les clés comptent dans « Outils »")
 	verifier(DescriptionObjet.categorie(babiole) == "Divers — Argenterie", "catégorie lisible de l'objet divers")
 	var MM := load("res://scripts/ecrans/menu_marchand.gd")
 	verifier(MM.SOUS_ONGLETS.has("Divers") and MM.filtrer_objets([babiole], "Divers") == [babiole], "le marchand a la catégorie « Divers »")

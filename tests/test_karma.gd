@@ -91,7 +91,7 @@ func _capture() -> void:
 			fonds[int(salles[i]["prison"])] = i
 		if salles[i].get("prison_salle", "") == "grande_a":
 			entrees[int(salles[i]["prison"])] = i
-	verifier(fonds.size() == 4, "4 prisons")
+	verifier(fonds.size() == 2, "2 prisons")
 	var essais := 0
 	var ids: Array = salles.keys()
 	ids.shuffle()

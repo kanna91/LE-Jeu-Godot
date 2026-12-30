@@ -6,11 +6,10 @@ extends RefCounted
 ## Recette faite avec sa préparation : somme des valeurs cachées × multiplicateur (+0,1 par ingrédient au-delà de 2) ;
 ## sinon mixture (×0,5) ou plat immonde (×0,25). Mêmes règles que outils/cuisine_combinaisons.py (liste complète).
 ##
-## Feu : la torche de la salle ne sert qu'à allumer du bois (on ne cuit pas à même la torche, règle de l'utilisateur
-## du 2026-11-03) ; feu de camp (griller et bouillir : 3 plats, 10 minutes, allumé avec un brandon pris à une torche
-## ou avec amadou + silex, 1 morceau de bois ou planche) ; foyer de la cuisine (tout, mijoté et four compris, eau
-## infinie). Bouillir hors de la cuisine : marmite + 1 L d'eau du seau (10 L), rempli à la cuisine ou à un point d'eau
-## marqué dans l'éditeur (onglet « Eau »).
+## Feu : feu de camp (griller et bouillir : 3 plats, 10 minutes ; 1 morceau de bois ou planche), allumé à la torche, la bougie ou le brasier
+## de la salle (donnees/feux_salles.json, 2026-12-29), avec un brandon qui en vient, ou avec amadou (6 fois) + silex (10 fois) ; foyer de la
+## cuisine (tout, mijoté et four compris). Bouillir hors de la cuisine : une marmite. L'eau n'est plus demandée (2026-12-29, demande de
+## l'utilisateur, « pour le moment ») : « eau_par_preparation » de cuisine.json est vide ; {"bouilli": 1, "mijote": 2} la remet.
 ## Recettes connues : ``joueur.recettes_connues`` (celles « connue » au départ) ; les autres s'apprennent en les
 ## réussissant, par une page de livre de cuisine, ou plus tard par les prisonniers (``apprendre``).
 ## Horloge de la cuisine (feux, brandons) : ``joueur.horloge`` en secondes d'exploration (``avancer``).
@@ -32,6 +31,54 @@ static func donnees() -> Dictionary:
 
 static func nom_preparation(prep: String) -> String:
 	return String(donnees()["preparations"].get(prep, {}).get("nom", prep))
+
+
+## Y a-t-il un feu (torche, bougie, brasier, cheminée) dans l'image de salle ``image`` ? Relevé sur les images : donnees/feux_salles.json.
+static var _feux := {}
+
+
+static func salle_a_feu(image: String) -> bool:
+	if _feux.is_empty():
+		_feux = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/feux_salles.json"))
+	return image in _feux["avec_feu"]
+
+
+## Faut-il encore de l'eau pour cuisiner ?
+static func eau_utile() -> bool:
+	return not donnees()["eau_par_preparation"].is_empty()
+
+
+## Silex et amadou s'usent (2026-12-29, valeurs de l'utilisateur) : nombre de feux.
+const UTILISATIONS := {"Silex": 10, "Amadou": 6}
+
+
+static func utilisations(o) -> int:
+	return int(U.ga(o, "utilisations", UTILISATIONS.get(String(o.nom), 0)))
+
+
+## Celui de ces objets qui est le plus entamé (null si aucun).
+static func _entame(joueur, nom: String):
+	var meilleur = null
+	for o in joueur.inventaire:
+		if String(o.nom) == nom and (meilleur == null or utilisations(o) < utilisations(meilleur)):
+			meilleur = o
+	return meilleur
+
+
+## Une utilisation en moins ; à zéro l'objet disparaît. Renvoie ce qu'il faut en dire.
+static func _user(joueur, o) -> String:
+	o._d["utilisations"] = utilisations(o) - 1
+	if utilisations(o) > 0:
+		return ""
+	joueur.inventaire.erase(o)
+	return " Votre %s est usé." % String(o.nom).to_lower()
+
+
+static func peut_faire_feu(joueur, ctx: Dictionary) -> bool:
+	if not feu(joueur, ctx.get("salle", {})).is_empty() or bool(ctx.get("cuisine", false)):
+		return false
+	return objet(joueur, "Brandon allumé") != null or combustible(joueur) != null and (bool(ctx.get("torche", false)) \
+		or objet(joueur, "Amadou") != null and objet(joueur, "Silex") != null)
 
 
 ## Identifiant d'ingrédient de cuisine d'un objet (par son nom), ou « ».
@@ -70,12 +117,17 @@ static func _correspond(motifs: Array, ids: Array) -> bool:
 	return false
 
 
-## Première recette (ordre du fichier) faite exactement de ``ids``, ou {}.
-static func recette(ids: Array) -> Dictionary:
+## Première recette faite exactement de ``ids``, ou {} ; celles qui se font avec ``prep`` d'abord (2026-12-28 : œuf + œuf
+## bouillis donnaient une omelette ratée, les œufs durs étaient impossibles).
+static func recette(ids: Array, prep: String) -> Dictionary:
+	var autre := {}
 	for r in donnees()["recettes"]:
 		if r["ingredients"].size() == ids.size() and _correspond(r["ingredients"], ids):
-			return r
-	return {}
+			if r["preparation"] == prep:
+				return r
+			if autre.is_empty():
+				autre = r
+	return autre
 
 
 ## Clé de la première règle immonde qui s'applique, ou « ».
@@ -141,7 +193,7 @@ static func evaluer(ids: Array, prep: String) -> Dictionary:
 		mana += int(ing[i]["mana"])
 	if ids.size() == 1 and prep == "sans_feu" and ing[ids[0]]["famille"] != "viande":
 		return {"classe": "pas un plat", "nom": "", "pv": pv, "mana": mana, "intoxication": 0.0, "raison": "", "recette": {}}
-	var r := recette(ids)
+	var r := recette(ids, prep)
 	var regle := immonde(ids, prep)
 	var intox := 0.0
 	if regle != "":
@@ -225,6 +277,55 @@ static func texte_recette(r: Dictionary) -> String:
 		else:
 			morceaux.append(String(donnees()["ingredients"][t]["nom"]))
 	return " + ".join(morceaux)
+
+
+## Ingrédients possibles pour un motif de recette.
+static func _ids_du_motif(motif: String) -> Array:
+	return donnees()["ingredients"].keys().filter(func(id): return _accepte(motif, String(id)))
+
+
+## Le mélange ``ids`` donne-t-il bien la recette ``r`` (et pas une autre faite des mêmes familles, ni un plat immonde) ?
+static func _donne(ids: Array, r: Dictionary) -> bool:
+	var res := evaluer(ids, r["preparation"])
+	return res["classe"] == "recette" and res["nom"] == r["nom"]
+
+
+static func _essayer(motifs: Array, reserve: Dictionary, choisis: Array, r: Dictionary) -> Array:
+	if motifs.is_empty():
+		return choisis if _donne(choisis, r) else []
+	for id in _ids_du_motif(String(motifs[0])):
+		if int(reserve.get(id, 0)) <= 0:
+			continue
+		reserve[id] -= 1
+		var res := _essayer(motifs.slice(1), reserve, choisis + [id], r)
+		reserve[id] += 1
+		if not res.is_empty():
+			return res
+	return []
+
+
+## Ce qu'un marchand vend pour la recette ``r`` : noms d'objets (au hasard quand la recette laisse le choix).
+static func achats(r: Dictionary) -> Array:
+	var ids := []
+	for _k in 30:
+		ids = r["ingredients"].map(func(m): return _ids_du_motif(String(m)).pick_random())
+		if _donne(ids, r):
+			break
+	return ids.map(func(id): return String(donnees()["ingredients"][id]["nom"]))
+
+
+## Objets du sac pour faire la recette ``r`` ([] s'il en manque).
+static func ingredients_pour(joueur, r: Dictionary) -> Array:
+	var par_id := {}
+	var reserve := {}
+	for o in joueur.inventaire:
+		var id := ingredient_de(o)
+		if id != "":
+			if not par_id.has(id):
+				par_id[id] = []
+			par_id[id].append(o)
+			reserve[id] = int(reserve.get(id, 0)) + 1
+	return _essayer(r["ingredients"], reserve, [], r).map(func(id): return par_id[id].pop_back())
 
 
 ## Page de livre de cuisine lue : apprend une recette inconnue au hasard ; renvoie le message (« » si aucune).
@@ -314,14 +415,14 @@ static func possibilites(joueur, ctx: Dictionary) -> Dictionary:
 	if cuisine or not f.is_empty():
 		res["grille"] = ""
 	elif bool(ctx.get("torche", false)):
-		res["grille"] = "une torche sert seulement à allumer du bois : faites un feu de camp"
+		res["grille"] = "il faut un feu de camp : avec du bois, vous pouvez l'allumer ici"
 	else:
 		res["grille"] = "il faut un feu de camp"
 	if not cuisine and f.is_empty():
-		res["bouilli"] = "il faut un feu de camp (une torche ne suffit pas)"
+		res["bouilli"] = "il faut un feu de camp"
 	elif not cuisine and objet(joueur, "Marmite") == null:
 		res["bouilli"] = "il faut une marmite"
-	elif not cuisine and eau(joueur) < int(donnees()["eau_par_preparation"]["bouilli"]):
+	elif not cuisine and eau(joueur) < int(donnees()["eau_par_preparation"].get("bouilli", 0)):
 		res["bouilli"] = "il faut 1 litre d'eau dans un seau"
 	else:
 		res["bouilli"] = ""
@@ -343,28 +444,35 @@ static func allumer_brandon(joueur, ctx: Dictionary) -> String:
 	return "Vous allumez %s à la torche (il brûlera %s)." % [String(bois.nom).to_lower(), Maux.duree_lisible(float(donnees()["brandon_duree"]))]
 
 
-## Fait un feu de camp à l'endroit du héros : avec un brandon, sinon avec amadou + silex + bois.
+## Fait un feu de camp à l'endroit du héros : avec un brandon, sinon du bois allumé au feu de la salle, sinon amadou + silex + bois.
 static func faire_feu(joueur, ctx: Dictionary) -> String:
 	var salle: Dictionary = ctx.get("salle", {})
 	if not feu(joueur, salle).is_empty():
 		return "Un feu de camp brûle déjà ici."
 	var brandon = objet(joueur, "Brandon allumé")
 	var comment := ""
+	var use := ""
 	if brandon != null:
 		joueur.inventaire.erase(brandon)
 		comment = "avec votre brandon"
 	else:
 		var bois = combustible(joueur)
-		var amadou = objet(joueur, "Amadou")
-		if bois == null or amadou == null or objet(joueur, "Silex") == null:
-			return "Il faut un brandon (bois allumé à une torche), ou du bois, de l'amadou et un silex."
+		var amadou = _entame(joueur, "Amadou")
+		var silex = _entame(joueur, "Silex")
+		if bois == null:
+			return "Il vous faut un morceau de bois ou une planche."
+		if bool(ctx.get("torche", false)):
+			comment = "au feu de la salle"
+		elif amadou == null or silex == null:
+			return "Pas de feu dans cette salle : il vous faut un silex et de l'amadou."
+		else:
+			comment = "avec l'amadou et le silex"
+			use = _user(joueur, amadou) + _user(joueur, silex)
 		joueur.inventaire.erase(bois)
-		joueur.inventaire.erase(amadou)
-		comment = "avec l'amadou et le silex"
 	var pos: Array = ctx.get("pos", [0, 0])
 	salle["feu_de_camp"] = {"debut": horloge(joueur), "plats": 0, "x": pos[0], "y": pos[1]}
 	var r: Dictionary = donnees()["feu_de_camp"]
-	return "Vous allumez un feu de camp %s : %d plats ou %d minutes au plus." % [comment, int(r["plats"]), int(r["duree"]) / 60]
+	return "Vous allumez un feu de camp %s : %d plats ou %d minutes au plus." % [comment, int(r["plats"]), int(r["duree"]) / 60] + use
 
 
 ## Remplit le seau à ras bord : dans la cuisine ou près d'un point d'eau (onglet « Eau » de l'éditeur).

@@ -24,8 +24,8 @@ const BASES := {
 	"Botte_secrete": {"alterations": {"saignement": 20, "désarmement": 15}},
 	"Tir_precis": {"alterations": {"marque": 30, "lenteur": 20}},
 	"Rafale_de_lance": {"alterations": {"lenteur": 15}},
-	"Eclair": {"alterations": {"électrocution": 15, "vulnérabilité à la foudre": 20, "paralysie": 10}},
-	"Trait_des_Ombres": {"alterations": {"terreur": 15, "siphon de vie": 20}},
+	"Eclair": {"alterations": {"vulnérabilité à la foudre": 10}},
+	"Trait_des_Ombres": {"alterations": {"terreur": 15, "affaiblissement": 20}},  # siphon de vie retiré (2026-12-28) : il soignait le lanceur
 	"Projectile_des_ombres": {"alterations": {"corruption": 15, "condamnation": 10}},
 	"Coup_de_baton": {"alterations": {"aveugler": 20, "sommeil": 10}},
 	"Cri_de_guerre": {"alterations": {"rage": 100}, "nombre_attaque": 1, "nombre_cible": 6,

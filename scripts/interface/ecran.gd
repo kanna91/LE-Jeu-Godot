@@ -22,10 +22,17 @@ var croix_libre := false
 
 var _ferme := false
 var _occupe := false
+## Boutons vus à la dernière image et bouton enfoncé (Ui._presse), partagés avec les couches de dessin.
+var appuis := {"places": [], "enfonce": Rect2()}
+## Clic retenu tant que le bouton est enfoncé : {ev, r, t} (vide : aucun).
+var _appui := {}
+## Durée minimale de l'enfoncement, pour qu'il se voie même sur un clic très bref ou à la manette.
+const DUREE_APPUI := 90
 var couche_fond: Control
 var couche_particules: CoucheParticules
 var couche_contenu: Control
 var couche_lumiere: Control
+var couche_gemmes: Control
 var couche_dessus: Control
 
 
@@ -35,12 +42,18 @@ func _init() -> void:
 	couche_fond = _couche(_dessiner_fond)
 	couche_particules = CoucheParticules.new()
 	add_child(couche_particules)
-	couche_contenu = _couche(_dessiner)
+	couche_contenu = _couche(func(ci: Control):
+		appuis["places"].clear()
+		Ui.attendre_gemmes(ci)
+		_dessiner(ci))
 	couche_lumiere = _couche(_dessiner_lumiere)
 	var materiau := CanvasItemMaterial.new()
 	materiau.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	couche_lumiere.material = materiau
+	couche_gemmes = _couche(func(ci: Control): Ui.montrer_gemmes(ci, couche_contenu))  # rubis et saphirs, au-dessus du contenu
 	couche_dessus = _couche(_dessiner_haut)
+	couche_contenu.set_meta("boutons", appuis)
+	couche_dessus.set_meta("boutons", appuis)
 
 
 func _couche(fonction: Callable) -> Control:
@@ -59,6 +72,7 @@ func couche_decoupee(zone: Rect2, fonction: Callable) -> Control:
 	c.position = zone.position
 	c.size = zone.size
 	c.clip_contents = true
+	c.set_meta("boutons", appuis)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		c.draw_set_transform(-zone.position)
@@ -70,12 +84,16 @@ func couche_decoupee(zone: Rect2, fonction: Callable) -> Control:
 func _process(delta: float) -> void:
 	Manette.stick(self, delta)
 	couche_particules.fond = fond_ecran if particules_fond else ""
+	var place := Ui.couvrir(self)  # les flammes suivent l'image de fond
+	couche_particules.position = place.position
+	couche_particules.scale = place.size / Vector2(Ui.LARGEUR, Ui.HAUTEUR)
 	couche_fond.queue_redraw()
 	couche_particules.queue_redraw()
 	couche_contenu.queue_redraw()
 	for enfant in couche_contenu.get_children():
 		enfant.queue_redraw()
 	couche_lumiere.queue_redraw()
+	couche_gemmes.queue_redraw()
 	couche_dessus.queue_redraw()
 	_mise_a_jour(delta)
 
@@ -84,12 +102,48 @@ func _input(event: InputEvent) -> void:
 	if _ferme or not is_visible_in_tree():
 		return
 	var evenements := Manette.traduire(self, event)
+	# Bouton relâché : l'action part si le pointeur est resté dessus
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and not _appui.is_empty():
+		if _appui["r"].has_point(make_input_local(event).position):
+			evenements.append(_appui["ev"].merged({"appui": _appui["t"]}))
+		else:
+			appuis["enfonce"] = Rect2()
+		_appui = {}
 	if evenements.is_empty():
 		return
 	get_viewport().set_input_as_handled()
 	if _occupe:
+		if evenements.any(func(ev): return ev["type"] in ["clic", "touche"]):
+			_abreger()
 		return
+	if event is InputEventMouseButton or event is InputEventJoypadButton:
+		for ev in evenements.duplicate():
+			if ev["type"] != "clic" or ev["bouton"] != 1 or ev.has("appui"):
+				continue
+			var r := _bouton_sous(ev["pos"])
+			if not r.has_area():
+				continue
+			appuis["enfonce"] = r
+			if event is InputEventMouseButton:  # à la souris, le bouton reste enfoncé jusqu'au relâchement
+				_appui = {"ev": ev, "r": r, "t": Time.get_ticks_msec()}
+				evenements.erase(ev)
+			else:
+				ev["appui"] = Time.get_ticks_msec()
+		if evenements.is_empty():
+			return
 	_traiter(evenements)
+
+
+## Clic ou touche pendant une action en cours : les écrans qui montrent une animation l'abrègent.
+func _abreger() -> void:
+	pass
+
+
+func _bouton_sous(pos: Vector2) -> Rect2:
+	for i in range(appuis["places"].size() - 1, -1, -1):
+		if appuis["places"][i].has_point(pos):
+			return appuis["places"][i]
+	return Rect2()
 
 
 func _traiter(evenements: Array) -> void:
@@ -97,6 +151,13 @@ func _traiter(evenements: Array) -> void:
 	for ev in evenements:
 		if _ferme:
 			break
+		if ev.has("appui"):
+			var reste: int = DUREE_APPUI - (Time.get_ticks_msec() - int(ev["appui"]))
+			if reste > 0:
+				await get_tree().create_timer(reste / 1000.0).timeout
+			appuis["enfonce"] = Rect2()
+			if _ferme:
+				break
 		await _evenement(ev)
 	_occupe = false
 
@@ -126,7 +187,9 @@ func _dessiner_fond(ci: Control) -> void:
 
 
 func _dessiner_haut(ci: Control) -> void:
+	Ui.attendre_gemmes(ci)
 	_dessiner_dessus(ci)
+	Ui.montrer_gemmes(ci, ci)
 	Manette.dessiner(ci, self)
 
 

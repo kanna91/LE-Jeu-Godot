@@ -4,33 +4,32 @@ extends RefCounted
 ## boules de vie et de mana, pastilles d'altérations.
 
 
-## Boule de vie ou de mana : liquide coloré dont le niveau suit le pourcentage (dessiner_sphere).
-static func sphere(ci: CanvasItem, centre: Vector2, couleur: Color, pourcentage: float, texte = null) -> void:
-	var rayon := 40
-	pourcentage = clampf(pourcentage, 0.0, 1.0)
-	var niveau := int(round((2 * rayon - 6) * pourcentage))
-	Ui.cercle(ci, centre, rayon, Color8(12, 10, 16, 235))
-	if niveau > 0:
-		var taille := 2 * rayon + 4
-		var haut := centre.y - taille / 2.0
-		var sombre := Ui.foncer(couleur, 0.55)
-		var interieur := rayon - 3
-		for y in range(taille - 2 - niveau, taille):
-			var t := float(y - (taille - 2 - niveau)) / maxi(1, niveau)
-			var teinte := couleur.lerp(sombre, t)
-			teinte.a = 1.0
-			var dy := haut + y + 0.5 - centre.y
-			if absf(dy) >= interieur:
-				continue
-			var demi := sqrt(interieur * interieur - dy * dy)
-			ci.draw_line(Vector2(centre.x - demi, haut + y + 0.5), Vector2(centre.x + demi, haut + y + 0.5), teinte, 1.0)
-	var reflet := PackedVector2Array()
-	var rc := Vector2(centre.x - rayon - 2 + rayon * 0.45 + rayon * 0.4, centre.y - rayon - 2 + rayon * 0.3 + rayon * 0.225)
-	for i in 24:
-		var a := TAU * i / 24
-		reflet.append(rc + Vector2(cos(a) * rayon * 0.4, sin(a) * rayon * 0.225))
-	ci.draw_colored_polygon(reflet, Color8(255, 255, 255, 45))
-	Ui.cercle(ci, centre, rayon, Color8(150, 110, 60), 3)
+## Vie (rubis) ou mana (saphir) : globe de verre serti d'or, rempli de liquide jusqu'à ``pourcentage`` (outils/generer_boules.py).
+## ``couleur`` : rouge (vie), bleue (mana) ou violette (âmes).
+static func sphere(ci: CanvasItem, centre: Vector2, couleur: Color, pourcentage: float, texte = null, diametre := 92.0) -> void:
+	var sorte := "violet" if couleur.r > 0.35 and couleur.b > 0.35 else ("bleu" if couleur.b > couleur.r else "rouge")
+	const GLOBE := 15.68 / 17.0  # part du globe dans l'image, le reste est l'anneau d'or
+	var niveau := clampf(pourcentage, 0.0, 1.0)
+	if niveau < 1.0:
+		Ui.image_nette(ci, "boule_vide", centre, diametre)
+	if niveau > 0.0:
+		# Il reste une trace de liquide tant que la jauge n'est pas vide, et un vide visible dès qu'elle n'est plus pleine
+		var n := 1.0 if niveau >= 1.0 else clampf(niveau, 0.07, 0.95)
+		Ui.image_nette(ci, "boule_" + sorte, centre, diametre,
+			0.0 if n >= 1.0 else 0.5 + GLOBE * (0.5 - n))
+		if n < 1.0:
+			# Surface du liquide : l'ellipse vue légèrement d'en haut
+			var rayon := diametre * GLOBE / 2.0
+			var h := rayon * (2.0 * n - 1.0)
+			var demi := sqrt(maxf(0.0, rayon * rayon - h * h)) - 0.5
+			var ellipse := PackedVector2Array()
+			for i in 40:
+				ellipse.append(centre + Vector2(cos(TAU * i / 40.0) * demi, -h + sin(TAU * i / 40.0) * demi * 0.11))
+			var clair: Color = {"rouge": Color8(206, 40, 30), "bleu": Color8(58, 132, 226), "violet": Color8(52, 16, 88)}[sorte]
+			ci.draw_colored_polygon(ellipse, clair.darkened(0.25))
+			ellipse.append(ellipse[0])
+			ci.draw_polyline(ellipse, Color(clair.lightened(0.35), 0.8), 0.9, true)
+	Ui.image_nette(ci, "boule_verre", centre, diametre)
 	if texte != null:
 		Ui.texte(ci, texte, centre + Vector2(1, 1), Ui.NOIR, 14, true, null, "center")
 		Ui.texte(ci, texte, centre, Ui.BLANC, 14, true, null, "center")
@@ -43,7 +42,9 @@ static func alterations(ci: CanvasItem, combattant, x: float, y: float, largeur_
 	for a in Alterations.resume(combattant):
 		var nom: String = a[0]
 		var libelle: String = a[1]
-		var t := (libelle.substr(0, 4) + ".") if abrege else libelle
+		var t := libelle
+		if abrege:
+			t = "G. vuln." if Alterations.petite_de(nom) != "" else libelle.substr(0, 4) + "."
 		if a[3] > 1:
 			t += " ×%d" % a[3]
 		t += " %s" % str(int(a[2]))

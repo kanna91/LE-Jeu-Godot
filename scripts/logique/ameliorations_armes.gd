@@ -30,6 +30,9 @@ const MAX_ARMURIER := 3
 const MAX_MAGIE := 3
 const PNJ := ["armurier", "alchimiste", "enchanteur"]
 const NOMS_PNJ := {"armurier": "Armurier", "alchimiste": "Alchimiste", "enchanteur": "Enchanteur"}
+## Où les trouver (Aventure.COMMIS) : dit au ramassage d'une recette et dans le journal (2026-12-27).
+const LIEUX_PNJ := {"armurier": "à la forge", "alchimiste": "près des alambics du laboratoire d'alchimie",
+	"enchanteur": "dans la salle de lecture de la bibliothèque"}
 const TYPES_ALCHIMIE := ["poison", "feu", "froid", "foudre", "arcane", "chaos", "ombre"]
 const TYPES_ENCHANTEMENT := ["feu", "froid", "foudre", "arcane", "chaos", "ombre"]
 ## Plus gros dé permis par type (poison : 1d4, règle de l'utilisateur).
@@ -154,7 +157,7 @@ static func apprendre(joueur, nom := "", artisan := "") -> String:
 	joueur._d["recettes"] = liste
 	var qui: String = {"armurier": "Le forgeron", "alchimiste": "L'alchimiste", "enchanteur": "L'enchanteresse"}.get(
 		lire_recette(id)[0], "Un artisan")
-	return "Vous apprenez : %s. %s saura s'en servir." % [nom_recette(id), qui]
+	return "Vous apprenez : %s. %s saura s'en servir, %s (journal, touche J)." % [nom_recette(id), qui, LIEUX_PNJ.get(lire_recette(id)[0], "")]
 
 
 # ---------------------------------------------------------------------------

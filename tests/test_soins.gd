@@ -1,5 +1,5 @@
 extends SceneTree
-## Un ennemi n'est soigné qu'une fois par combat (compétence de soin ou potion) ; le héros a 1 PA.
+## Un ennemi n'est soigné qu'une fois par combat (compétence de soin) ; le héros a 1 PA.
 ## godot --headless --path godot -s tests/test_soins.gd
 
 
@@ -31,13 +31,6 @@ func _initialize() -> void:
 	if blesse.peut_etre_soigne():
 		echecs += 1
 		print("ÉCHEC : l'ennemi soigné n'est pas marqué.")
-	# Potion : marque l'ennemi, et l'IA ne la boit plus une fois soigné.
-	var buveur = Gobelin.nouveau(donjon).generer_combattant_gobelin(donjon)
-	buveur.inventaire.append(Consommable.creer_potion("pv", 1))
-	buveur.utiliser_consommable(buveur.trouver_consommable())
-	if buveur.peut_etre_soigne():
-		echecs += 1
-		print("ÉCHEC : la potion ne compte pas comme un soin.")
 	# Un ennemi gelé (1 PA) perd son tour : l'écran l'affiche (« Tour perdu (Gel) »).
 	var gele = Gobelin.nouveau(donjon).generer_combattant_gobelin(donjon)
 	var combat_gel := Combat.nouveau(heros, null, [gele], donjon)

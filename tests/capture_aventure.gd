@@ -58,7 +58,8 @@ func lancer() -> void:
 	salle["objets"] = []
 	salle["objets_image"] = "porte2"
 	salle["presences"] = [
-		{"id": 901, "genre": "groupe", "etat": "actif", "nombre": 2, "elite": true, "pacifique": false},
+		{"id": 901, "genre": "groupe", "etat": "actif", "nombre": 2, "elite": true, "pacifique": false,
+			"membres": [Zones.membre("combattant"), Zones.membre("lancier")]},  # pas de féticheur : sa malédiction tue le héros du test
 		{"id": 902, "genre": "imbattable", "etat": "actif"},
 		{"id": 903, "genre": "geolier", "etat": "actif"},
 		{"id": 905, "genre": "objet", "sous": "pupitre", "etat": "actif"},
@@ -73,7 +74,11 @@ func lancer() -> void:
 	racine.add_child(nav)
 	await attendre(40)
 	var sp: SallePeinte = nav.salle_peinte
-	verifier(sp.presences != null and sp.presences.entites.size() == 7, "7 présences affichées")
+	# Depuis le 2026-12-27, l'exploration ne montre plus les ennemis qui rôdent ; ce banc les place lui-même pour
+	# vérifier que leurs dessins et leur comportement (PresencesSalle) marchent toujours
+	verifier(sp.presences != null and sp.presences.entites.size() == 3, "en jeu : 3 choses affichées, aucun ennemi")
+	sp.placer_presences(Aventure.presences(donjon, salle))
+	verifier(sp.presences.entites.size() == 7, "7 présences affichées")
 	sp.presences.geler(1000.0)  # figées pendant la mise en place
 	await capturer("92_aventure_salle")
 	# Formes de près : chaque présence posée devant le héros
@@ -129,9 +134,10 @@ func lancer() -> void:
 	verifier(g["etat"] == "poursuite", "il le poursuit")
 	verifier(sp.presences.repere(), "« Repéré ! »")
 	await capturer("95_aventure_repere")
-	# Contact : combat (joueur automatique, assez de PV pour survivre au test)
-	joueur.points_de_vie_max = 900
-	joueur.points_de_vie = 900
+	# Contact : combat (joueur automatique, assez de PV pour survivre à coup sûr)
+	sp.presences.retirer(entite(sp, "imbattable")["p"])  # c'est le gobelin qui doit le toucher, pas le chevalier
+	joueur.points_de_vie_max = 100000
+	joueur.points_de_vie = 100000
 	sp.presences._contact_emis = false
 	await attendre(200)
 	verifier(joueur.statistiques.get("combats_gagnes", 0) + joueur.statistiques.get("fuites", 0) >= 1,

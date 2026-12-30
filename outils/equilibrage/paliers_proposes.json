@@ -1,0 +1,117 @@
+{
+ "decharge": "2d8",
+ "marque": "3d4",
+ "lame": "4d4",
+ "Boule_de_feu": {
+  "des": {
+   "feu": "11d2"
+  }
+ },
+ "Givre": {
+  "des": {
+   "froid": "11d2"
+  }
+ },
+ "Eclair": {
+  "des": {
+   "foudre": "5d5"
+  },
+  "arc": "2d7"
+ },
+ "Trait_arcanique": {
+  "des": {
+   "arcane": "11d2"
+  }
+ },
+ "Souffle_du_chaos": {
+  "des": {
+   "chaos": "6d2",
+   "feu": "5d2"
+  }
+ },
+ "Murmure_des_ombres": {
+  "des": {
+   "ombre": "11d2"
+  }
+ },
+ "Tourment_du_feu": {
+  "des": {
+   "feu": "12d2"
+  }
+ },
+ "Brasier": {
+  "des": {
+   "feu": "20d2"
+  }
+ },
+ "Fumee": {
+  "des": {
+   "feu": "16d2"
+  }
+ },
+ "Etreinte_de_glace": {
+  "des": {
+   "froid": "16d2"
+  }
+ },
+ "Brise_glace": {
+  "des": {
+   "froid": "16d2"
+  },
+  "cran": "6d2"
+ },
+ "Armure_de_givre": {
+  "des": {
+   "froid": "14d2"
+  }
+ },
+ "Orage": {
+  "des": {
+   "foudre": "5d2"
+  }
+ },
+ "Coup_de_tonnerre": {
+  "des": {
+   "foudre": "1d60"
+  }
+ },
+ "Surtension": {
+  "des": {
+   "foudre": "16d2"
+  }
+ },
+ "Rupture_arcanique": {
+  "des": {
+   "arcane": "14d2"
+  }
+ },
+ "Surcharge": {
+  "des": {
+   "arcane": "15d2"
+  },
+  "plus": "4d2"
+ },
+ "Marque_arcanique": {
+  "des": {
+   "arcane": "12d2"
+  }
+ },
+ "Dechirure_du_chaos": {
+  "des": {
+   "chaos": "22d2"
+  }
+ },
+ "Cataclysme": {
+  "des": {
+   "chaos": "1d4",
+   "arcane": "2d2",
+   "ombre": "2d2",
+   "feu": "2d2",
+   "froid": "2d2",
+   "foudre": "2d2",
+   "tranchant": "2d2",
+   "perforant": "2d2",
+   "contondant": "2d2"
+  }
+ }
+}

@@ -69,7 +69,7 @@ func lancer() -> void:
 	root.get_viewport().get_texture().get_image().save_png("res://tests/captures/70_soupe_cuisine.png")
 	nav.queue_free()
 	await attendre(2)
-	# 2. Retour au magicien, étape « GARDE ! » : un élite entre par une porte, rejoint le héros, le combat commence
+	# 2. Retour au magicien, étape « GARDE ! » : un élite surgit devant une porte et le combat commence (2026-12-27)
 	donjon.salle_actuelle = [1, int(ici)]
 	magicien["etape"] = "garde"
 	magicien["vu"] = false
@@ -80,22 +80,24 @@ func lancer() -> void:
 	var elite: Dictionary = r["suites"][0]["faire_entrer"]
 	joueur.points_de_vie_max = 100000
 	joueur.points_de_vie = 100000  # le héros tient le temps du combat automatique (Ecrans.auto)
-	await nav._suites_quete(r["suites"])
+	nav.passage_en_cours = true
+	var fin := [""]
+	(func() -> void: fin[0] = await nav._suites_quete(r["suites"])).call()
 	var capture := false
 	var combat := false
-	for k in 6000:
+	for k in 600:
 		await attendre(1)
 		for e in nav.salle_peinte.presences.entites:
-			if e["p"] == elite and not capture and e["noeud"].visible and e["pos"].x < 650:
+			if e["p"] == elite and not capture and e["noeud"].visible:
 				capture = true
 				print("élite entré : pos %s, état %s, héros %s" % [e["pos"], e["etat"], nav.salle_peinte.heros.position])
 				root.get_viewport().get_texture().get_image().save_png("res://tests/captures/71_garde_elite.png")
 		# Ecrans.auto mène le combat sans écran : il se termine par une victoire ou une fuite (message de l'écran)
-		if "Victoire" in nav.message_nav or "fuir" in nav.message_nav:
+		if "Victoire" in fin[0] or "fuir" in fin[0]:
 			combat = true
-			print("après le contact : ", nav.message_nav)
+			print("après le combat : ", fin[0])
 			break
-	verifier(capture, "élite entré, qui marche vers le héros")
-	verifier(combat, "combat au contact de l'élite (mort : %s)" % Statistiques.mort)
+	verifier(capture, "élite visible avant le combat")
+	verifier(combat, "combat contre l'élite (mort : %s)" % Statistiques.mort)
 	print("BILAN capture quêtes : %d échec(s)" % echecs)
 	quit()

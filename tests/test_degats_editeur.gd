@@ -66,18 +66,22 @@ func lancer() -> void:
 	editeur._maj_apercu("Coup_de_lance")
 	verifier(String(apercu.text) != texte_avant, "l'aperçu suit le multiplicateur")
 	# Les dés sont affichés tels qu'ils sont joués, et les régler change ce que lance un ennemi comme le héros
-	editeur.choisir_competence("Epee_longue_rouillee")
-	var ed_g = editeur.competence_travail("Epee_longue_rouillee")
-	verifier(editeur.des_joues("Epee_longue_rouillee", Competences.creer("Epee_longue_rouillee", true), "tranchant")
-		== [[6, 2]], "éditeur : guerrier squelette affiché à 6d2 (dés joués)")
+	editeur.choisir_competence("Coup_d_epee_mineur")
+	var ed_g = editeur.competence_travail("Coup_d_epee_mineur")
+	verifier(editeur.des_joues("Coup_d_epee_mineur", Competences.creer("Coup_d_epee_mineur", true), "tranchant")
+		== [[3, 2]], "éditeur : Coup d'épée des ennemis affiché à 3d2 (dés joués)")
 	verifier(editeur.des_joues("Coup_d_epee", Competences.creer("Coup_d_epee", true), "tranchant") == [[6, 2]]
-		and editeur.des_joues("Coup_d_epee_mineur", Competences.creer("Coup_d_epee_mineur", true), "tranchant") == [[4, 2]],
-		"éditeur : Coup d'épée 6d2, Coup d'épée mineur 4d2")
-	editeur._regler_competence("Epee_longue_rouillee", "des_degats", {"tranchant": [5, 4]})
-	ed_g = editeur.competence_travail("Epee_longue_rouillee")
+		and editeur.des_joues("Coup_d_epee_mineur", Competences.creer("Coup_d_epee_mineur", true), "tranchant") == [[3, 2]],
+		"éditeur : Coup d'épée 6d2, celui des ennemis 3d2")
+	editeur._regler_competence("Coup_d_epee_mineur", "des_degats", {"tranchant": [5, 4]})
+	ed_g = editeur.competence_travail("Coup_d_epee_mineur")
 	verifier(Formules.des_type(editeur._references()[1], "tranchant", ed_g) == [[5, 4]]
 		and Formules.des_type(editeur._references()[0], "tranchant", ed_g).slice(0, 1) == [[5, 4]], "éditeur : dés réglés à 5d4, joués par tous")
-	verifier("5d4 tranchant" in editeur.des_ennemi_texte("Epee_longue_rouillee"), "onglet Ennemis : %s" % editeur.des_ennemi_texte("Epee_longue_rouillee"))
+	verifier("5d4 tranchant" in editeur.des_ennemi_texte("Coup_d_epee_mineur"), "onglet Ennemis : %s" % editeur.des_ennemi_texte("Coup_d_epee_mineur"))
+	editeur.sorte_choisie = "guerrier_squelette"
+	verifier("(+ 3d2 de Force)" in editeur.des_ennemi_texte("Coup_d_epee_mineur"), "Force du guerrier affichée : %s" % editeur.des_ennemi_texte("Coup_d_epee_mineur"))
+	editeur.regler_force_sorte(4)
+	verifier("(+ 2d2 de Force)" in editeur.des_ennemi_texte("Coup_d_epee_mineur"), "Force réglée dans l'éditeur")
 	editeur.choisir_competence("Cri_de_guerre")
 	verifier("soutien" in String(editeur.fiche_competence.get_node("Apercu").text), "compétence sans dégâts : pas d'aperçu chiffré")
 	editeur.queue_free()

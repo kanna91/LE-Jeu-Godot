@@ -68,14 +68,14 @@ static func _decoder(v, instances: Dictionary):
 			return Talents.noeuds().get(v["__talent"])
 		var d := {}
 		for k in v:
-			d[k] = _decoder(v[k], instances)
+			d[ObjetsDivers.ANCIENS_TITRES.get(k, k)] = _decoder(v[k], instances)
 		return d
 	if v is Array:
 		var a := []
 		for e in v:
 			a.append(_decoder(e, instances))
 		return a
-	return v
+	return ObjetsDivers.ANCIENS_TITRES.get(v, v) if v is String else v
 
 
 static func _ecrire_objets(racine) -> Dictionary:
@@ -176,10 +176,30 @@ static func charger(nom: String, fenetre = null) -> Array:
 	for liste in ["magies_apprises", "magies_disponibles"]:
 		joueur._d[liste] = Array(U.ga(joueur, liste, [])).filter(
 			func(m): return m != null and Competences.existe(String(U.ga(m, "nom_classe", ""))))
+	if joueur.mana < 0:  # parties enregistrées avec un mana négatif (corrigé le 2026-12-29)
+		joueur.mana = 0
+	joueur._d.erase("pv_dus")
+	if not joueur._d.has("pv_endurance_10"):  # endurance passée à 10 PV tous les 2 points (2026-12-29)
+		joueur.calculer_stats()
+	for comp in joueur.magies_apprises + joueur.magies_disponibles + joueur.competence_de_base.values():
+		_relire_reglages(comp)
 	for cle in Objets.EMPLACEMENTS_EQUIPEMENT:
 		if not joueur.equipements.has(cle):
 			joueur.equipements[cle] = null
 	return [joueur, donjon]
+
+
+## Les réglages de l'atelier des sorts valent aussi pour une partie déjà commencée (2026-12-28) : à chaque chargement, le sort ``comp``
+## reprend ses coûts, ses dégâts réglés et ses altérations du moment.
+static func _relire_reglages(comp) -> void:
+	var neuf = Competences.creer(String(comp._d.get("nom_classe", ""))) if Competences.existe(String(comp._d.get("nom_classe", ""))) else null
+	if neuf == null:
+		return
+	for champ in DonneesEnnemis.CHAMPS_COMPETENCE + Competence.EFFETS_PROPRES:
+		if neuf._d.has(champ):
+			comp._d[champ] = neuf._d[champ]
+		else:
+			comp._d.erase(champ)
 
 
 ## Remet à zéro l'état global partagé par toutes les parties (avant une nouvelle partie).

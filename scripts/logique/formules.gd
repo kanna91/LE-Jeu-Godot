@@ -78,25 +78,44 @@ const DES_COMPETENCES := {
 	"Coup_de_poing": {"contondant": [[4, 2]]}, "Enchainement": {"contondant": [[3, 2]]},
 	"Coup_de_lance": {"perforant": [[6, 2]]}, "Balayage": {"perforant": [[3, 2]]},
 	"Soin": {"lumière": [[20, 2]]},
-	"Boule_de_feu": {"feu": [[8, 2]]}, "Givre": {"froid": [[8, 2]]}, "Eclair": {"foudre": [[6, 3]]},
-	"Trait_arcanique": {"arcane": [[8, 2]]}, "Souffle_du_chaos": {"chaos": [[4, 2]], "feu": [[4, 2]]},
+	"Boule_de_feu": {"feu": [[8, 2]]}, "Givre": {"froid": [[8, 2]]}, "Eclair": {"foudre": [[4, 5]]},
+	"Trait_arcanique": {"arcane": [[7, 2], [1, 4]]}, "Souffle_du_chaos": {"chaos": [[5, 2]], "feu": [[5, 2]]},
 	"Murmure_des_ombres": {"ombre": [[8, 2]]},
+	# Boule de Feu niv. 2 (Sorts.NIVEAU_2) : 8, 16,5 et 13,5 en moyenne
+	"Tourment_du_feu": {"feu": [[4, 3]]}, "Brasier": {"feu": [[11, 2]]}, "Fumee": {"feu": [[9, 2]]},
+	# Givre niv. 2 : 15, 12 (+ 4d2 par cran de Frisson) et 12 en moyenne
+	"Etreinte_de_glace": {"froid": [[10, 2]]}, "Brise_glace": {"froid": [[8, 2]]}, "Armure_de_givre": {"froid": [[8, 2]]},
+	# Éclair niv. 2 : 5 par éclair (3 à 6 éclairs), 1 à 38, 12 en moyenne
+	"Orage": {"foudre": [[2, 4]]}, "Coup_de_tonnerre": {"foudre": [[1, 38]]}, "Surtension": {"foudre": [[8, 2]]},
+	# Trait arcanique niv. 2 : 10, 14 (+ 2d3 par mana en plus) et 10 en moyenne
+	"Rupture_arcanique": {"arcane": [[5, 3]]}, "Surcharge": {"arcane": [[7, 3]]}, "Marque_arcanique": {"arcane": [[5, 3]]},
+	# Souffle du chaos niv. 2 : 24, et 14,5 en tout pour les 9 types de Cataclysme ; Lame du chaos n'a que les dés de son altération
+	"Dechirure_du_chaos": {"chaos": [[16, 2]]},
+	"Cataclysme": {"chaos": [[1, 4]], "arcane": [[1, 2]], "ombre": [[1, 2]], "feu": [[1, 2]], "froid": [[1, 2]], "foudre": [[1, 2]],
+		"tranchant": [[1, 2]], "perforant": [[1, 2]], "contondant": [[1, 2]]},
 	# Versions des ennemis (copies)
-	"Coup_d_epee_mineur": {"tranchant": [[4, 2]]}, "Coup_de_lance_mineur": {"perforant": [[4, 2]]},
+	"Coup_d_epee_mineur": {"tranchant": [[3, 2]]}, "Coup_de_lance_mineur": {"perforant": [[4, 2]]},
 	"Boule_de_feu_mineure": {"feu": [[5, 2]]}, "Givre_mineur": {"froid": [[5, 2]]}, "Eclair_mineur": {"foudre": [[4, 3]]},
 	# Ennemis
 	"Tir": {"perforant": [[4, 2]]}, "Tir_precis": {"perforant": [[3, 2]]}, "Tir_empoisonne": {"perforant": [[3, 2]]},
 	"Soin_mineur": {"lumière": [[7, 2]]}, "Recupe": {"lumière": [[3, 6]]},
-	"Botte_secrete": {"tranchant": [[3, 2]]},
+	"Botte_secrete": {"tranchant": [[2, 2]]},  # 3d2 avec la Force du geôlier
 	"Coup_de_gourdin": {"contondant": [[3, 2]]}, "Grand_coup_de_gourdin": {"contondant": [[5, 2]]},
 	"Projectile_des_ombres": {"ombre": [[5, 2]]}, "Caresse_des_ombres": {"ombre": [[2, 2]]},
 	"Enflammer": {"feu": [[5, 2]]}, "Silence": {"ombre": [[2, 2]]},
 	"Rafale_de_lance": {"perforant": [[2, 2]]}, "Perforation": {"perforant": [[3, 2]]},
 	"Coup_de_baton": {"contondant": [[2, 2]]}, "Trait_des_Ombres": {"ombre": [[5, 2]]},
+	# Variantes d'ennemis (2026-12-28, DonneesEnnemis.VARIANTES)
+	"Trait_arcanique_mineur": {"arcane": [[5, 2]]}, "Deflagration_arcanique": {"arcane": [[7, 2]]}, "Brulure_de_mana": {"arcane": [[3, 2]]},
+	"Souffle_du_chaos_mineur": {"chaos": [[3, 2]], "feu": [[2, 2]]}, "Eruption_du_chaos": {"chaos": [[4, 2]], "feu": [[3, 2]]},
+	"Fletrissure_du_chaos": {"chaos": [[3, 2]]}, "Voile_de_tenebres": {"ombre": [[3, 2]]},
+	"Pic_de_glace": {"froid": [[5, 2]]}, "Decharge": {"foudre": [[4, 3]]},
+	"Malediction_du_fetiche": {"ombre": [[3, 2]]}, "Envoutement": {"arcane": [[2, 2]]}, "Nuee_pestilentielle": {"chaos": [[2, 2]]},
+	"Poupee_d_epingles": {"perforant": [[4, 2]]}, "Assaut_sauvage": {"perforant": [[3, 2]]}, "Double_tir": {"perforant": [[3, 2]]},
+	"Double_coup_d_epee": {"tranchant": [[3, 2]]}, "Coup_de_bouclier": {"contondant": [[3, 2]]},
 	# Attaques des créatures (2026-11-15, avant : dés fixes de Creatures, que l'éditeur ne pouvait pas changer).
 	# Guerrier squelette à 6d2 : les dés que l'utilisateur pensait lui avoir donnés (demande du 2026-11-15).
-	"Morsure": {"perforant": [[4, 2]]}, "Epee_rouillee": {"tranchant": [[4, 2]]},
-	"Epee_longue_rouillee": {"tranchant": [[6, 2]]}, "Lame_ebrechee": {"tranchant": [[3, 2]]},
+	"Morsure": {"perforant": [[4, 2]]},
 }
 ## Part des PV max de la cible ajoutée aux dégâts (ou aux soins) d'une compétence : nom -> {type: part}.
 ## Soin mineur : 7d2 + 15 % des PV max de la cible (2026-11-01). Un lanceur peut aussi avoir sa propre table
@@ -139,10 +158,28 @@ static func part_pv_cible(lanceur, competence, type_degats: String) -> float:
 
 
 ## Dégâts (ou soins) en plus, en part des PV max de la cible.
-static func bonus_pv_cible(lanceur, competence, cible, type_degats: String) -> float:
+static func bonus_pv_cible(lanceur, competence, cible, type_degats: String, en_moyenne := true) -> float:
 	if cible == null:
 		return 0.0
-	return part_pv_cible(lanceur, competence, type_degats) * U.num(cible, "points_de_vie_max")
+	return part_pv_cible(lanceur, competence, type_degats) * U.num(cible, "points_de_vie_max") + bonus_frisson(lanceur, competence, cible, type_degats, en_moyenne) \
+		+ bonus_codex(lanceur, competence, cible, type_degats, en_moyenne)
+
+
+## Codex de chair : +1d2 par palier contre cette sorte d'ennemi, une fois par utilisation comme les autres bonus.
+static func bonus_codex(lanceur, competence, cible, type_degats: String, en_moyenne := true) -> float:
+	var n := Codex.palier(lanceur, cible) if type_degats != "lumière" else 0
+	if n == 0:
+		return 0.0
+	return (moyenne([[n, 2]]) if en_moyenne else float(jet([[n, 2]]))) * part_bonus(competence, type_degats) * pourcentage(lanceur, type_degats)
+
+
+## Brise-glace : dés de froid ajoutés par cran de Frisson de la cible (« degats_par_frisson » de la compétence, [nombre, faces]).
+static func bonus_frisson(lanceur, competence, cible, type_degats: String, en_moyenne := true) -> float:
+	var par_cran = U.ga(competence, "degats_par_frisson", null)
+	if type_degats != "froid" or not par_cran is Array:
+		return 0.0
+	var des := [[int(par_cran[0]) * Alterations.crans_de_froid(cible), int(par_cran[1])]]
+	return (moyenne(des) if en_moyenne else float(jet(des))) * pourcentage(lanceur, "froid")
 
 
 static func est_coup_multiple(competence) -> bool:
@@ -161,13 +198,21 @@ static func des_type(lanceur, type_degats: String, competence = null) -> Array:
 	var des: Array = propres
 	if propres.is_empty():
 		des = DES_COUP_MULTIPLE if est_coup_multiple(competence) else DES_TYPES.get(type_degats, [])
+	return des + des_ajoutes(lanceur, type_degats, competence)
+
+
+## Dés que l'arme du lanceur ajoute à ce type de dégâts : son dé bonus, puis ses améliorations (armurier, alchimiste, enchanteur,
+## 2026-11-09), seulement pour la bonne compétence.
+static func des_ajoutes(lanceur, type_degats: String, competence = null) -> Array:
+	var fixes = U.ga(lanceur, "des_fixes", null) if lanceur != null else null
+	if fixes is Dictionary and fixes.has(type_degats):
+		return []
+	var des := []
 	var bonus := de_bonus(_arme(lanceur))
 	if (not bonus.is_empty() and bonus["type"] == type_degats and type_degats_arme(lanceur) == type_degats
 			and est_attaque_arme(lanceur, competence)):
-		des = des + [[1, bonus["faces"]]]
-	# Améliorations de l'arme (armurier, alchimiste, enchanteur, 2026-11-09) : seulement pour la bonne compétence
-	des = des + AmeliorationsArmes.des(lanceur, competence, type_degats)
-	return des
+		des.append([1, bonus["faces"]])
+	return des + AmeliorationsArmes.des(lanceur, competence, type_degats)
 
 
 ## Dé bonus d'un autre type que l'arme, déclenché par une attaque de l'arme :
@@ -263,18 +308,78 @@ static func degats_plats(lanceur, type_degats: String) -> float:
 
 ## Dégâts d'un type pour un jet donné (dés de la caractéristique compris) : (jet + dégâts plats) × pourcentages.
 ## Dégâts plats : ceux du type, plus ceux de son groupe (dégâts physiques, magiques ou élémentaires des objets).
-static func base_degats(lanceur, type_degats: String, valeur_jet: float) -> float:
-	var plats := degats_plats(lanceur, type_degats)
+static func base_degats(lanceur, type_degats: String, valeur_jet: float, part_plats := 1.0) -> float:
+	var plats := degats_plats(lanceur, type_degats) * part_plats
 	return maxf(0, (valeur_jet + plats) * pourcentage(lanceur, type_degats))
 
 
 ## Jet (ou sa moyenne) d'un type de dégâts pour une compétence : ses dés plus 1d2 tous les 2 points de la caractéristique
 ## du type, malus des coups multiples compris.
 static func valeur_jet(lanceur, competence, type_degats: String, en_moyenne := false) -> float:
-	var des := des_type(lanceur, type_degats, competence) + des_caracteristique(lanceur, type_degats)
-	var valeur: float = moyenne(des) if en_moyenne else float(jet(des))
+	var des := des_type(lanceur, type_degats, competence)
+	var carac := des_caracteristique(lanceur, type_degats)
+	# Les dés de l'arme et de ses améliorations, ajoutés à la fin par des_type, sont un bonus : une seule fois par utilisation
+	var ajoutes := des_ajoutes(lanceur, type_degats, competence)
+	des = des.slice(0, des.size() - ajoutes.size())
+	var valeur: float = (moyenne(ajoutes) if en_moyenne else float(jet(ajoutes))) * part_par_coup(competence)
+	var surcharge = U.ga(competence, "surcharge", null) if competence != null else null
+	if surcharge is Dictionary and U.num(competence, "mana_en_plus") > 0:  # mana dépensé en plus pendant ce lancer (Combat.lancer)
+		des = des + [[int(surcharge["des"][0]) * int(competence.mana_en_plus), int(surcharge["des"][1])]]
+	valeur += moyenne(des) if en_moyenne else float(jet(des))
+	valeur += (moyenne(carac) if en_moyenne else float(jet(carac))) * part_bonus(competence, type_degats)
+	var arc = U.ga(competence, "arc", null) if competence != null else null
+	if arc is Dictionary and (en_moyenne or randf() < arc["chance"]):  # arc d'Éclair
+		valeur += moyenne([arc["des"]]) * arc["chance"] if en_moyenne else float(jet([arc["des"]]))
 	var malus := est_coup_multiple(competence) and des_competence(lanceur, competence, type_degats).is_empty()
 	return valeur - (MALUS_COUP_MULTIPLE if malus else 0) + degats_fixes(competence, type_degats)
+
+
+## Règle de l'utilisateur (2026-12-29) : les bonus de dégâts (caractéristique, dégâts plats de l'équipement, dés d'enchantement) comptent
+## une seule fois par utilisation, sorts comme attaques de l'arme. Ici, la part que prend le coup en cours : à 3 coups (Orage, Rafale de
+## lance) un tiers à chacun, à 2 coups (Frénésie, Enchaînement) la moitié ; rien aux coups en plus. Les pourcentages multiplient tous les dégâts.
+static func part_par_coup(competence) -> float:
+	if competence == null:
+		return 1.0
+	var n := maxi(1, int(U.num(competence, "nombre_attaque")))
+	return 1.0 / n if U.num(competence, "coup_en_cours") < n else 0.0
+
+
+## Part de la caractéristique et des dégâts plats que prend ce type de dégâts : un sort à plusieurs types ne la donne qu'à son premier.
+static func part_bonus(competence, type_degats: String) -> float:
+	var types = U.ga(competence, "type_degats", null) if competence != null else null
+	if types is Array and types.size() > 1 and type_degats in types and type_degats != types[0]:
+		return 0.0
+	return part_par_coup(competence)
+
+
+## Dégâts moyens d'une utilisation, coup par coup, avant réduction (sans les soins) : les éclairs en plus d'Orage n'ont pas de bonus.
+static func degats_utilisation(lanceur, competence, cible) -> float:
+	var n := maxi(1, int(U.num(competence, "nombre_attaque")))
+	var total := 0.0
+	for cas in [[0, n], [n, coups_moyens(competence) - n]]:
+		if cas[1] <= 0:
+			continue
+		competence.set("coup_en_cours", cas[0])
+		for e in estimer_degats(lanceur, competence, cible):
+			if e[2] >= 0:
+				total += e[1] * cas[1]
+	competence.set("coup_en_cours", 0)
+	return total
+
+
+## Nombre de coups moyen d'une utilisation : chaque coup d'Orage peut en déclencher un autre (« coups_en_plus » : chance, max).
+static func coups_moyens(competence) -> float:
+	var n := int(U.num(competence, "nombre_attaque"))
+	var plus = U.ga(competence, "coups_en_plus", null)
+	if not plus is Dictionary:
+		return float(n)
+	return _coups_attendus(n, 0, plus)
+
+
+static func _coups_attendus(reste: int, faits: int, plus: Dictionary) -> float:
+	if reste <= 0 or faits >= int(plus["max"]):
+		return 0.0
+	return 1.0 + plus["chance"] * _coups_attendus(reste, faits + 1, plus) + (1.0 - plus["chance"]) * _coups_attendus(reste - 1, faits + 1, plus)
 
 
 ## Dégâts fixes d'un type ajoutés au jet (éditeur des compétences, 2026-11-06).
@@ -286,7 +391,9 @@ static func degats_fixes(competence, type_degats: String) -> float:
 ## Multiplicateur final des dégâts d'une compétence (éditeur des compétences, 2026-11-06 ; 1 par défaut). L'ancien
 ## « multiplicateur_degats » n'est plus lu par le combat depuis les dés (2026-11-01) : il ne sert qu'à la valeur.
 static func facteur_degats(competence) -> float:
-	return float(U.ga(competence, "facteur_degats", 1.0)) if competence != null else 1.0
+	if competence == null:
+		return 1.0
+	return float(U.ga(competence, "facteur_degats", 1.0))
 
 
 ## Dégâts d'un dé bonus d'un autre type : le jet × pourcentages du type.
@@ -341,7 +448,7 @@ static func pourcentage_competence(competence, type_degats: String) -> float:
 
 ## Dégâts d'un type de la compétence pour un jet donné (bonus en pourcentage de la compétence compris).
 static func degats_competence(lanceur, competence, type_degats: String, valeur_jet: float) -> float:
-	return base_degats(lanceur, type_degats, valeur_jet) * pourcentage_competence(competence, type_degats) * facteur_degats(competence)
+	return base_degats(lanceur, type_degats, valeur_jet, part_bonus(competence, type_degats)) * pourcentage_competence(competence, type_degats) * facteur_degats(competence)
 
 
 ## Dégâts moyens d'un type de la compétence, avant réduction.
@@ -390,6 +497,9 @@ static func conversions(lanceur, competence, type_degats: String) -> Array:
 		return []
 	var n := 0
 	for d in des_type(lanceur, type_degats, competence) + des_caracteristique(lanceur, type_degats):
+		if d[1] > 12:  # gros dé unique de la foudre (1d17, 1d38) : part exacte, sinon un seul dé partirait tout entier
+			n = 0
+			break
 		n += int(d[0])
 	var resultat := []
 	var reste := 1.0
@@ -476,9 +586,9 @@ static func estimer_degats(lanceur, competence, cible, arrondi := true) -> Array
 		if type_degats in types:
 			brut += bonus_pv_cible(lanceur, competence, cible, type_degats)
 		if not bonus.is_empty() and type_degats == bonus[0]:
-			brut += base_de_bonus(lanceur, type_degats, (bonus[1] + 1) / 2.0)
+			brut += base_de_bonus(lanceur, type_degats, (bonus[1] + 1) / 2.0) * part_par_coup(competence)
 		if en_plus.has(type_degats):
-			brut += base_de_bonus(lanceur, type_degats, moyenne(en_plus[type_degats]))
+			brut += base_de_bonus(lanceur, type_degats, moyenne(en_plus[type_degats])) * part_par_coup(competence)
 		avant.append([type_degats, brut])
 	for coup in convertir_coups(lanceur, competence, avant, types):
 		var type_degats: String = coup[0]
@@ -489,6 +599,7 @@ static func estimer_degats(lanceur, competence, cible, arrondi := true) -> Array
 			resultats.append([type_degats, brut, -(ceilf(soin) if arrondi else soin)])
 			continue
 		brut *= mult_alterations
+		brut = maxf(0.0, brut - Codex.palier(cible, lanceur) * part_bonus(competence, type_degats))  # Codex de chair
 		var pen_arm_type = pen_arm + Talents.ignore_armure(lanceur, cible) if type_degats in TYPES_PHYSIQUES else 0
 		var subis := Degats.degats_subis(cible, type_degats, brut, pen_arm_type, pen_res)
 		resultats.append([type_degats, brut, ceilf(subis) if arrondi else subis])

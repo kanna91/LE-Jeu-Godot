@@ -31,7 +31,7 @@ func _calculer() -> void:
 
 func _dessiner_fond(ci: Control) -> void:
 	if fond_capture != null:
-		ci.draw_texture_rect(fond_capture, Rect2(0, 0, Ui.LARGEUR, Ui.HAUTEUR), false)
+		ci.draw_texture_rect(fond_capture, Ui.plein(ci), false)
 
 
 func _dessiner(ci: Control) -> void:
@@ -52,8 +52,7 @@ func _dessiner(ci: Control) -> void:
 		if b[3] > 1:
 			Ui.texte(ci, "×%d" % b[3], Vector2(r_nom.end.x + 8, r.position.y + 10), Ui.OR, 18)
 		Ui.texte(ci, detail, Vector2(r.end.x - 12, r.position.y + 10), Ui.OR, 18, false, null, "topright")
-	Ui.rect(ci, rect_retour, Color8(170, 60, 60) if rect_retour.has_point(s) else Color8(130, 40, 40), 0, 6)
-	Ui.texte(ci, "Retour", rect_retour.get_center(), Ui.BLANC, 18, false, null, "center")
+	Ui.bouton(ci, rect_retour, "Retour", Ui.BOUTON_ROUGE, rect_retour.has_point(s))
 	var z := []
 	for b in boutons:
 		z.append([b[0], b[1]])

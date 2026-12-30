@@ -3,14 +3,16 @@ extends Dyn
 ## Classe de base des ennemis : statistiques, équipement,
 ## butin et intelligence artificielle (mecanique_ennemis).
 
-const CHANCE_SOIN_IA := 1.0 / 3
+## Les ennemis ne boivent plus de potion et seuls les chamans soignent (2026-12-28, demande de l'utilisateur).
 const ATTAQUES_DE_SECOURS := {
 	"combattant": ["Coup_d_epee_mineur"], "lancier": ["Coup_de_lance_mineur"], "archer": ["Tir"],
 	"defenseur": ["Coup_de_gourdin"], "sorcier": ["Projectile_des_ombres"],
 	"feticheur": ["Projectile_des_ombres"], "chaman": ["Boule_de_feu_mineure", "Projectile_des_ombres"],
 	# Créatures (2026-11-15) : leur attaque, devenue une compétence de l'éditeur (Creatures)
-	"loup": ["Morsure"], "squelette": ["Epee_rouillee"], "guerrier_squelette": ["Epee_longue_rouillee"],
-	"squelette_invoque": ["Lame_ebrechee"],
+	"loup": ["Morsure"], "squelette": ["Coup_d_epee_mineur"], "guerrier_squelette": ["Coup_d_epee_mineur"],
+	"squelette_invoque": ["Coup_d_epee_mineur"],
+	# Lanceurs de sorts : à court de mana, seulement le Coup de bâton (pas le sort d'un autre élément)
+	"sorcier_arcane": [], "sorcier_chaos": [], "feticheur_envouteur": [], "feticheur_pestifere": [], "chaman_feu": [], "chaman_foudre": [], "chaman_froid": [],
 }
 ## Orientation des objets lâchés (GenerationObjets) : guerrier physique, mage magique, chaman élémentaire.
 const ORIENTATION_PAR_CLASSE := {"guerrier": "physique", "mage": "magique", "soutien": "elementaire", "soutient": "elementaire"}
@@ -31,16 +33,15 @@ const IMAGES_GOBELINS_PAR_SOUS_CLASSE := {
 	"feticheur": ["feticheur01.png", "feticheur02.png"],
 	"chaman": ["chaman01.png", "chaman02.png", "chaman03.png"],
 }
-const CHANCE_POTION_SOIN := 0.30
 
-## PV max par tranche de 2 points d'endurance (héros et ennemis) : voir Caracteristiques (5 par tranche depuis le
-## 2026-11-03 ; 10 par point depuis le 2026-10-29, 2 avant).
+## PV max par tranche de 2 points d'endurance (héros et ennemis) : voir Caracteristiques (10 par tranche depuis le
+## 2026-12-29, 5 depuis le 2026-11-03 ; 10 par point depuis le 2026-10-29, 2 avant).
 const PV_PAR_ENDURANCE := Caracteristiques.PV_PAR_ENDURANCE
 ## Les tables d'endurance des ennemis (Gobelin, Creatures, bonus des repos) restent écrites « 1 point = 10 PV » :
-## chaque point y est multiplié par ENDURANCE_PAR_POINT_ENNEMI à la création (4 points = 2 tranches = 10 PV), pour
-## que les ennemis gardent leurs PV quand l'endurance est passée à 5 PV tous les 2 points (choix de Claude,
+## chaque point y est multiplié par ENDURANCE_PAR_POINT_ENNEMI à la création (2 points = 1 tranche = 10 PV), pour
+## que les ennemis gardent leurs PV quand la valeur de l'endurance change (choix de Claude,
 ## 2026-11-03, comme pour le mana le 2026-11-02).
-const ENDURANCE_PAR_POINT_ENNEMI := 4
+const ENDURANCE_PAR_POINT_ENNEMI := 2
 ## Points de la caractéristique Mana des ennemis, bornes comprises (« 2 ou 3 », décision de l'utilisateur,
 ## 2026-10-29) : de quoi lancer leurs sorts en attendant la refonte des ennemis. Doublés le 2026-11-02 (choix de
 ## Claude) quand un point est passé de 10 à 5 mana, puis de nouveau le 2026-11-03 quand il faut 2 points pour 5 mana :
@@ -136,22 +137,6 @@ func generer_objet_butin(rang = null):
 		ORIENTATION_PAR_CLASSE.get(U.ga(self, "classe", null)))
 
 
-func _tirer_potion(bonus := 0.0):
-	if U.ga(self, "est_boss", false) or randf() < CHANCE_POTION_SOIN + bonus:
-		return Consommable.creer_potion("pv", Consommable.niveau_potion_etage(), true)
-	return null
-
-
-## Tire au début du combat la potion du butin et la range dans l'inventaire (une seule fois).
-func preparer_potion(bonus := 0.0) -> void:
-	if U.ga(self, "potion_preparee", false):
-		return
-	_d["potion_preparee"] = true
-	var potion = _tirer_potion(bonus)
-	if potion != null:
-		_d["inventaire"].append(potion)
-
-
 ## Équipe automatiquement l'inventaire : un objet par emplacement ; PV et mana remis au maximum.
 func equiper_item() -> void:
 	if not _d.has("emplacements_portes") or _d["emplacements_portes"] == null:
@@ -186,24 +171,6 @@ func appliquer_bonus_item(item) -> void:
 		calculer_stats()
 
 
-## Première potion de soin (« pv » ou « mixte ») de l'inventaire.
-func trouver_consommable():
-	for item in _d["inventaire"]:
-		if item is Consommable and U.ga(item, "effet", {}).get("type") in ["pv", "mixte"]:
-			return item
-	return null
-
-
-## Boit un consommable (1 PA, comme le héros) puis le retire de l'inventaire.
-func utiliser_consommable(consommable) -> void:
-	var pv_avant = _d["points_de_vie"]
-	consommable.utiliser(self)
-	_d["deja_soigne"] = true
-	_d["inventaire"].erase(consommable)
-	_d["points_d_action"] = max(0, _d["points_d_action"] - 1)
-	print("%s boit %s et récupère %s PV." % [_d["nom"], consommable.nom, U.f(_d["points_de_vie"] - pv_avant)])
-
-
 func est_vivant() -> bool:
 	return _d["points_de_vie"] > 0
 
@@ -222,10 +189,16 @@ func mort_au_combat(donjon) -> void:
 			# Karma (KARMA.md) : rang plus ou moins haut ; palier positif : chance d'un 2e objet
 			var nombre := 2 if randf() < Karma.chance_objet_en_plus(donjon.personnage) else 1
 			for _i in nombre:
-				var objet = Karma.objet_butin(donjon.personnage, func(r): return generer_objet_butin(r), GenerationObjets._rang(null))
+				var objet = Karma.objet_butin(donjon.personnage, func(r): return generer_objet_butin(r), GenerationObjets._rang(null) + _niveau_en_plus(donjon))
 				donjon.personnage.ajouter_objet_inventaire(objet)
 				print("%s a lâché %s" % [_d["nom"], objet.nom])
 		lacher_butin(donjon)
+
+
+## Rangs de butin en plus dans un niveau à part (catacombes : comme l'étage 2).
+static func _niveau_en_plus(donjon) -> int:
+	var etage = donjon.salle_actuelle[0]
+	return Donjon.niveau_butin(etage) - 1 if Donjon.est_niveau_unique(etage) else 0
 
 
 ## Butin réglé dans l'éditeur des ennemis (DonneesEnnemis, 2026-11-04) : chaque objet a sa chance (%) ; le héros le
@@ -234,9 +207,9 @@ func lacher_butin(donjon) -> Array:
 	var messages := []
 	if donjon == null or donjon.personnage == null:
 		return messages
-	for b in DonneesEnnemis.butin_de(str(U.ga(self, "sous_classe", ""))):
+	for b in DonneesEnnemis.butin_de(DonneesEnnemis.sorte_de(self)):
 		if b is Dictionary and randf() * 100.0 < float(b.get("chance", 0)):
-			var m := Fouille.ramasser(b, donjon.personnage, maxi(1, Objet.compteur_etage_objet))
+			var m := Fouille.ramasser(b, donjon.personnage, maxi(1, Objet.compteur_etage_objet) + _niveau_en_plus(donjon))
 			messages.append(m)
 			print("Butin de %s : %s" % [_d["nom"], m])
 			EffetsCombat.signaler_texte(self, m.trim_prefix("Vous ramassez ").trim_suffix("."))
@@ -288,24 +261,19 @@ func preparer_competences() -> void:
 ## Joue le tour de l'ennemi (intelligence artificielle).
 func mecanique_ennemis(personnage, donjon, combat) -> void:
 	while personnage.est_vivant() and est_vivant() and _d["points_d_action"] > 0 and not Statistiques.mort:
-		if _d["points_de_vie"] <= _d["points_de_vie_max"] * 0.50 and peut_etre_soigne() and randf() < CHANCE_SOIN_IA:
-			var consommable = trouver_consommable()
-			if consommable != null:
-				utiliser_consommable(consommable)
-				continue
 		var competence = null
 		var cible_choisie = null
-		var sous_classe = U.ga(self, "sous_classe", null)
+		var sorte := DonneesEnnemis.sorte_de(self)
 		# Le Chevalier de la mort garde toujours sa Lame de la mort ; les autres suivent leurs règles d'IA (éditeur des
 		# ennemis, DonneesEnnemis ; l'ancienne IA codée en dur y est traduite, 2026-11-04)
 		if U.ga(self, "anim_combat", "") == "chevalier":
 			competence = _competence("Coup_d_epee")
 		else:
-			var choix := choisir_par_regles(DonneesEnnemis.ia_de(str(sous_classe)), personnage, donjon)
+			var choix := choisir_par_regles(DonneesEnnemis.ia_de(sorte), personnage, donjon)
 			competence = choix[0]
 			cible_choisie = choix[1]
 		if competence == null or not _utilisable(competence):
-			var secours: Array = ATTAQUES_DE_SECOURS.get(sous_classe, []) + ["Coup_de_baton"]
+			var secours: Array = ATTAQUES_DE_SECOURS.get(sorte, ATTAQUES_DE_SECOURS.get(str(U.ga(self, "sous_classe", "")), [])) + ["Coup_de_baton"]
 			for c in secours:
 				var remplacante = _competence(c)
 				if _utilisable(remplacante):
@@ -337,6 +305,8 @@ func choisir_par_regles(regles: Array, personnage, donjon) -> Array:
 			continue
 		var competence = _competence(String(r.get("competence", "")))
 		if competence == null or not _utilisable(competence):
+			continue
+		if Combat.invocation_de(competence) != "" and Combat.invocations_de(self, donjon.ennemis) >= Combat.INVOCATIONS_MAX:
 			continue
 		var ok := true
 		for cond in r.get("si", []):
@@ -386,7 +356,7 @@ func condition_ia(condition: String, valeur: String, competence, personnage, don
 		"mana_au_moins":
 			return float(_d["mana"]) >= float(valeur) if valeur.is_valid_float() else true
 		"invocations_moins_de":
-			return Combat.invocations_de(self, donjon.ennemis) < (int(valeur) if valeur.is_valid_int() else Combat.INVOCATIONS_MAX)
+			return Combat.invocations_de(self, donjon.ennemis) < (mini(int(valeur), Combat.INVOCATIONS_MAX) if valeur.is_valid_int() else Combat.INVOCATIONS_MAX)
 	return true
 
 
@@ -401,7 +371,7 @@ func allie_le_plus_blesse(donjon):
 	return U.min_par(blesses, func(e): return e.points_de_vie / maxf(1, e.points_de_vie_max))
 
 
-## Un ennemi ne peut être soigné qu'une fois par combat (potion ou compétence de soin) ; les ennemis
+## Un ennemi ne peut être soigné qu'une fois par combat (compétence de soin des chamans) ; les ennemis
 ## sont créés pour chaque combat, la marque « deja_soigne » ne dure donc que le combat.
 func peut_etre_soigne() -> bool:
 	return not U.ga(self, "deja_soigne", false)

@@ -253,7 +253,7 @@
 2;Citron + Miel;mixture;6;8;;mixture;6;8;;mixture;6;8;;mixture;6;8;
 2;Citron + Champignon;mixture;4;9;;mixture;4;9;;mixture;4;9;;mixture;4;9;
 2;Citron + Herbes;immonde;1;4;seulement de l'ail, des herbes ou du citron : immangeable;immonde;1;4;seulement de l'ail, des herbes ou du citron : immangeable;immonde;1;4;seulement de l'ail, des herbes ou du citron : immangeable;immonde;1;4;seulement de l'ail, des herbes ou du citron : immangeable
-2;Œuf + Œuf;immonde;6;0;sans feu : viande, œuf, pomme de terre ou farine crus;Omelette;34;0;;mixture;12;0;presque : Omelette (grillé);mixture;12;0;presque : Omelette (grillé)
+2;Œuf + Œuf;immonde;6;0;sans feu : viande, œuf, pomme de terre ou farine crus;Omelette;34;0;;Œufs durs;36;0;;mixture;12;0;presque : Omelette (grillé)
 2;Œuf + Lait;immonde;5;0;sans feu : viande, œuf, pomme de terre ou farine crus;mixture;10;1;;mixture;10;1;;mixture;10;1;
 2;Œuf + Farine;immonde;4;0;sans feu : viande, œuf, pomme de terre ou farine crus;mixture;9;0;;mixture;9;0;;mixture;9;0;
 2;Œuf + Miel;immonde;5;2;sans feu : viande, œuf, pomme de terre ou farine crus;mixture;10;3;;mixture;10;3;;mixture;10;3;

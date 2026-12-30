@@ -47,7 +47,7 @@ func lancer() -> void:
 	for id in donjon.plan_donjon[1]:
 		if donjon.plan_donjon[1][id].get("prison_salle", "") == "couloir":
 			couloirs.append(id)
-	verifier(couloirs.size() == 4, "4 couloirs")
+	verifier(couloirs.size() == 2, "2 couloirs")
 	for id in couloirs:
 		donjon.salle_actuelle = [1, int(id)]
 		var nav = Ecrans._ecran("menu_navigation").preparer(joueur, donjon)

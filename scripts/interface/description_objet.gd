@@ -12,6 +12,7 @@ const STATISTIQUES := [
 	["intelligence", "Intelligence", "plat"],
 	["sagesse", "Sagesse", "plat"],
 	["caracteristique_mana", "Mana (caractéristique)", "plat"],
+	["discrétion", "Discrétion", "plat"],
 	["degats_physique", "Dégâts physiques", "plat"],
 	["degats_magique", "Dégâts magiques (arcane, ombre, chaos)", "plat"],
 	["degats_elementaire", "Dégâts élémentaires (feu, froid, foudre)", "plat"],
@@ -88,10 +89,10 @@ const FAMILLES := {"arme": "offensif", "anneau": "offensif", "amulette": "offens
 const NOMS_FAMILLES := {"offensif": "Offensif", "defensif": "Défensif", "hybride": "Hybride"}
 const NOMS_ORIENTATIONS := {"physique": "Physique", "magique": "Magique", "elementaire": "Élémentaire", "mixte": "Mixte"}
 const COULEURS_FAMILLES := {"offensif": Color8(235, 110, 90), "defensif": Color8(110, 160, 235), "hybride": Color8(190, 150, 230)}
-const COULEUR_TITRE := Color8(255, 215, 0)
+const COULEUR_TITRE := Ui.OR
 const COULEUR_UNIQUE := Color8(255, 190, 90)
 const COULEUR_TEXTE := Color8(235, 235, 235)
-const COULEUR_DETAIL := Color8(170, 170, 185)
+const COULEUR_DETAIL := Ui.DETAIL
 const COULEUR_PLUS := Color8(110, 230, 120)
 const COULEUR_MOINS := Color8(255, 110, 90)
 const MODES_TRI := {"arrivee": "Arrivée", "rarete": "Rareté", "type": "Type"}
@@ -311,7 +312,7 @@ static func couleur_competence(comp) -> Color:
 		for t in types:
 			if U.vrai(t):
 				return COULEURS_ELEMENTS.get(t, COULEUR_DETAIL)
-	return COULEUR_DETAIL
+	return COULEURS_ELEMENTS.get(U.ga(comp, "ELEMENT", ""), COULEUR_DETAIL)
 
 
 ## Lignes d'une info-bulle de compétence : textes ou [texte, couleur].
@@ -323,29 +324,37 @@ static func lignes_competence(comp, lanceur = null) -> Array:
 		var nature := "technique physique" if comp.type_attaque == "physique" else "sort"
 		lignes.append(["%s · %s de palier %d" % [U.majuscule(comp.ELEMENT), nature, comp.PALIER], couleur_competence(comp)])
 	var cout := Talents.libelle_cout(lanceur, comp) if lanceur != null else "%s mana" % str(comp.cout_mana)
-	lignes.append("Niveau %d · coût : %s PA, %s" % [comp.niveau, str(comp.cout_action), cout])
+	lignes.append("%s · coût : %s PA, %s" % [("Niveau 2" if Sorts.est_niveau_2(comp) else "Maîtrise %d" % comp.niveau), str(comp.cout_action), cout])
 	var cible = CIBLAGES.get(comp.type_ciblage, comp.type_ciblage)
 	var coups := " · %d coups" % comp.nombre_attaque if comp.nombre_attaque > 1 else ""
+	if U.ga(comp, "coups_en_plus", null) is Dictionary:
+		coups = " · %d à %d éclairs" % [comp.nombre_attaque, int(comp.coups_en_plus["max"])]
 	var nombre := "%d " % comp.nombre_cible if comp.type_ciblage in ["choix", "aléatoire"] and comp.nombre_cible > 1 else ""
 	lignes.append("Cible : %s%s%s" % [nombre, cible, coups])
 	var types := []
 	if U.ga(comp, "type_degats", null) != null:
 		for t in comp.type_degats:
 			if U.vrai(t):
-				types.append(t)
-	if not types.is_empty():
-		lignes.append("Dégâts : " + ", ".join(types))
+				var des := Formules.des_competence(lanceur, comp, t)
+				types.append(("%s %s" % [Formules.texte(des), t]) if not des.is_empty() else t)
+	if types.size() > 3:  # Cataclysme : « 1d4 chaos, et 1d2 de chaque : arcane, ombre... »
+		var dernier := String(types[-1]).get_slice(" ", 0)
+		var autres := types.filter(func(t): return String(t).begins_with(dernier + " "))
+		lignes.append("Dégâts : %s, et %s de chaque : %s" % [", ".join(types.filter(func(t): return not t in autres)), dernier,
+			", ".join(autres.map(func(t): return String(t).get_slice(" ", 1)))])
+	elif not types.is_empty():
+		lignes.append(("Soins : " if comp.type_competence == "heal" else "Dégâts : ") + ", ".join(types))
 	if lanceur != null and not types.is_empty():
 		var neutre := CibleNeutre.new()
 		var degats := 0.0
 		var soin := 0.0
 		for e in Formules.estimer_degats(lanceur, comp, neutre):
 			if e[2] >= 0:
-				degats += e[1]
+				degats += 1
 			else:
 				soin -= e[2]
 		if degats:
-			lignes.append(["≈ %s dégâts par utilisation, avant résistances" % U.f(degats * comp.nombre_attaque), COULEUR_PLUS])
+			lignes.append(["≈ %s dégâts par utilisation, avant résistances" % U.f(Formules.degats_utilisation(lanceur, comp, neutre)), COULEUR_PLUS])
 		if soin:
 			var part := U.num(comp, "soin_pourcentage_pv") + Formules.part_pv_cible(lanceur, comp, "lumière")
 			lignes.append(["≈ %s PV rendus (lumière)%s" % [U.f(soin), (" + %s %% des PV max de la cible" % U.f(part * 100)) if part else ""], COULEUR_PLUS])
@@ -369,6 +378,24 @@ static func lignes_competence(comp, lanceur = null) -> Array:
 	var purification := U.num(comp, "purification")
 	if purification:
 		bonus.append("dissipe tous vos malus" if purification >= 99 else "dissipe %d malus" % purification)
+	if U.ga(comp, "arc", null) is Dictionary:
+		bonus.append("%s %% de chance d'un arc : +%s dégâts" % [U.g(comp.arc["chance"] * 100), Formules.texte([comp.arc["des"]])])
+	if comp.type_competence == "offensif" and comp.nombre_attaque > 1 and not U.ga(comp, "coups_en_plus", null) is Dictionary:
+		bonus.append("vos bonus de dégâts sont partagés entre les %d coups" % comp.nombre_attaque)
+	if U.ga(comp, "coups_en_plus", null) is Dictionary:
+		bonus.append("chaque éclair a %s %% de chance d'en déclencher un autre ; vos bonus de dégâts sont partagés entre les 3 premiers" % U.g(comp.coups_en_plus["chance"] * 100))
+	if U.ga(comp, "vol_de_mana", null) is Dictionary:
+		bonus.append("%s %% de chance de voler %d mana" % [U.g(comp.vol_de_mana["chance"] * 100), int(comp.vol_de_mana["mana"])])
+	var contrecoup = U.ga(comp, "contrecoup", null)
+	if contrecoup is Dictionary:
+		var perte := "ous perdez %d PV" % int(contrecoup["pv"])
+		lignes.append(["V" + perte if contrecoup["chance"] >= 1 else "%s %% de chance : v%s" % [U.g(contrecoup["chance"] * 100), perte], COULEUR_MOINS])
+	if U.num(comp, "brule_mana"):
+		bonus.append("brûle %d mana" % int(comp.brule_mana))
+	if U.ga(comp, "surcharge", null) is Dictionary:
+		bonus.append("dépense jusqu'à %d mana de plus, +%s dégâts par mana" % [int(comp.surcharge["max"]), Formules.texte([comp.surcharge["des"]])])
+	if U.ga(comp, "degats_par_frisson", null) is Array:
+		bonus.append("+%s dégâts par cran de Frisson, qu'il consomme" % Formules.texte([comp.degats_par_frisson]))
 	if not bonus.is_empty():
 		lignes.append("Bonus : " + ", ".join(bonus))
 	var ta = U.ga(comp, "type_alteration", {})
@@ -376,7 +403,7 @@ static func lignes_competence(comp, lanceur = null) -> Array:
 		var chance = ta[nom]
 		if U.vrai(chance):
 			var couleur := COULEUR_PLUS if Alterations.est_bonus(nom) else COULEUR_MOINS
-			lignes.append(["%s %s %% : %s" % [Alterations.libelle(nom), U.g(chance), Alterations.description(nom, comp.puissance_alterations.get(nom))], couleur])
+			lignes.append(["%s : %s" % [Alterations.texte_sort(comp, nom).replace(" : ", " "), Alterations.description(nom, comp.puissance_alterations.get(nom))], couleur])
 	var al = U.ga(comp, "alterations_lanceur", {})
 	for nom in al:
 		lignes.append(["Vous donne %s (%s %%) : %s" % [Alterations.libelle(nom), U.g(al[nom]), Alterations.description(nom)], COULEUR_PLUS])
@@ -390,6 +417,8 @@ static func lignes_valeur_competence(comp, nombre := 4) -> Array:
 	var total := 0.0
 	for d in detail:
 		total += d[1]
+	if detail.is_empty():  # Lame du chaos : pas d'effet que ce calcul sache compter
+		return []
 	var base = U.ga(comp, "valeur_base", null)
 	var texte := "Valeur : %s points" % U.f(total)
 	if base != null:

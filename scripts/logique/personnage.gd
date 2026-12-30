@@ -49,6 +49,7 @@ func _initialiser(nom: String) -> void:
 	d["mult_bonus_armure_par_force"] = 1
 	d["mult_bonus_resmag_par_intel"] = 1
 	d["bonus_pv_par_endurance"] = Caracteristiques.PV_PAR_ENDURANCE
+	d["pv_endurance_10"] = true
 	d["pv_par_tranche_endurance"] = true  # règle du 2026-11-03 (voir _migrer_caracteristiques)
 	d["multiplicateur_pv_max"] = 1
 	d["seuil_execution"] = 0.0
@@ -116,6 +117,8 @@ func _initialiser(nom: String) -> void:
 	d["magie"] = true
 	d["arme_equipee"] = null
 	d["inventaire"].append(arme)
+	for n in ["Silex", "Amadou"]:  # de quoi faire du feu dès le départ (2026-12-29, demande de l'utilisateur)
+		d["inventaire"].append(ObjetsDivers.depuis_catalogue(n))
 	d["arbre_de_talents"] = ArbreDeTalent.nouvel_arbre()
 	d["points_de_talent"] = Talents.POINTS_DE_DEPART
 	d["talents_picked_keys"] = {Talents.RACINE: true}
@@ -165,6 +168,7 @@ func debloquer_talent(talent_noeud, node_key = null) -> bool:
 ## Caracteristiques.bonus, puis les bonus en pourcentage des talents.
 func calculer_stats() -> void:
 	_migrer_caracteristiques()
+	var avant := {"points_de_vie": _d["points_de_vie"]}
 	if _d.has("bonus_sauvegardes"):
 		var anciens: Dictionary = _d["bonus_sauvegardes"]
 		for attr in anciens:
@@ -187,17 +191,25 @@ func calculer_stats() -> void:
 	_d["bonus_sauvegardes"] = b
 	for attr in b:
 		set(attr, U.ga(self, attr, 0) + b[attr])
+	# Un héros vivant le reste, et le mana n'est jamais négatif. L'équipement, lui, ne touche pas aux réserves (_changer_bonus_item).
+	_d["mana"] = maxi(0, int(_d["mana"]))
+	if avant["points_de_vie"] > 0:
+		_d["points_de_vie"] = maxi(1, int(_d["points_de_vie"]))
 
 
 ## Partie enregistrée avant le 2026-10-29 (pas de caractéristique Mana) : ajoute ce qui manque aux nouvelles règles.
 ## Les caractéristiques déjà acquises sont gardées.
 func _migrer_caracteristiques() -> void:
 	# Partie enregistrée avant le 2026-11-03 : bonus_pv_par_endurance comptait par point (10) ; il compte désormais
-	# par tranche de 2 points (5), les talents qui l'augmentent restent acquis.
+	# par tranche de 2 points (5, puis 10 depuis le 2026-12-29 : « pv_endurance_10 »), les talents qui l'augmentent restent acquis.
 	if _d.has(Caracteristiques.MANA) and not _d.has("pv_par_tranche_endurance"):
 		_d["pv_par_tranche_endurance"] = true
+		_d["pv_endurance_10"] = true
 		_d["bonus_pv_par_endurance"] = maxf(Caracteristiques.PV_PAR_ENDURANCE,
 			float(U.ga(self, "bonus_pv_par_endurance", 10)) - (10 - Caracteristiques.PV_PAR_ENDURANCE))
+	elif _d.has(Caracteristiques.MANA) and not _d.has("pv_endurance_10"):
+		_d["pv_endurance_10"] = true
+		_d["bonus_pv_par_endurance"] = float(U.ga(self, "bonus_pv_par_endurance", 5)) + 5
 	if _d.has(Caracteristiques.MANA):
 		return
 	_d[Caracteristiques.MANA] = 0
@@ -284,13 +296,13 @@ func gagner_ames(n: int) -> int:
 	return points
 
 
-## Dépense un point de caractéristique : 1 endurance, 2 force, 3 dextérité, 4 intelligence, 5 sagesse, 6 mana.
+## Dépense un point de caractéristique : 1 endurance, 2 force, 3 dextérité, 4 intelligence, 5 sagesse, 6 mana, 7 discrétion.
 func distribuer_points(choix) -> void:
 	if int(U.num(self, "points_a_distribuer")) <= 0:
 		return
 	var c := str(choix)
 	var cle: String = {"1": "endurance", "2": "force", "3": "dextérité", "4": "intelligence", "5": "sagesse",
-		"6": Caracteristiques.MANA}.get(c, "")
+		"6": Caracteristiques.MANA, "7": Caracteristiques.DISCRETION}.get(c, "")
 	if cle == "":
 		return
 	_d[cle] = int(U.ga(self, cle, 0)) + 1
@@ -354,15 +366,23 @@ func desequiper_item(type_item: String) -> void:
 
 
 func retirer_bonus_item(item) -> void:
-	if item is Arme or item is Armure:
-		Objets.ajouter_bonus(self, item, -1)
-		calculer_stats()
+	_changer_bonus_item(item, -1)
 
 
 func appliquer_bonus_item(item) -> void:
+	_changer_bonus_item(item, 1)
+
+
+## Équiper ou retirer un objet change le maximum de PV et de mana, pas ce qu'il en reste (règle de l'utilisateur, 2026-12-29) : seul ce qui
+## dépasse le nouveau maximum est retiré.
+func _changer_bonus_item(item, signe: int) -> void:
 	if item is Arme or item is Armure:
-		Objets.ajouter_bonus(self, item, 1)
+		var mana = _d["mana"]
+		var pv = _d["points_de_vie"]
+		Objets.ajouter_bonus(self, item, signe)
 		calculer_stats()
+		_d["mana"] = clampi(int(mana), 0, maxi(0, int(_d["mana_max"])))
+		_d["points_de_vie"] = mini(int(pv), maxi(1, int(_d["points_de_vie_max"])))
 
 
 ## Range un objet obtenu et l'équipe aussitôt si son emplacement est vide.

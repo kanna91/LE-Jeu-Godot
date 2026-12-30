@@ -32,37 +32,40 @@ static func nouveau(donjon, _niveau = 0) -> Gobelin:
 	return g
 
 
-func _completer(classe: String, sous_classe: String) -> Gobelin:
+## ``variante`` : sorte exacte (DonneesEnnemis.VARIANTES, 2026-12-28) ; sans elle, la première de la sous-classe.
+func _completer(classe: String, sous_classe: String, variante := "") -> Gobelin:
+	_attribuer(classe, sous_classe, variante)
+	_d["image"] = IMAGES_GOBELINS_PAR_SOUS_CLASSE.get(sous_classe, ["gobelin_defaut.png"]).pick_random()
+	return self
+
+
+func _attribuer(classe: String, sous_classe: String, variante: String) -> void:
+	if variante == "":
+		variante = DonneesEnnemis.cle(sous_classe)
+	_d["variante"] = variante
 	_d["classe"] = classe
 	_d["sous_classe"] = sous_classe
-	_d["nom"] = definir_nom_gobelin(sous_classe)
-	_d["competences"] = definir_competence_gobelin(classe, sous_classe)
+	_d["nom"] = definir_nom_gobelin(variante)
+	_d["competences"] = definir_competence_gobelin(classe, variante)
 	definir_attribut_gobelin(self, classe, sous_classe)
 	generer_inventaire_gobelin(self)
 	equiper_item()
-	_d["image"] = IMAGES_GOBELINS_PAR_SOUS_CLASSE.get(sous_classe, ["gobelin_defaut.png"]).pick_random()
-	return self
+	DonneesEnnemis.appliquer_degats(self, variante)
 
 
 ## Classe et sous-classe tirées au hasard, ou imposées par ``cs`` ([classe, sous-classe]).
 func generer_gobelin(_donjon = null, _niveau = 0, cs: Array = []) -> Gobelin:
 	if cs.is_empty():
 		cs = definir_classe_gobelin()
-	return _completer(cs[0], cs[1])
+	return _completer(cs[0], cs[1], cs[2] if cs.size() > 2 else "")
 
 
 ## Boss : PV × 6 (× 14 avant le 2026-11-04), dégâts × 1,6, 1 PA (2 avant le 2026-10-20), sprite bien plus grand.
 func generer_boss_gobelin(_donjon = null, _niveau = 0, cs: Array = []) -> Gobelin:
 	if cs.is_empty():
 		cs = definir_classe_gobelin()
-	_d["classe"] = cs[0]
-	_d["sous_classe"] = cs[1]
-	_d["nom"] = definir_nom_gobelin(cs[1])
-	_d["competences"] = definir_competence_gobelin(cs[0], cs[1])
+	_attribuer(cs[0], cs[1], cs[2] if cs.size() > 2 else "")
 	_d["est_boss"] = true
-	definir_attribut_gobelin(self, cs[0], cs[1])
-	generer_inventaire_gobelin(self)
-	equiper_item()
 	_d["image"] = IMAGES_GOBELINS_PAR_SOUS_CLASSE.get(cs[1], ["gobelin_defaut.png"]).pick_random()
 	appliquer_rang_special(BOSS)
 	return self
@@ -118,20 +121,19 @@ func generer_chaman_gobelin(_donjon = null, _niveau = 0) -> Gobelin:
 	return _completer("soutient", "chaman")
 
 
-## [classe, sous-classe] : guerrier (archer, combattant, lancier ou défenseur), mage (sorcier, féticheur), soutien (chaman).
+## [classe, sous-classe, variante] : guerrier (archer, lancier, combattant, défenseur), mage (sorcier, féticheur), soutien (chaman),
+## sans les gobelins retirés (« retires » de donnees/zones.json : combattant et défenseur depuis le 2026-12-28).
 static func definir_classe_gobelin() -> Array:
 	var classe = ["guerrier", "mage", "soutien"].pick_random()
 	var sous_classe := ""
 	if classe == "guerrier":
-		if ["offensif", "defensif"].pick_random() == "offensif":
-			sous_classe = ["archer", "combattant", "lancier"].pick_random()
-		else:
-			sous_classe = "defenseur"
+		var guerriers := ["archer", "lancier", "combattant", "defenseur"].filter(func(s): return not Zones.retire(s))
+		sous_classe = guerriers.pick_random() if not guerriers.is_empty() else "lancier"
 	elif classe == "mage":
 		sous_classe = ["sorcier", "feticheur"].pick_random()
 	else:
 		sous_classe = "chaman"
-	return [classe, sous_classe]
+	return [classe, sous_classe, DonneesEnnemis.variante_au_hasard(sous_classe)]
 
 
 ## Type de dégâts principal d'une sous-classe : le plus fréquent parmi ses compétences (physique, magique ou
@@ -156,13 +158,13 @@ static func type_degats_principal(classe: String, sous_classe: String) -> String
 
 
 static func definir_nom_gobelin(sous_classe: String) -> String:
-	return PREFIXES.pick_random() + " " + sous_classe
+	return PREFIXES.pick_random() + " " + String(DonneesEnnemis.NOMS.get(sous_classe, sous_classe)).get_slice(" (", 0).trim_prefix("Gobelin ")
 
 
 ## Compétences d'une sous-classe : celles de l'éditeur des ennemis (DonneesEnnemis, 2026-11-04) ; ``classe`` ne sert
 ## plus que pour une sous-classe inconnue (anciennes listes ci-dessous).
 static func definir_competence_gobelin(classe: String, sous_classe: String) -> Array:
-	if DonneesEnnemis.SORTES.has(sous_classe):
+	if DonneesEnnemis.SORTES.has(DonneesEnnemis.cle(sous_classe)):
 		var liste := []
 		for nom in DonneesEnnemis.competences_de(sous_classe):
 			var c := Competences.creer(String(nom))
@@ -239,7 +241,7 @@ const PARADE_PAR_SOUS_CLASSE := {"combattant": [2, 4], "lancier": [2, 4], "defen
 
 ## Le critique ne vient que des caractéristiques (Ennemis.calculer_stats : dextérité, intelligence).
 static func definir_attribut_gobelin(g, classe: String, sous_classe: String) -> void:
-	var bornes: Array = bornes_endurance(sous_classe)
+	var bornes: Array = bornes_endurance(DonneesEnnemis.sorte_de(g))
 	g.endurance = randi_range(bornes[0], bornes[1]) * Ennemis.ENDURANCE_PAR_POINT_ENNEMI
 	var stats: Array = STATS_PAR_SOUS_CLASSE.get(sous_classe, ["force", "dextérité"])
 	for c in ["force", "dextérité", "intelligence", "sagesse"]:

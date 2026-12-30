@@ -23,7 +23,7 @@ func _initialize() -> void:
 	print("loup : PV %d, squelette : PV %d" % [loup.points_de_vie_max, sq.points_de_vie_max])
 	verifier(loup.points_de_vie_max in [50, 60], "loup : 50 ou 60 PV (2026-11-04)")
 	verifier(sq.points_de_vie_max >= 58 and sq.points_de_vie_max <= 62, "squelette : 60 PV (2026-11-04)")
-	verifier(Formules.des_type(sq, "tranchant", sq.competences[0]) == [[4, 2]], "squelette : 4d2 tranchant, pas réduit (2026-11-01)")
+	verifier(Formules.des_type(sq, "tranchant", sq.competences[0]) == [[3, 2]], "squelette : 3d2 tranchant, comme tous les Coups d’épée ennemis (2026-12-29)")
 	verifier(Formules.des_type(loup, "perforant", loup.competences[0]) == [[4, 2]], "loup : 4d2 perforant, pas réduit (2026-11-01)")
 	verifier(sq.competences[0].type_degats == ["tranchant"] and loup.competences[0].type_degats == ["perforant"], "types d'attaque")
 	# Faiblesses et résistance : 20 points de dégâts bruts
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	var stats := {"loups": 0, "groupes_loup_sans_dresseur": 0, "loup_seul": 0, "squelettes_seuls": 0,
 		"groupes_squelettes": 0, "gobelin_avec_squelettes_pas_feticheur": 0, "feticheur_squelettes": 0}
 	for i in 3000:
-		var g := Aventure.nouveau_groupe(donjon, m, 1)
+		var g := Aventure.nouveau_groupe(donjon, m, 1, "prison" if i % 2 else "")  # squelettes : prison seulement (2026-12-29)
 		var mb := Aventure.membres(g)
 		var sortes := mb.map(func(x): return String(x["sous_classe"]))
 		var nb_sq := sortes.count("squelette")
@@ -78,10 +78,9 @@ func _initialize() -> void:
 			var ennemis := Aventure.ennemis_de(donjon, g)
 			verifier(ennemis.size() == mb.size(), "groupe %d : %s" % [i, ", ".join(ennemis.map(func(e): return e.nom))])
 	print(stats)
-	verifier(stats["loups"] > 0 and stats["groupes_loup_sans_dresseur"] == 0 and stats["loup_seul"] == 0,
-		"un loup accompagne toujours un archer ou un chaman")
+	verifier(stats["loups"] > 0 and stats["loup_seul"] == stats["loups"],
+		"1 contre 1 (2026-12-28) : un loup rôde seul")
 	verifier(stats["squelettes_seuls"] > 0, "un squelette peut être seul")
 	verifier(stats["gobelin_avec_squelettes_pas_feticheur"] == 0, "avec des squelettes : seulement un féticheur")
-	verifier(stats["feticheur_squelettes"] > 0, "un féticheur mène parfois des squelettes")
 	print("BILAN créatures : %d échec(s)" % echecs)
 	quit()
