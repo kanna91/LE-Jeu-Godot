@@ -3,9 +3,7 @@
 ## ⬇️ Télécharger le jeu (Windows)
 
 **[Télécharger LE_Jeu_Ultime_Windows.zip](https://github.com/kanna91/LE-Jeu-Godot/releases/latest/download/LE_Jeu_Ultime_Windows.zip)**
-(environ 650 Mo, dernière version) — [toutes les versions](https://github.com/kanna91/LE-Jeu-Godot/releases)
-
-> Aucune version à télécharger pour l'instant : les anciennes (v0.1 à v0.48) ont été retirées le 2026-12-31. Le lien remarchera avec la prochaine.
+(environ 875 Mo, dernière version) — [toutes les versions](https://github.com/kanna91/LE-Jeu-Godot/releases)
 
 1. Dézipper le fichier (clic droit > Extraire tout).
 2. Double-cliquer sur `LE_Jeu_Ultime.exe`. Rien à installer ; garder le dossier `images` à côté du .exe.
@@ -4099,6 +4097,11 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
   fine ; archer : vue longue ; squelettes : presque sourds. Élites : × 1,15 en vue. Vue et ouïe se règlent en % dans l'éditeur (F4, Ennemis).
 - Difficulté mesurée par `tests/test_traversee.gd` dans toutes les salles (hors refuges) : un joueur prudent passe 84 fois sur 100, un joueur
   pressé qui coupe au plus court 32 fois.
+
+### 2026-12-31 (suite 3) — Version v0.49
+
+- Première version Windows sans la musique (contrôlé dans le `.exe` et le `.zip`), avec tout ce qui a été fait depuis la v0.48. Le jeu exporté se lance sans erreur.
+- Le `.zip` de la v0.48 (avec la musique, à ne pas publier) est gardé sur le PC : `sauvegardes_code/LE_Jeu_Ultime_Windows_v0.48.zip`.
 
 ### 2026-12-31 (suite 2) — Musique retirée des anciennes versions
 
