@@ -2,7 +2,7 @@
 
 La monture et le contour de la pierre sont les siens, sans déformation ; la monture est seulement affinée (FINESSE), à sa demande.
 L'intérieur de la pierre est retaillé (2026-12-28, sa demande : « refaire leur brillant, leur intensité et leur profondeur », à la façon des
-rubis de Warcraft) : cœur presque noir, facettes contrastées, reflet blanc net en haut à gauche, braise à l'opposé. La lumière vient du même
+rubis taillés) : cœur presque noir, facettes contrastées, reflet blanc net en haut à gauche, braise à l'opposé. La lumière vient du même
 côté pour les quatre. Rubis (interface rouge), saphir (interface bleue), ou pierre éteinte (pas de passage).
 Sortie : images/interface/gemmes/touche_{rouge,bleu,grise}_{haut,bas,gauche,droite}.png (256 x 256).
     python outils/generer_touches.py

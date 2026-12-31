@@ -2,7 +2,7 @@
 
 Sortie dans images/interface/gemmes (544 x 544), superposées par Dessins.sphere :
     boule_rouge, boule_bleu et boule_violet.png (âmes)   le liquide, plein            boule_vide.png   l'intérieur du globe vide
-    boule_verre.png                   par-dessus : reflets du verre et anneau d'or (celui de rouge.png, lisser_gemmes.py)
+    boule_verre.png                   par-dessus : reflets du verre et anneau d'or (celui de rouge.png, generer_gemmes.py)
 
 Le verre est calculé comme une vraie sphère : chaque point renvoie ce qu'il « voit » autour de lui (une fenêtre haute à gauche, deux
 torches, un sol sombre), d'autant plus fort qu'il est près du bord (loi de Fresnel). La lumière entrée en haut à gauche ressort
@@ -16,7 +16,7 @@ from PIL import Image
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "images", "interface", "gemmes")
 T, SUR = 544, 2
 N = T * SUR
-PIERRE = 15.68 / 17            # diamètre du globe dans l'image (affiché par lisser_gemmes.py)
+PIERRE = 15.68 / 17            # diamètre du globe dans l'image (le même que dans generer_gemmes.py)
 
 y, x = np.mgrid[0:N, 0:N]
 x, y = ((x + .5) / N * 2 - 1) / PIERRE, -((y + .5) / N * 2 - 1) / PIERRE

@@ -1,8 +1,5 @@
+# Captures produites par les tests
+tests/captures/
 # Godot 4+ specific ignores
 .godot/
 /android/
-
-# Images à remplacer avant de publier (voir README, 2026-12-30 suite 8) : gardées sur le PC seulement
-/images/interface/gemmes/rouge.png*
-/images/interface/gemmes/bleu.png*
-/images/interface/gemmes/boule_verre.png*

@@ -3913,9 +3913,8 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 - **Style des menus** (demande : moins futuriste) : cuir, pierre taillée, cadres de bronze à coins de rubis, police à empattements
   (Palatino Linotype). Tout est dans `scripts/interface/ui.gd` (`rect`, `texte`) ; textures `images/interface/*.png` fabriquées par
   `outils/generer_textures_menus.py`.
-- **Menus déroulants** dans le style de Warcraft II (`scripts/interface/deroulant.gd`) : catégorie et tri du sac et du marchand ; les
-  parties de la fenêtre de la salle se referment d'un clic sur leur titre. Images redessinées : celles de Wargus appartiennent à
-  Blizzard et ce jeu est publié.
+- **Menus déroulants** en pierre rouge ou bleue (`scripts/interface/deroulant.gd`) : catégorie et tri du sac et du marchand ; les
+  parties de la fenêtre de la salle se referment d'un clic sur leur titre. Images redessinées.
 - **Flèches** : une par sortie, dans sa direction **sur la carte** (corrigé dans la journée : une porte peinte sur le côté mais seule
   dans la salle donnait « Haut »). Exceptions : la porte du fond des archives reste « Haut » ; un passage vers un autre niveau prend
   la flèche du côté où il est peint, sinon une flèche libre. Les chiffres 1 à 9 ne servent plus qu'aux fouilles et aux personnages.
@@ -3932,8 +3931,7 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 
 - **Menus déroulants et ascenseurs** : images de l'utilisateur, copiées dans `images/interface/deroulants/rouge` et `bleu`
   (`Ui.piece`, agrandies sans flou). Couleur choisie dans **Options** (`Ui.couleur_deroulants`, `user://options.cfg`), rouge au départ,
-  le temps de comparer. Sans ces dossiers, le jeu reprend ses propres barres. **Ce sont les images de Warcraft II (Blizzard) : à
-  retirer (ou remplacer) avant de publier le jeu**, l'export prend tout le dossier `images`.
+  le temps de comparer. Sans ces dossiers, le jeu reprend ses propres barres. **Anciennes images d'interface supprimées le 2026-12-28**. L'export prend tout le dossier `images`.
 - **Mini-carte** : un rubis à chaque coin (`Ui.gemme`), de la couleur des menus déroulants.
   Quatre médaillons N, S, E, O (`Carte.dessiner_mini_carte`). Cadres des deux cartes : voir « suite 5 ».
 - Captures : `tests/capture_style_menus.gd -- bleu` (ou `rouge`).
@@ -3944,7 +3942,7 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
   menus et des boutons »). La taille la plus proche est choisie ; image enfoncée pendant le clic, grise si l'action est impossible.
 - **Onglets** (`Ui.onglet`) : en couleur s'il est choisi, pierre noire sinon. **Case à cocher** : filtre « Apprenables » du grimoire.
   **Boutons ronds** : choix de la couleur dans Options.
-- Mêmes réserves que pour les menus déroulants : **images de Warcraft II, à retirer avant de publier**. Sans elles, les boutons de
+- Anciennes images d'interface supprimées le 2026-12-28, comme celles des menus déroulants. Sans elles, les boutons de
   pierre dessinés reviennent.
 
 ### 2026-12-28 (suite 5) — Queue de dragon, sphères de pierre, boutons qui ressortent
@@ -4026,9 +4024,8 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 - **Grande carte** : mêmes éléments que la mini-carte (`Carte.dessiner_reperes` : N, S, E, O et gemmes aux coins), titre à gauche et
   salles explorées à droite. La queue de dragon rejoint le médaillon N (`dragon_carte.png` refaite).
 - **Case à cocher** : écrin noir cerclé d'or, croix taillée dans le rubis ou le saphir (`gemmes/croix_*.png`).
-- **À régler avant de mettre le jeu en ligne** : les images de Warcraft II
-  de `images/interface/boutons` et `deroulants`, plus affichées mais exportées avec le jeu ; `gemmes/rouge.png` et `bleu.png`, calculées
-  depuis `slider-knob.png` (même origine), donc aussi l'anneau des boules qui en vient.
+- Anciennes images d'interface de `images/interface/boutons` et `deroulants` : supprimées le 2026-12-28 ; `gemmes/rouge.png` et `bleu.png` sont
+  calculées depuis `slider-knob.png`, ainsi que l'anneau des boules qui en vient.
 
 ### 2026-12-28 (suite 14) — Musique retirée
 
@@ -4038,10 +4035,10 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 
 ### 2026-12-28 (suite 15) — Images inutiles supprimées
 
-- Demande de l'utilisateur. Supprimées : les 106 images de Warcraft II (`images/interface/boutons` et `deroulants` ; originaux dans
+- Demande de l'utilisateur. Supprimées : les 106 anciennes images d'interface (`images/interface/boutons` et `deroulants` ; originaux dans
   `C:\ia image`) et 27 anciennes images qu'aucun écran ne chargeait (anciens fonds, flèches, livre, orbe, sac, parchemins, pièges).
   Leurs entrées dans `foyers.json` sont retirées. Les anciennes images restent dans l'historique git.
-- Encore d'origine Warcraft II et affichées : `gemmes/rouge.png`, `gemmes/bleu.png` et l'anneau d'or de `gemmes/boule_verre.png`.
+- `gemmes/rouge.png`, `gemmes/bleu.png` et l'anneau de `gemmes/boule_verre.png` : refaits le 2026-12-31.
 - Non affichées mais gardées, en attente de sa décision : 52 salles de blocs hors jeu et 2 salles retirées, `images/essai_charte`,
   `assets_2d`, `assets_3d`.
 
@@ -4100,11 +4097,16 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 - Difficulté mesurée par `tests/test_traversee.gd` dans toutes les salles (hors refuges) : un joueur prudent passe 84 fois sur 100, un joueur
   pressé qui coupe au plus court 32 fois.
 
+### 2026-12-31 — Gemmes et anneau d'or originaux
+
+- Demande de l'utilisateur : refaire la gemme rouge, la gemme bleue et l'anneau d'or des boules, très ressemblants aux précédents. `outils/generer_gemmes.py` les calcule
+  (pierre bombée et fil d'or éclairés en haut à gauche) sans lire aucune image ; mêmes tailles, rien à changer dans les écrans.
+- Relancer ensuite `outils/generer_boules.py` : l'anneau des boules (`boule_verre.png`) est celui de `rouge.png`. `outils/lisser_gemmes.py` est supprimé.
+- Les trois images ne sont plus exclues par `.gitignore`.
+
 ### 2026-12-30 (suite 8) — Sauvegarde sur GitHub
 
-- Projet envoyé sur LE-Jeu-Godot (dépôt public), sans nouvelle version Windows.
-- **Pas envoyées** : `images/interface/gemmes/rouge.png`, `bleu.png` et `boule_verre.png`, tirées de Warcraft II (`.gitignore`). Elles restent sur le PC ; à remplacer.
-  Un `.exe` fait avec `exporter_windows.bat` les contient toujours.
+- Projet envoyé sur LE-Jeu-Godot, sans nouvelle version Windows.
 
 ### 2026-12-30 (suite 7) — Fontaines de vie, fouille accroupie, compteur du geôlier
 

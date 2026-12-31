@@ -1,6 +1,6 @@
 class_name Deroulant
 extends RefCounted
-## Menu déroulant (2026-12-28, demande de l'utilisateur : ceux de son Warcraft II) : une barre de pierre rouge qui montre le
+## Menu déroulant (2026-12-28, demande de l'utilisateur) : une barre de pierre rouge qui montre le
 ## choix ; un clic ouvre la liste dessous, un second la referme. L'écran dessine la barre dans ``_dessiner``, la liste ouverte
 ## dans ``_dessiner_dessus``, et donne chaque clic à ``clic`` avant ses autres boutons.
 

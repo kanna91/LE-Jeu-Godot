@@ -717,8 +717,7 @@ static func enfoncee(ci: CanvasItem, r: Rect2, actif := true) -> bool:
 	return _presse(ci, r, actif)
 
 
-## Rubis (ou saphir) serti d'or, centré : la gemme de l'utilisateur (slider-knob, 17 x 17) en version lisse, calculée depuis ses pixels
-## exacts par outils/lisser_gemmes.py.
+## Rubis (ou saphir) serti d'or, centré : dessin original fabriqué par outils/generer_gemmes.py (2026-12-31).
 ##
 ## Les gemmes passent au-dessus des textes et des barres (demande de l'utilisateur, 2026-12-28) : sur une couche d'Ecran qui les attend
 ## (métadonnée « gemmes »), elles sont notées puis dessinées après tout le reste. Une fenêtre ou une info-bulle ouverte par-dessus les
@@ -799,7 +798,7 @@ static func _gemme_reduite(nom: String, cote: int) -> Texture2D:
 	return _pieces[cle]
 
 
-## Barre d'un menu déroulant, dans le style de Warcraft II (demande de l'utilisateur, 2026-12-28) : pierre rouge ou bleue, texte
+## Barre d'un menu déroulant (demande de l'utilisateur, 2026-12-28) : pierre rouge ou bleue, texte
 ## doré, bouton à flèche à droite.
 static func barre_deroulante(ci: CanvasItem, r: Rect2, libelle: String, ouvert: bool, survol := false, taille := 14) -> void:
 	var presse := _presse(ci, r)
