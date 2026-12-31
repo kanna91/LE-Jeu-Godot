@@ -5,6 +5,8 @@
 **[Télécharger LE_Jeu_Ultime_Windows.zip](https://github.com/kanna91/LE-Jeu-Godot/releases/latest/download/LE_Jeu_Ultime_Windows.zip)**
 (environ 650 Mo, dernière version) — [toutes les versions](https://github.com/kanna91/LE-Jeu-Godot/releases)
 
+> Aucune version à télécharger pour l'instant : les anciennes (v0.1 à v0.48) ont été retirées le 2026-12-31. Le lien remarchera avec la prochaine.
+
 1. Dézipper le fichier (clic droit > Extraire tout).
 2. Double-cliquer sur `LE_Jeu_Ultime.exe`. Rien à installer ; garder le dossier `images` à côté du .exe.
 3. Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » puis « Exécuter quand même ».
@@ -1331,8 +1333,9 @@ Le jeu reste en 2D ; des assets 3D faits dans Blender sont prêts pour plus tard
 - Tout nouvel écran : `extends Ecran`, style `Ui`, zones de la manette déclarées à chaque
   image (`definir_zones`), Échap pour fermer, ouverture via une fonction de `Ecrans`.
 - **Publication (décision de l'utilisateur, 2026-10-31) : à chaque commit**, (1) ne publier que ce dossier, sur
-  [LE-Jeu-Godot](https://github.com/kanna91/LE-Jeu-Godot) : `git subtree split --prefix=godot -b version-godot-seule`
-  puis `git push godot version-godot-seule:main` (le dépôt complet LE-Jeu-Ultime n'est plus mis à jour) ;
+  [LE-Jeu-Godot](https://github.com/kanna91/LE-Jeu-Godot) : `git fetch godot`, `git commit-tree main:godot -p godot/main -m "message"` (écrit un
+  identifiant), puis `git push godot <identifiant>:refs/heads/main`. **Plus de `git subtree split`, ni de `push --tags` ou `--force`** : l'historique local contient
+  encore la musique protégée, retirée de l'historique publié le 2026-12-31 (le dépôt complet LE-Jeu-Ultime n'est plus mis à jour) ;
   (2) refaire le .exe avec `exporter_windows.bat` ; (3) publier une **nouvelle release** sur LE-Jeu-Godot (v0.2, v0.3…)
   avec `..\export\LE_Jeu_Ultime_Windows.zip`. Le lien de téléchargement en tête de ce README pointe toujours vers
   la dernière release.
@@ -4031,7 +4034,7 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
 
 - `elf_song_tavern.mp3` (Baldur's Gate: Dark Alliance, protégée) est retirée du jeu et des dépôts GitHub, à la demande de l'utilisateur.
   Pour une nouvelle musique, poser un fichier libre de droits dans `audio/musique/` : `Musique` le joue tout seul.
-- Le morceau reste dans l'historique des dépôts et dans les 48 versions à télécharger (v0.1 à v0.48) tant qu'elles n'ont pas été nettoyées.
+- Les 48 versions à télécharger (v0.1 à v0.48) et le morceau dans l'historique de LE-Jeu-Godot ont été retirés le 2026-12-31.
 
 ### 2026-12-28 (suite 15) — Images inutiles supprimées
 
@@ -4096,6 +4099,12 @@ bibliothèque de 14 salles, laboratoire de 36, jardin de 18).
   fine ; archer : vue longue ; squelettes : presque sourds. Élites : × 1,15 en vue. Vue et ouïe se règlent en % dans l'éditeur (F4, Ennemis).
 - Difficulté mesurée par `tests/test_traversee.gd` dans toutes les salles (hors refuges) : un joueur prudent passe 84 fois sur 100, un joueur
   pressé qui coupe au plus court 32 fois.
+
+### 2026-12-31 (suite 2) — Musique retirée des anciennes versions
+
+- Demande de l'utilisateur. Supprimées de GitHub : les 48 versions Windows (v0.1 à v0.48) et leurs étiquettes, qui contenaient toutes la musique.
+- L'historique publié de LE-Jeu-Godot est réécrit sans elle (mêmes enregistrements, même contenu). Copie complète d'avant, sur le PC seulement, à ne pas publier :
+  `sauvegardes_code/historique_complet_2026-12-31.bundle`. Nouvelle façon de publier : voir « Règles de maintenance ».
 
 ### 2026-12-31 — Gemmes et anneau d'or originaux
 
